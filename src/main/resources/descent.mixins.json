@@ -7,7 +7,8 @@
     "PortalMixin",
     "BastionMixin",
     "FortressMixin",
-    "ConversionMixin"
+    "ConversionMixin",
+    "NetherPlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -2,13 +2,17 @@ package descent;
 
 import static net.minecraft.world.level.block.Blocks.*;
 
+import java.util.Map;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,24 +21,30 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 
 public final class Terrain {
-  private static final Block[] STONE_TYPES = {
-    DEEPSLATE, CALCITE, TUFF, NETHERRACK, BLACKSTONE, BASALT
+  private record Palette(
+      Block rock, Block seam, Block floor, Block light, Block spire, Block plant) {}
+
+  private static final Palette[] LAYERS = {
+    new Palette(DEEPSLATE, TUFF, MOSS_BLOCK, SHROOMLIGHT, MOSS_BLOCK, SHORT_GRASS),
+    new Palette(
+        CALCITE, DEEPSLATE, CALCITE, PEARLESCENT_FROGLIGHT, AMETHYST_BLOCK, AMETHYST_CLUSTER),
+    new Palette(TUFF, PACKED_ICE, PACKED_ICE, SEA_LANTERN, BLUE_ICE, null),
+    new Palette(NETHERRACK, BLACKSTONE, CRIMSON_NYLIUM, SHROOMLIGHT, CRIMSON_STEM, CRIMSON_ROOTS),
+    new Palette(BLACKSTONE, SOUL_SOIL, SOUL_SAND, GLOWSTONE, BONE_BLOCK, SOUL_FIRE),
+    new Palette(BASALT, BLACKSTONE, BLACKSTONE, GLOWSTONE, BASALT, MAGMA_BLOCK)
   };
-  private static final Block[] BEDS = {
-    TUFF, DEEPSLATE, PACKED_ICE, BLACKSTONE, SOUL_SOIL, BLACKSTONE
-  };
-  private static final Block[] FLOORS = {
-    MOSS_BLOCK, CALCITE, PACKED_ICE, CRIMSON_NYLIUM, SOUL_SAND, BLACKSTONE
-  };
-  private static final Block[] LIGHTS = {
-    SHROOMLIGHT, PEARLESCENT_FROGLIGHT, SEA_LANTERN, SHROOMLIGHT, GLOWSTONE, GLOWSTONE
-  };
-  private static final Block[] SPIRES = {
-    MOSS_BLOCK, AMETHYST_BLOCK, BLUE_ICE, CRIMSON_STEM, BONE_BLOCK, BASALT
-  };
-  private static final Block[] PLANTS = {
-    SHORT_GRASS, AMETHYST_CLUSTER, null, CRIMSON_ROOTS, SOUL_FIRE, MAGMA_BLOCK
-  };
+  private static final Map<ResourceKey<Biome>, Palette> NETHER =
+      Map.of(
+          Biomes.NETHER_WASTES,
+              new Palette(NETHERRACK, BLACKSTONE, NETHERRACK, GLOWSTONE, null, FIRE),
+          Biomes.CRIMSON_FOREST,
+              new Palette(NETHERRACK, NETHERRACK, CRIMSON_NYLIUM, SHROOMLIGHT, null, CRIMSON_ROOTS),
+          Biomes.WARPED_FOREST,
+              new Palette(NETHERRACK, NETHERRACK, WARPED_NYLIUM, SHROOMLIGHT, null, WARPED_ROOTS),
+          Biomes.SOUL_SAND_VALLEY,
+              new Palette(SOUL_SOIL, SOUL_SAND, SOUL_SAND, GLOWSTONE, BONE_BLOCK, SOUL_FIRE),
+          Biomes.BASALT_DELTAS,
+              new Palette(BASALT, BLACKSTONE, BASALT, GLOWSTONE, BASALT, MAGMA_BLOCK));
   private final int x0, z0;
   private final long seed;
   private final ChunkAccess c;
@@ -83,7 +93,7 @@ public final class Terrain {
       }
   }
 
-  private static long hash(long seed, int x, int y, int z) {
+  static long hash(long seed, int x, int y, int z) {
     long v = seed + x * 0x9E3779B97F4A7C15L + y * 0xD1B54A32D192ED03L + z * 0x94D049BB133111EBL;
     v = (v ^ (v >>> 30)) * 0xbf58476d1ce4e5b9L;
     v = (v ^ (v >>> 27)) * 0x94d049bb133111ebL;
@@ -148,7 +158,22 @@ public final class Terrain {
     return mix(mix(grid[p], grid[p + 1], u), mix(grid[p + 5], grid[p + 6], u), w);
   }
 
+  // Cache the actual saved biome per 4x4x4 cell, avoiding a registry lookup per block.
+  private final Palette[] underground = new Palette[16 * 250];
+
+  private Palette material(int x, int y, int z) {
+    if (y >= -1000) return LAYERS[Strata.band(y)];
+    return underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)];
+  }
+
   private void fill() {
+    for (int y = -2000; y <= -1004; y += 4)
+      for (int z = 0; z < 16; z += 4)
+        for (int x = 0; x < 16; x += 4) {
+          var holder = c.getNoiseBiome((x0 + x) >> 2, y >> 2, (z0 + z) >> 2);
+          underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] =
+              NETHER.getOrDefault(holder.unwrapKey().orElseThrow(), LAYERS[Strata.band(y)]);
+        }
     double[] grid = new double[485 * 25];
     for (int k = 0; k <= 484; k++)
       for (int w = 0; w <= 4; w++)
@@ -163,7 +188,8 @@ public final class Terrain {
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
           for (int j = 3; j >= 0; j--) {
-            int y = -2000 + 4 * k + j, b = Strata.band(y);
+            int y = -2000 + 4 * k + j;
+            Palette palette = material(x, y, z);
             if (y == -2000 || (y <= -1997 && rng.nextInt(4) > y + 1999)) {
               put(x, y, z, BEDROCK);
               continue;
@@ -173,21 +199,25 @@ public final class Terrain {
                 put(x, y, z, LAVA);
                 space = 0;
               } else {
-                if (space == 0 && rng.nextInt(52) == 0 && y < -66) put(x, y + 1, z, LIGHTS[b]);
+                if (space == 0 && rng.nextInt(52) == 0 && y < -66) put(x, y + 1, z, palette.light);
                 space++;
               }
               continue;
             }
             int seam = Math.floorMod(y + ((x0 + x) >> 3) + ((z0 + z) >> 3), 29);
-            Block stone = seam < 5 ? BEDS[b] : STONE_TYPES[b];
+            Block stone = seam < 5 ? palette.seam : palette.rock;
             if (space > 0) {
-              stone = FLOORS[b];
-              if (space >= 5 && rng.nextInt(34) == 0) {
+              stone = palette.floor;
+              if (space >= 5
+                  && palette.spire != null
+                  && rng.nextInt(palette.floor == BASALT ? 9 : 34) == 0) {
                 int h = rng.nextInt(2, Math.min(space, 9));
-                for (int t = 1; t <= h; t++) put(x, y + t, z, SPIRES[b]);
-                if (b == 3) put(x, y + h + 1, z, SHROOMLIGHT);
-              } else if (space >= 2 && PLANTS[b] != null && rng.nextInt(b == 0 ? 5 : 19) == 0)
-                put(x, y + 1, z, PLANTS[b]);
+                for (int t = 1; t <= h; t++) put(x, y + t, z, palette.spire);
+                if (palette.spire == CRIMSON_STEM) put(x, y + h + 1, z, SHROOMLIGHT);
+              } else if (space >= 2
+                  && palette.plant != null
+                  && rng.nextInt(palette.floor == MOSS_BLOCK ? 5 : 19) == 0)
+                put(x, y + 1, z, palette.plant);
               space = 0;
             }
             put(x, y, z, stone);
@@ -231,7 +261,8 @@ public final class Terrain {
     int x = rng.nextInt(2, 14), z = rng.nextInt(2, 14), b = Strata.band(y);
     for (int i = 0; i < size; i++) {
       Block t = get(x, y, z);
-      if (t == STONE_TYPES[b] || t == BEDS[b]) put(x, y, z, ore);
+      Palette m = material(x, y, z);
+      if (t == m.rock || t == m.seam) put(x, y, z, ore);
       int axis = rng.nextInt(3), delta = rng.nextBoolean() ? 1 : -1;
       if (axis == 0) x = Math.clamp(x + delta, 0, 15);
       if (axis == 1) z = Math.clamp(z + delta, 0, 15);

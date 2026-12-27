@@ -2,20 +2,22 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.2.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.3.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.2.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.3.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
+**Upgrading from 0.1.0 or 0.2.0** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes. Previously generated chunks keep their terrain at every depth.
+
 ## Field guide
 
-| Depth | Biome | Ore and shard effect | Creatures |
+| Depth | Custom biome | Ore and shard effect | Custom biome spawns |
 |---|---|---|---|
 | −65 to −319 | Moss Hollows | Verdite · Night Vision, 120 s | Spider, zombie, bogged |
 | −320 to −639 | Opal Galleries | Violet Opal · Haste II, 75 s | Cave spider, skeleton, enderman |
@@ -26,13 +28,17 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. Naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. The creatures use vanilla models. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
 
+## Exploring the underground Nether
+
+Just past Y −1000, a thin strip of Crimson Rift separates the upper caves from the mix of Nether biomes. **Nether Wastes**, **Crimson Forest**, **Warped Forest**, **Soul Sand Valley**, and **Basalt Deltas** can appear in any of the three Nether layers. The world seed determines how the regions fit together both vertically and horizontally. Each region has a 3 in 8 chance of using the layer's custom biome and a 1 in 8 chance of using each vanilla biome.
+
+Look for huge fungi on crimson and warped nylium, soul fire in the valleys, and columns of basalt in the deltas. The vanilla biomes use Minecraft's own biome IDs and spawn lists. With cheats enabled, try `/locate biome minecraft:warped_forest` while underground. Your depth still determines which shard ore you find and how tough the monsters are.
+
 ## Nether Fortresses and Bastion Remnants
 
-Version 0.2.0 adds Minecraft's own **Nether Fortresses** and **Bastion Remnants** to the three underground Nether biomes. With **Generate Structures** enabled, Minecraft uses its normal Nether complex spacing and weighted selection. Each site has a seed-dependent starting height between Y −1180 and −1820. Rooms and bridges extend above and below the start. The smaller outposts near Y −1110 remain.
+Minecraft's **Nether Fortresses** can start in all eight underground Nether biomes. **Bastion Remnants** can start in all except Basalt Deltas. With **Generate Structures** enabled, Minecraft uses its normal Nether complex spacing and weighted selection. Each site has a seed-dependent starting height between Y −1180 and −1820. Rooms and bridges extend above and below the start. The smaller outposts near Y −1110 remain.
 
 Fortress bridges, blaze spawners, bastion layouts, and treasure use Minecraft's existing generators and loot tables. Underground piglins, piglin brutes and hoglins stay alive in their original forms. They can zombify above the Nether boundary.
-
-**Upgrading from 0.1.0** — Back up the world, stop the game or server, and replace the old JAR on all clients and the server. Explore new terrain in the horizontal direction. Digging deeper under a previously generated chunk will not add a structure there. Existing standard Overworld saves keep their original generation.
 
 With cheats enabled or permission level 2, these commands give X, Y and Z for a piece of the nearest structure.
 
@@ -52,7 +58,7 @@ The coordinates mark the approximate center of the starting piece. Approach care
 
 ### Scope of the alpha
 
-The lower three biomes are a custom Nether region. They share Overworld rules for beds, water, lava speeds, and respawn anchors. The original Nether dimension stays registered for compatibility. The mod reroutes vanilla obsidian portals in this preset. Other mods' teleporters, commands and dimension checks may still reference the separate Nether. A mod that replaces the world preset or rewrites portal handling may conflict.
+All eight Nether biomes use the mod’s cave terrain and share Overworld rules for beds, water, lava speeds, and respawn anchors. The original Nether dimension stays registered for compatibility. The mod reroutes vanilla obsidian portals in this preset. Other mods' teleporters, commands and dimension checks may still reference the separate Nether. A mod that replaces the world preset or rewrites portal handling may conflict.
 
 ## Ore compatibility
 
@@ -101,4 +107,4 @@ python3 build.py build/deps/libraries --test
 python3 build.py build/deps/libraries --test --create /path/to/create-1.21.1-6.0.10.jar
 ```
 
-The test launcher creates a temporary GameTest world. It checks biome and monster pools, monster health scaling, bedrock, ore placement and drops, individual advancement gating, and portal destinations in both directions. The structure test samples 25 potential sites, checks all generated bounds, tests both locator commands, and inspects generated spawner and loot data. It checks for zinc when Create is present. See `build/probe.log` for results. The test launcher and probe mod are excluded from the release JAR. Client visuals and live multiplayer behavior still need in-game playtesting.
+The test launcher creates a temporary GameTest world. It checks biome and monster pools, monster health scaling, bedrock, ore placement and drops, individual advancement gating, and portal destinations in both directions. The biome test checks all three Nether layers across two seeds, then inspects generated chunks for all eight biome IDs, the upper boundary, ground materials, and both kinds of huge fungus. The structure test samples 25 potential sites, checks all generated bounds, tests both locator commands, and inspects generated spawner and loot data. It checks for zinc when Create is present. See `build/probe.log` for results. The test launcher and probe mod are excluded from the release JAR. Client visuals and live multiplayer behavior still need in-game playtesting.
