@@ -1,0 +1,117 @@
+package descent;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ChunkPos;
+import org.joml.Vector3dc;
+
+/** One per Sodium renderer, owned by its render thread. Never retains chunks or mesh data. */
+public final class VerticalWindow {
+  public interface Sections {
+    void onSectionAdded(int x, int y, int z);
+
+    void onSectionRemoved(int x, int y, int z);
+  }
+
+  private static final class Column {
+    final int x, z;
+    int lo, hi; // resident half-open interval, initially empty
+    Column next;
+
+    Column(int x, int z) {
+      this.x = x;
+      this.z = z;
+    }
+
+    int move(int bottom, int top, Sections out) {
+      int cost = 0;
+      for (int y = lo; y < Math.min(hi, bottom); y++) {
+        out.onSectionRemoved(x, y, z);
+        cost++;
+      }
+      for (int y = Math.max(lo, top); y < hi; y++) {
+        out.onSectionRemoved(x, y, z);
+        cost++;
+      }
+      for (int y = bottom; y < Math.min(top, lo); y++) {
+        out.onSectionAdded(x, y, z);
+        cost++;
+      }
+      for (int y = Math.max(bottom, hi); y < top; y++) {
+        out.onSectionAdded(x, y, z);
+        cost++;
+      }
+      lo = bottom;
+      hi = top;
+      return cost;
+    }
+  }
+
+  private final int min, max, radius, budget;
+  private final Long2ObjectOpenHashMap<Column> ready = new Long2ObjectOpenHashMap<>();
+  private final Column[] rings = new Column[65];
+  private int lastX, lastZ, bottom, top, ring = rings.length;
+  private boolean changed;
+
+  public VerticalWindow(int min, int max, int radius, int budget) {
+    if (min >= max || radius < 1 || budget < 1) throw new IllegalArgumentException();
+    this.min = min;
+    this.max = max;
+    this.radius = radius;
+    this.budget = budget;
+  }
+
+  public void add(int x, int z) {
+    long key = ChunkPos.asLong(x, z);
+    if (ready.containsKey(key)) return;
+    ready.put(key, new Column(x, z));
+    changed = true;
+  }
+
+  public void remove(int x, int z, Sections out) {
+    Column c = ready.remove(ChunkPos.asLong(x, z));
+    if (c == null) return;
+    // Drain synchronously. The next frame rebuilds its work list from ready columns only.
+    for (int y = c.lo; y < c.hi; y++) out.onSectionRemoved(x, y, z);
+    changed = true;
+  }
+
+  public void frame(Vector3dc camera, Sections out) {
+    int x = SectionPos.posToSectionCoord(camera.x()), z = SectionPos.posToSectionCoord(camera.z());
+    int center = Math.clamp(SectionPos.posToSectionCoord(camera.y()), min, max - 1);
+    int low = Math.max(min, center - radius), high = Math.min(max, center + radius + 1);
+    if (changed
+        || bottom != low
+        || top != high
+        || (ring < rings.length && (x != lastX || z != lastZ))) {
+      changed = false;
+      bottom = low;
+      top = high;
+      lastX = x;
+      lastZ = z;
+      java.util.Arrays.fill(rings, null);
+      ring = rings.length;
+      for (Column c : ready.values()) {
+        c.next = null;
+        if (c.lo == low && c.hi == high) continue;
+        int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
+        c.next = rings[d];
+        rings[d] = c;
+        ring = Math.min(ring, d);
+      }
+    }
+    // Always finish a column. Process the camera's 3x3 neighborhood immediately.
+    int remaining = budget;
+    while (ring < rings.length) {
+      Column c = rings[ring];
+      if (c == null) {
+        ring++;
+        continue;
+      }
+      if (remaining <= 0 && ring > 1) break;
+      rings[ring] = c.next;
+      c.next = null;
+      remaining -= c.move(bottom, top, out);
+    }
+  }
+}

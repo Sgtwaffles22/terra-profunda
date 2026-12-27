@@ -12,7 +12,7 @@ final class PerformanceLog {
   private static final long PERIOD = 10_000_000_000L;
   private final boolean frames;
   private long start, last, worst, total;
-  private int count;
+  private int count, over50, over100;
 
   PerformanceLog(boolean frames) {
     this.frames = frames;
@@ -29,7 +29,7 @@ final class PerformanceLog {
 
   private void reset(long now) {
     start = last = now;
-    count = 0;
+    count = over50 = over100 = 0;
     worst = total = 0;
   }
 
@@ -43,6 +43,8 @@ final class PerformanceLog {
     worst = Math.max(elapsed, worst);
     total += elapsed;
     count++;
+    if (elapsed >= 50_000_000L) over50++;
+    if (elapsed >= 100_000_000L) over100++;
     if (now - start < PERIOD) return;
     if (total > 0)
       LogUtils.getLogger()
@@ -50,11 +52,15 @@ final class PerformanceLog {
               String.format(
                   Locale.ROOT,
                   frames
-                      ? "Long Descent client %.1f FPS, mean %.2f ms/frame, worst %.2f ms/frame"
-                      : "Long Descent server %.1f ticks/s, mean %.2f ms/tick, worst %.2f ms/tick",
+                      ? "Long Descent client %.1f FPS, mean %.2f ms/frame, worst %.2f ms/frame,"
+                            + " >=50 ms %d, >=100 ms %d"
+                      : "Long Descent server %.1f ticks/s, mean %.2f ms/tick, worst %.2f ms/tick,"
+                            + " >=50 ms %d, >=100 ms %d",
                   count * 1e9 / (now - start),
                   total / 1e6 / count,
-                  worst / 1e6));
+                  worst / 1e6,
+                  over50,
+                  over100));
     reset(now);
   }
 

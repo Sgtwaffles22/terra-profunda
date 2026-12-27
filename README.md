@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.11.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.12.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.11.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.12.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -17,7 +17,35 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 ## Client and server performance
 
-The 0.11.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.12.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+
+### Vertical render distance
+
+In version 0.12.0, the camera's current section and up to six sections above and below it form the default terrain range. Each section is 16 blocks tall. This setting applies only in the Long Descent Overworld, including the Nether below Y −1000. It works in existing saves. It leaves Minecraft’s horizontal view distance, chunk data, simulation distance, server tickets and machine ticks unchanged. Distant Horizons draws its own distant terrain separately.
+
+After the first client launch, close Minecraft and edit `config/long-descent-client.toml`. Restart to apply the changes.
+
+```toml
+verticalSections = 6
+sectionBudget = 256
+```
+
+* **verticalSections** accepts 0–32. Zero restores the renderer’s usual behavior. Higher values help when looking down deep shafts or up at tall mountains. The renderer’s ordinary distance and fog limits still apply.
+* **sectionBudget** accepts 64–4096. This is a soft target for Sodium section additions and removals per frame. Lower it to spread out distant work, or increase it if terrain takes too long to appear after a teleport. Each column finishes together, the closest 3 × 3 ready columns take priority, and unloads run immediately.
+
+| Renderer | Behavior |
+|---|---|
+| Minecraft standard | Limits the vertical distance searched by the terrain visibility graph. Minecraft still keeps its full section grid. |
+| Sodium 0.8.15 for NeoForge | Registers a moving range of terrain sections. A one-section climb keeps the overlapping layers and replaces only the two edges. A fresh range is built from current chunk data when you return. |
+| Other renderer versions | Unverified. The Sodium integration targets 0.8.15. Renderers that replace Minecraft’s visibility graph can bypass the standard limit. |
+
+The client log reports **Long Descent Sodium vertical range** when the Sodium integration activates. Long vertical sightlines may end abruptly. Farther sections can take several frames to catch up after a large move. Increase the range or use 0 when you need an unobstructed view or encounter a rendering conflict.
+
+#### Headless registration test
+
+The CPU test models 625 ready columns in a 25 × 25 square away from height boundaries. At full height each column has 145 sections. With the default six-section radius, each column has 13. The total drops from **90,625 to 8,125** registered terrain sections. A simultaneous initial load took 32 simulated frames at the default budget, with at most 260 additions in one frame. The test found no registrations or removals across 300 stationary frames. Moving down one section added 625 sections and removed 625.
+
+A separate test made 1,200 rapid camera moves at radii 1, 6, 12 and 32, including unloads and re-additions. It verified that nearby columns were current on each step and all remaining columns caught up after movement stopped. The renderer tests use isolated Minecraft distance checks and Sodium column loops with substitutes for GPU resources. The counts measure registration work. They do not predict the percentage change in FPS, total RAM, VRAM or server tick time.
 
 ### Lighting while traveling
 
@@ -64,7 +92,7 @@ Set a JVM argument in the launcher or server startup script and restart. For sin
 
 | JVM argument | Effect |
 |---|---|
-| `-Ddescent.performanceLog=true` | Log average FPS, mean and worst frame times on the client, and observed tick rate, mean and worst tick time on the server, every ten seconds. Disabled by default. |
+| `-Ddescent.performanceLog=true` | Log average FPS, mean and worst frame times on the client, and observed tick rate, mean and worst tick time on the server, every ten seconds. Includes counts at or above 50 ms and 100 ms. The first count includes the second. Disabled by default. |
 | `-Ddescent.lightSnapshots=false` | Use the original lighting copies for comparison or troubleshooting. |
 | `-Ddescent.renderSnapshots=0` | Disable client reuse. The default limit is 4,096 section snapshots. Lower the limit if memory is tight. |
 | `-Ddescent.repeatLookups=false` | Disable repeated chunk lookup optimization on the server. |
@@ -391,6 +419,8 @@ python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod 
 ```
 
 For the lighting and server benchmarks, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The standard build and integration tests require no client files.
+
+The optional renderer test also checks the standard visibility graph. To exercise Sodium, add `--sodium-renderer /path/to/sodium-implementation.jar` alongside `--render-client`. Use the local 0.8.15 implementation JAR containing `net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.class`. In the NeoForge distribution this JAR can be nested inside the mod. The temporary probe keeps the chunk loops and replaces GPU operations with section counters. It does not open a graphical client.
 
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.11.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.12.0.jar'
 VERSION = '21.1.269'
 
 
@@ -178,21 +178,43 @@ def probe(args, libs, cp, neo):
         if args.runtime_benchmark:
             launch = '-Ddescentprobe.runtime=true\n' + launch
         if args.render_client:
-            # Load only the CPU snapshot builder in the ephemeral probe. Neither
-            # the release nor the test sources contain Minecraft client code.
+            # Keep the CPU renderer fixtures confined to the ephemeral probe.
+            fixture = work / 'render-fixtures'
+            asm = [f for f in cp if f.name.startswith(('asm-9.', 'asm-tree-9.'))]
+            asm.sort(key=lambda p: tuple(map(int, p.parent.name.split('.'))), reverse=True)
+            subprocess.run(['javac', '--release', '21', '-proc:none', '-cp', os.pathsep.join(map(str, asm)),
+                            '-d', work, test / 'renderer/RenderFixture.java'], check=True)
+            cmd = [args.java, '-cp', os.pathsep.join(map(str, [work] + asm)),
+                   'RenderFixture', fixture, args.render_client]
+            if args.sodium_renderer:
+                cmd.append(args.sodium_renderer)
+                launch = '-Ddescentprobe.sodium=true\n' + launch
+            subprocess.run(cmd, check=True)
             name = 'net/minecraft/client/renderer/chunk/RenderChunk.class'
             with zipfile.ZipFile(args.render_client) as client, zipfile.ZipFile(
                     work / 'mods/probe.jar', 'a') as jar:
                 # Keep the class in a separate test package. JPMS rejects split packages.
                 old, new = 'net/minecraft/client', 'testmod/probe/client'
                 assert len(old) == len(new)
+                for f in fixture.rglob('*.class'):
+                    jar.writestr(f.relative_to(fixture).as_posix().replace(old, new),
+                                 f.read_bytes().replace(old.encode(), new.encode()))
                 jar.writestr(name.replace(old, new), client.read(name).replace(old.encode(), new.encode()))
             with zipfile.ZipFile(MOD) as source, zipfile.ZipFile(
                     work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
                 for path in source.namelist():
                     data = source.read(path)
-                    if path == 'descent/mixin/RenderChunkMixin.class':
+                    if path in {'descent/mixin/RenderChunkMixin.class', 'descent/mixin/ViewAreaMixin.class',
+                                'descent/mixin/VerticalGraphMixin.class'}:
+                        data = data.replace(old.encode(), new.encode())
                         data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
+                    if path == 'descent/mixin/SodiumWindowMixin.class' and args.sodium_renderer:
+                        # The fixture receives a real server Level in place of ClientLevel.
+                        pos = data.index(b'<init>(Lnet/minecraft/client/multiplayer/ClientLevel;')
+                        size = int.from_bytes(data[pos-2:pos], 'big')
+                        desc = data[pos:pos+size].replace(b'net/minecraft/client/multiplayer/ClientLevel',
+                                                         b'net/minecraft/world/level/Level')
+                        data = data[:pos-2] + len(desc).to_bytes(2, 'big') + desc + data[pos+size:]
                     if path == 'descent.mixins.json':
                         config = json.loads(data)
                         config['mixins'].extend(config.pop('client'))
@@ -241,8 +263,11 @@ def main():
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     parser.add_argument('--runtime-benchmark', action='store_true', help='Time server ticks and repeated chunk reads')
     parser.add_argument('--render-client', type=Path, help='Mapped Minecraft 1.21.1 client JAR for the optional CPU snapshot benchmark')
+    parser.add_argument('--sodium-renderer', type=Path, help='Optional Sodium implementation JAR for the headless renderer test')
     parser.add_argument('--disable-runtime', action='store_true', help='Run with the runtime caches disabled')
     args = parser.parse_args()
+    if args.sodium_renderer and not args.render_client:
+        parser.error('--sodium-renderer requires --render-client')
     if args.render_client and not args.runtime_benchmark:
         parser.error('--render-client requires --runtime-benchmark')
     libs = args.libraries.resolve()

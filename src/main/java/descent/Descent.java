@@ -14,9 +14,12 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -60,7 +63,8 @@ public final class Descent {
                     .build()));
   }
 
-  public Descent(IEventBus bus) {
+  public Descent(IEventBus bus, ModContainer container) {
+    if (FMLEnvironment.dist == Dist.CLIENT) VerticalRender.register(container);
     if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
     sources.register("strata", () -> Strata.CODEC);
