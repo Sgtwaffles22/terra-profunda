@@ -3,6 +3,7 @@ package descent;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class Strata extends BiomeSource {
   // Read the built-in biomes from the world's registry. This leaves the six-layer
@@ -43,6 +45,21 @@ public final class Strata extends BiomeSource {
   }
 
   private volatile BiomeBridge.Pool pool;
+  private volatile Map<Structure, StructureBridge.Rule> structures = Map.of();
+
+  void installStructures(Map<Structure, StructureBridge.Rule> rules) {
+    structures = Map.copyOf(rules);
+  }
+
+  public StructureBridge.Rule rule(Structure structure) {
+    return structures.get(structure);
+  }
+
+  boolean undergroundNether(Holder<Biome> h) {
+    return nether.contains(h)
+        || layers.subList(3, 6).contains(h)
+        || floor(h.unwrapKey().orElseThrow()) != null;
+  }
 
   void install(BiomeBridge.Pool pool) {
     this.pool = pool;

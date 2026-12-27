@@ -83,6 +83,10 @@ final class BiomeBridge {
     }
   }
 
+  static boolean tagged(Holder<Biome> biome) {
+    return biome.tags().anyMatch(tag -> TAGS.contains(tag.location().toString()));
+  }
+
   static void start(ServerAboutToStartEvent event) {
     var access = event.getServer().registryAccess();
     var stem = access.registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
@@ -107,7 +111,7 @@ final class BiomeBridge {
         }
         registry
             .holders()
-            .filter(h -> h.tags().anyMatch(tag -> TAGS.contains(tag.location().toString())))
+            .filter(BiomeBridge::tagged)
             .forEach(h -> entries.put(h.key().location(), new Extra()));
       }
       for (var ex : config.extra) {
@@ -163,6 +167,7 @@ final class BiomeBridge {
       LOG.error("Cannot load {}. Using the original eight Nether biomes.", path, e);
     }
     stem.generator().refreshFeaturesPerStep();
+    StructureBridge.load(access, source);
   }
 
   private static boolean compatible(

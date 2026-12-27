@@ -2,18 +2,18 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.4.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.5.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.4.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.5.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
-**Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes. Previously generated chunks keep their terrain at every depth.
+**Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
 
 ## Field guide
 
@@ -48,6 +48,49 @@ With cheats enabled or permission level 2, these commands give X, Y and Z for a 
 ```
 
 The coordinates mark the approximate center of the starting piece. Approach carefully, since the indicated block can be solid or above a drop. The normal `/locate structure minecraft:fortress` and `/locate structure minecraft:bastion_remnant` searches also work for horizontal coordinates.
+
+## Modded Nether structures
+
+Install the structure mods and their dependencies on both clients and the server, enable **Generate Structures**, and open a Long Descent world. Search the server log for **Long Descent Nether structures** to see the accepted IDs. With cheats enabled, type `/descent locate ` and press Tab for suggestions. These examples require the corresponding mod.
+
+```mcfunction
+/descent locate nova_structures:hamlet
+/descent locate repurposed_structures:mineshaft_nether
+```
+
+The command gives X, Y and Z for the first piece of a nearby structure. Rare structures and mods with custom placement algorithms can fall outside the search.
+
+The loader checks registered structure sets at startup. By default it selects third-party structures whose allowed biomes all belong to the Nether, along with entries marked by a Nether structure tag. A structure needs at least one matching biome in the underground Nether. Structure names alone never qualify it. Pack authors can add IDs to `data/descent/tags/worldgen/structure/nether_structures.json` in a data pack.
+
+The original mod still chooses horizontal placement, weights and layout. The Long Descent looks for a compatible biome at the same horizontal location and fits the complete structure between **Y −1900 and −1050** by default. It opens space around the pieces and adds a shallow shelf under exposed floors. A site can be skipped if the structure does not fit or the generator rejects the location. Structures from separate sets can overlap.
+
+### Configuring structure imports
+
+Edit `config/long-descent-structures.json` after first opening a Long Descent world. Restart the server or reopen the save and explore new chunks. The following example excludes a port, limits a hamlet to the upper Nether and leaves the surrounding rock intact for one type of mineshaft.
+
+```json
+{
+  "autoDiscover": true,
+  "exclude": ["nova_structures:nether_port"],
+  "extra": [
+    {
+      "structure": "nova_structures:hamlet",
+      "minY": -1320,
+      "maxY": -1050,
+      "chancePercent": 60
+    },
+    {
+      "structure": "repurposed_structures:mineshaft_nether",
+      "carve": false
+    }
+  ]
+}
+```
+
+* Set `autoDiscover` to false for explicit imports only. Each `extra` entry requires a registered structure ID. The last entry for each ID wins. Exclusions remove the import rule and leave the original generator in control. The mod's vanilla fortress and bastion handling is separate.
+* `minY` and `maxY` constrain the whole bounding box. Use inclusive values between −1951 and −1001. `chancePercent` is an extra roll at each placement attempt, from 0 to 100, default 100. `carve` defaults to true.
+* A manual entry or structure tag can select a structure shared across dimensions. Doing so redirects its placement in this preset to eligible deep biomes. Use care with structures that should also appear on the surface.
+* The loader works with Minecraft's standard structure generation path. Custom generators that require the Nether dimension, fixed heights, a lava ocean or their own placement system may skip sites or produce unexpected terrain. Features and standalone template files without a structure set are outside this system.
 
 ## Unlock the portals
 
@@ -142,8 +185,14 @@ The JAR is under `build/`. Run the optional integration tests on Linux with Java
 
 ```sh
 python3 build.py build/deps/libraries --test
-python3 build.py build/deps/libraries --test --test-biomes
-python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar
+python3 build.py build/deps/libraries --test --test-biomes --test-structures
+python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
 
-The test launcher creates a temporary GameTest world. It checks biome and monster pools, monster health scaling, bedrock, ore placement and drops, individual advancement gating, and portal destinations in both directions. The biome test checks all three Nether layers across two seeds, then inspects generated chunks for all eight biome IDs, the upper boundary, ground materials, and both kinds of huge fungus. The optional `--test-biomes` fixture checks discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. The Biomes O' Plenty test checks its five registered Nether biomes and looks for modded blocks underground. The structure test samples 25 potential sites, checks all generated bounds, tests both locator commands, and inspects generated spawner and loot data. It checks for zinc when Create is present. See `build/probe.log` for results. The test launcher and probe mod are excluded from the release JAR. Client visuals and live multiplayer behavior still need in-game playtesting.
+The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
+
+* **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
+* **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule.
+* **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes and modded blocks underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
+
+The 0.5.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4 and Repurposed Structures 7.5.22. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.

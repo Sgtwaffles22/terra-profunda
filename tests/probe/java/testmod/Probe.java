@@ -52,6 +52,7 @@ public class Probe {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
     BiomeProbe.check(l);
     ComplexProbe.check(l);
+    StructureProbe.check(l);
     var player = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Miner"));
     var friend = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Guest"));
     int[] ores = new int[6];

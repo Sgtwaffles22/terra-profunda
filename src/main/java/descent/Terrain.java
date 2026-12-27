@@ -67,15 +67,19 @@ public final class Terrain {
     var fortress = registry.get(BuiltinStructures.FORTRESS);
     var bastion = registry.get(BuiltinStructures.BASTION_REMNANT);
     for (var start :
-        structures.startsForStructure(c.getPos(), s -> s == fortress || s == bastion)) {
+        structures.startsForStructure(
+            c.getPos(), s -> s == fortress || s == bastion || StructureBridge.carves(source, s))) {
       for (var piece : start.getPieces())
-        terrain.openCavern(piece.getBoundingBox(), start.getStructure() == fortress);
+        terrain.openCavern(
+            piece.getBoundingBox(),
+            start.getStructure() == fortress,
+            start.getStructure() != fortress && start.getStructure() != bastion);
     }
   }
 
   // Carve only the local chunk, while the deep geology is still being generated.
   // Leave a floor for the bastion. Fortress bridges can extend their piers downward.
-  private void openCavern(BoundingBox box, boolean bridge) {
+  private void openCavern(BoundingBox box, boolean bridge, boolean support) {
     if (box.maxY() >= -1000 || box.minY() <= -1952) return;
     int reach = bridge ? 8 : 6;
     int minX = Math.max(x0, box.minX() - reach), maxX = Math.min(x0 + 15, box.maxX() + reach);
@@ -89,7 +93,13 @@ public final class Terrain {
         if (margin < 0) continue;
         int low = Math.max(-1951, box.minY() - (bridge ? (int) margin : 0));
         int high = Math.min(-1001, box.maxY() + (int) (margin * 1.5));
-        for (int y = low; y <= high; y++) put(x - x0, y, z - z0, AIR);
+        int localX = x - x0, localZ = z - z0;
+        if (support && dx == 0 && dz == 0) {
+          // A shallow shelf supports template floors suspended over an open cave.
+          for (int y = low - 1; y >= Math.max(low - 3, -1951) && get(localX, y, localZ) == AIR; y--)
+            put(localX, y, localZ, NETHERRACK);
+        }
+        for (int y = low; y <= high; y++) put(localX, y, localZ, AIR);
       }
   }
 

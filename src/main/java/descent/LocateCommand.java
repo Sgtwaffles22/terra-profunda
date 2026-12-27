@@ -3,6 +3,9 @@ package descent;
 import static net.minecraft.commands.Commands.literal;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -31,7 +34,31 @@ public final class LocateCommand {
                         .then(
                             literal("bastion")
                                 .executes(
-                                    c -> find(c.getSource(), BuiltinStructures.BASTION_REMNANT)))));
+                                    c -> find(c.getSource(), BuiltinStructures.BASTION_REMNANT)))
+                        .then(
+                            Commands.argument("structure", ResourceLocationArgument.id())
+                                .suggests(
+                                    (ctx, builder) -> {
+                                      var level = ctx.getSource().getLevel();
+                                      if (!(level.getChunkSource().getGenerator().getBiomeSource()
+                                          instanceof Strata source)) return builder.buildFuture();
+                                      return SharedSuggestionProvider.suggestResource(
+                                          level
+                                              .registryAccess()
+                                              .registryOrThrow(Registries.STRUCTURE)
+                                              .holders()
+                                              .filter(h -> source.rule(h.value()) != null)
+                                              .map(h -> h.key().location()),
+                                          builder);
+                                    })
+                                .executes(
+                                    c ->
+                                        find(
+                                            c.getSource(),
+                                            ResourceKey.create(
+                                                Registries.STRUCTURE,
+                                                ResourceLocationArgument.getId(
+                                                    c, "structure")))))));
   }
 
   private static int find(CommandSourceStack source, ResourceKey<Structure> key) {
@@ -42,7 +69,17 @@ public final class LocateCommand {
               "Use this command in The Long Descent Overworld with structures enabled."));
       return 0;
     }
-    var target = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key);
+    var target =
+        level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(key).orElse(null);
+    var strata = (Strata) level.getChunkSource().getGenerator().getBiomeSource();
+    if (target == null
+        || (key != BuiltinStructures.FORTRESS
+            && key != BuiltinStructures.BASTION_REMNANT
+            && strata.rule(target.value()) == null)) {
+      source.sendFailure(
+          Component.literal("Unknown or inactive Nether structure " + key.location()));
+      return 0;
+    }
     var result =
         level
             .getChunkSource()
@@ -60,7 +97,12 @@ public final class LocateCommand {
       var start = chunk.getStartForStructure(target.value());
       if (start != null && start.isValid()) {
         var anchor = start.getPieces().getFirst().getBoundingBox().getCenter();
-        String name = key == BuiltinStructures.FORTRESS ? "Nether Fortress" : "Bastion Remnant";
+        String name =
+            key == BuiltinStructures.FORTRESS
+                ? "Nether Fortress"
+                : key == BuiltinStructures.BASTION_REMNANT
+                    ? "Bastion Remnant"
+                    : key.location().toString();
         source.sendSuccess(
             () -> Component.literal(name + " near [" + anchor.toShortString() + "]"), false);
         return 1;

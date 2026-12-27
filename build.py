@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.4.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.5.0.jar'
 VERSION = '21.1.269'
 
 
@@ -68,6 +68,33 @@ def biome_fixture(work, resources):
     return dest
 
 
+def structure_fixture(work, resources):
+    """Exercise discovery and limits with test registry entries and Minecraft's own builder."""
+    dest = work / 'structure-fixture'
+    shutil.copytree(resources, dest)
+    base = dest / 'data/descentprobe/worldgen'
+    (base / 'structure').mkdir(parents=True)
+    (base / 'structure_set').mkdir()
+    for salt, name in enumerate(['keep', 'excluded', 'surface', 'automatic', 'off']):
+        biome = 'minecraft:plains' if name == 'surface' else '#minecraft:has_structure/nether_fortress'
+        structure = {'type': 'minecraft:fortress', 'biomes': biome, 'spawn_overrides': {},
+                     'step': 'underground_decoration'}
+        placement = {'type': 'minecraft:random_spread', 'spacing': 72, 'separation': 32,
+                     'salt': 58309 + salt}
+        group = {'structures': [{'structure': 'descentprobe:' + name, 'weight': 1}],
+                 'placement': placement}
+        (base / 'structure' / f'{name}.json').write_text(json.dumps(structure))
+        (base / 'structure_set' / f'{name}.json').write_text(json.dumps(group))
+    settings = {
+        'exclude': ['descentprobe:excluded'],
+        'extra': [{'structure': 'descentprobe:keep', 'minY': -1550, 'maxY': -1300},
+                  {'structure': 'descentprobe:off', 'chancePercent': 0},
+                  {'structure': 'descentprobe:excluded'}, {'structure': 'absent:missing'}]
+    }
+    (work / 'config/long-descent-structures.json').write_text(json.dumps(settings))
+    return dest
+
+
 def probe(args, libs, cp, neo):
     # Run the GameTest framework without starting a network listener.
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
@@ -85,6 +112,8 @@ def probe(args, libs, cp, neo):
         resources = test / 'probe/resources'
         if args.test_biomes:
             resources = biome_fixture(work, resources)
+        if args.test_structures:
+            resources = structure_fixture(work, resources)
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
                     resources)
@@ -99,7 +128,8 @@ def probe(args, libs, cp, neo):
                                   stdout=out, stderr=subprocess.STDOUT)
         lines = log.read_text(errors='replace').splitlines()
         for line in lines:
-            if line.startswith('PROBE') or 'Long Descent ore pools' in line or 'Long Descent Nether biome pool' in line:
+            if line.startswith('PROBE') or any(text in line for text in
+                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures')):
                 print(line)
         if proc.returncode or 'PROBE PASSED' not in lines:
             raise SystemExit(f'GameTest failed. See {log}')
@@ -112,6 +142,7 @@ def main():
     parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
+    parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     args = parser.parse_args()
     libs = args.libraries.resolve()
