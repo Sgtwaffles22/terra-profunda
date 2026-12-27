@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.10.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.11.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.10.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.11.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -17,12 +17,28 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 ## Client and server performance
 
-The 0.10.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.11.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+
+### Lighting while traveling
+
+Every Long Descent chunk has 145 vertical sections. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
+
+A headless test with Create 6.0.10 changed one full column in a 25 × 25 area with 90,625 sections. It timed publication of the block light snapshot after the edits. The test used 40 warm-ups and 160 measurements per setting.
+
+| Per publication | Original | Updated |
+|---|---:|---:|
+| Average bytes allocated on the publishing thread | 1,573,072 | 13,328 |
+| Median time | 0.2064 ms | 0.1072 ms |
+| 95th percentile time | 0.3218 ms | 0.1223 ms |
+
+These measurements cover one operation. Use the same in-game route to check frame times and garbage collection pauses for your pack. The mod leaves other mods' worker counts and view distances unchanged.
+
+### Other optimizations from 0.10.0
 
 * **Client** — The standard terrain renderer can copy up to 145 sections per chunk for mesh rebuilds. The mod reuses unchanged block data across rebuilds. Changes to blocks, palette sizes and packet data invalidate the corresponding copy. In-flight render jobs can finish with their original snapshots. Block entities are read fresh. Renderers that replace this path may bypass the optimization.
 * **Server** — After Minecraft's four-entry cache misses, repeated full-chunk requests in the same tick can use the current loaded chunk. A table remembers up to 256 coordinates per level and clears with Minecraft's cache. It retains no chunks or machines. The spawn handler also skips extra biome lookups for mob categories with no imported rules. Simulation distance, machine tick frequency and Create's kinetic calculations stay unchanged.
 
-### Create benchmark
+### Create benchmark for 0.10.0
 
 | Work measured | Off | On |
 |---|---:|---:|
@@ -47,10 +63,11 @@ Set a JVM argument in the launcher or server startup script and restart. For sin
 | JVM argument | Effect |
 |---|---|
 | `-Ddescent.performanceLog=true` | Log average FPS, mean and worst frame times on the client, and observed tick rate, mean and worst tick time on the server, every ten seconds. Disabled by default. |
+| `-Ddescent.lightSnapshots=false` | Use the original lighting copies for comparison or troubleshooting. |
 | `-Ddescent.renderSnapshots=0` | Disable client reuse. The default limit is 4,096 section snapshots. Lower the limit if memory is tight. |
 | `-Ddescent.repeatLookups=false` | Disable repeated chunk lookup optimization on the server. |
 
-Look for **Long Descent client** and **Long Descent server** in `logs/latest.log`. Let the world settle, then run the same factory and follow the same route for a minute with both caches enabled and disabled. Keep the render distance and FPS cap fixed. Menus, pauses and loading screens can affect readings. Logging is local.
+Look for **Long Descent client** and **Long Descent server** in `logs/latest.log`. Let the world settle, then run the same factory and follow the same route for a minute with one optimization toggled per comparison. Keep the render distance and FPS cap fixed. Menus, pauses and loading screens can affect readings. Logging is local.
 
 ## World generation performance
 
@@ -371,7 +388,7 @@ python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
 
-For a server benchmark, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The standard build and integration tests require no client files.
+For the lighting and server benchmarks, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The standard build and integration tests require no client files.
 
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.10.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.11.0.jar'
 VERSION = '21.1.269'
 
 
@@ -200,7 +200,7 @@ def probe(args, libs, cp, neo):
                     local.writestr(path, data)
             launch = '-Ddescentprobe.render=true\n' + launch
         if args.disable_runtime:
-            launch = '-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
+            launch = '-Ddescent.lightSnapshots=false\n-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
         if args.test_mobs:
@@ -216,6 +216,9 @@ def probe(args, libs, cp, neo):
                                    '@probe.args'], cwd=work, timeout=180,
                                   stdout=out, stderr=subprocess.STDOUT)
         lines = log.read_text(errors='replace').splitlines()
+        # ModernFix can route println through Minecraft's tagged STDOUT logger.
+        lines = [line[line.index('PROBE '):] if '[STDOUT/]' in line and ']: PROBE ' in line
+                 else line for line in lines]
         for line in lines:
             if line.startswith('PROBE') or any(text in line for text in
                     ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs', 'Long Descent Nether features')):

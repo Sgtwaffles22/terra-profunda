@@ -22,6 +22,7 @@ final class RuntimeBenchmark {
   static void run(ServerLevel level) {
     try {
       if (Boolean.getBoolean("descentprobe.render")) render(level);
+      LightProbe.run(level);
       server(level);
     } catch (ReflectiveOperationException ex) {
       throw new AssertionError(ex);

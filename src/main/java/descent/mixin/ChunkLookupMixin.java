@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
-@Mixin(ServerChunkCache.class)
+// Resolve optional vanilla call sites even when Lithium replaces getChunk at priority 1000.
+// Its replacement omits storeInCache, so no coordinates are recorded on that path.
+@Mixin(value = ServerChunkCache.class, priority = 1100)
 abstract class ChunkLookupMixin {
   @Shadow @Final public ServerLevel level;
 
