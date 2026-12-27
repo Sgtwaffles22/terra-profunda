@@ -134,6 +134,8 @@ final class BiomeProbe {
       }
     Set<String> saved = new TreeSet<>(), foreignBlocks = new TreeSet<>();
     int floors = 0;
+    Set<String> plants = new TreeSet<>();
+    boolean ndu = net.neoforged.fml.ModList.get().isLoaded("netherdepthsupgrade");
     Set<Block> rock = new HashSet<>(), trees = new HashSet<>();
     for (var pos : new LinkedHashSet<>(choices.values())) {
       var c = level.getChunk(pos.x, pos.z);
@@ -168,6 +170,10 @@ final class BiomeProbe {
                     .location()
                     .toString()
                     .equals("descentprobe:manual")) floors++;
+            if (ndu && y < -1000) {
+              var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+              if (key.getNamespace().equals("netherdepthsupgrade")) plants.add(key.getPath());
+            }
             if (bop && y < -1000) {
               var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
               if (key.getNamespace().equals("biomesoplenty")) foreignBlocks.add(key.toString());
@@ -185,6 +191,15 @@ final class BiomeProbe {
     }
     System.out.println("PROBE generated " + saved + " materials " + rock + " stems " + trees);
     System.out.println("PROBE mod blocks " + foreignBlocks + " manual floors " + floors);
+    System.out.println("PROBE deep lava plants " + plants);
+    if (ndu)
+      require(
+          plants.stream().anyMatch(p -> p.contains("seagrass") || p.contains("kelp")),
+          "missing deep lava vegetation");
+    if (bop && !fixture) {
+      require(foreignBlocks.contains("biomesoplenty:hellbark_log"), "missing modded tree");
+      require(foreignBlocks.contains("biomesoplenty:rose_quartz_block"), "missing crystals");
+    }
     require(saved.containsAll(imported), "missing generated modded biome " + imported);
     if (bop && !fixture) require(!foreignBlocks.isEmpty(), "missing modded features");
     if (fixture) require(floors > 0, "manual floor override missing");

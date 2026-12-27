@@ -20,11 +20,6 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /** Extend ordinary biome spawn lists only in the deep Overworld. */
 final class MobBridge {
   private static final org.slf4j.Logger LOG = LogUtils.getLogger();
-  private static final Map<String, List<String>> DONORS =
-      Map.of(
-          "descent:crimson_rift", List.of("minecraft:crimson_forest", "minecraft:warped_forest"),
-          "descent:soul_catacombs", List.of("minecraft:soul_sand_valley"),
-          "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
   private static final Set<String> TAGS =
       Set.of(
           "descent:nether_mobs",
@@ -103,7 +98,7 @@ final class MobBridge {
       if (settings.autoDiscover) {
         for (var h : targets) {
           var rules = additions.get(h);
-          for (String donor : DONORS.getOrDefault(name(h), List.of())) {
+          for (String donor : Strata.DONORS.getOrDefault(name(h), List.of())) {
             var original = biomes.get(ResourceLocation.parse(donor)).getMobSettings();
             for (var cat : MobCategory.values())
               for (var data : original.getMobs(cat).unwrap())

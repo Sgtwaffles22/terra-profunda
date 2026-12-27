@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.6.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.7.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.6.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.7.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -188,6 +188,58 @@ The following Enderman Overhaul example excludes one variant and limits another 
 
 Pack authors can tag a modded mob that lacks a Nether biome spawn entry in `data/descent/tags/entity_type/nether_mobs.json`. With discovery enabled it gets weight 5 and group size 1–2 across the underground Nether. The loader also recognizes `c:nether_mobs` and `is_nether` entity tags in the `minecraft`, `c`, `forge` and `neoforge` namespaces.
 
+## Modded Nether vegetation and other features
+
+Install your world generation mods and their dependencies, then open a Long Descent world. The server log entry **Long Descent Nether features** lists the placed feature IDs selected for underground generation. This includes compatible vegetation, crystals, springs, lakes and other decorations. The changes apply to newly generated chunks. Travel horizontally into unexplored terrain when upgrading an existing save.
+
+The loader reads the active underground biomes after NeoForge applies biome modifiers. Features retain their source biomes, and the three custom biomes also inherit decorations from the same [vanilla biomes used for mobs](#modded-nether-mobs). For example, Crimson Rift can receive modded plants from both Nether forests. A feature unique to a modded biome stays there by default.
+
+The loader schedules each managed feature once per chunk after regular decoration. Each feature may make multiple attempts. It uses the installed mod's configured feature, adapts vertical placement to the deep caves and checks the destination biome. The final shape and survival requirements still belong to the installed mod. Plants that need a specific substrate may also need a [biome floor override](#changing-the-mix).
+
+### Configuring feature placement
+
+Edit `config/long-descent-features.json` on the server or in the single-player instance. Reopen the save or restart the server. The example below limits rose quartz to Crystalline Chasm and directs one Nether Depths Upgrade seagrass feature to submerged lava floors.
+
+```json
+{
+  "autoDiscover": true,
+  "maxAttemptsPerFeature": 64,
+  "exclude": ["biomesoplenty:blood_lake"],
+  "extra": [
+    {
+      "feature": "biomesoplenty:large_rose_quartz",
+      "biomes": ["biomesoplenty:crystalline_chasm"],
+      "placement": "floor",
+      "minY": -1850,
+      "maxY": -1200,
+      "attempts": 12
+    },
+    {
+      "feature": "netherdepthsupgrade:crimson_seagrass_short_feature_placed",
+      "placement": "lava",
+      "attempts": 24
+    }
+  ]
+}
+```
+
+| Placement | Starting position |
+|---|---|
+| `auto` | Samples cave surfaces and open volume. Low Nether height rolls from Y 0 through 39 favor submerged lava floors. |
+| `floor` | Air immediately above solid ground |
+| `ceiling` | Air immediately below a solid ceiling |
+| `lava` | Lava above a solid floor at Y −1952 or deeper |
+| `buried` | Solid material, excluding bedrock |
+| `random` | Any position in the selected depth range |
+
+* Supply a registered **placed feature ID** in `feature`. Other fields are optional. Omit `biomes` to retain default targets, or supply biome IDs and tags such as `#minecraft:is_nether`. Entries without an active source biome default to all underground Nether biomes.
+* The inclusive limits default to −1994 through −1001. They apply to starting positions and normal block writes through Minecraft's world generation region. Leave room around tall trees and large formations to avoid clipping.
+* `attempts` defaults to −1 for automatic counts. A positive value overrides standard count modifiers. The per-feature cap defaults to 64 and can be set from 1 to 256. Automatic every-layer placement uses 16 samples. Rarity, available space and the feature's own checks can reduce actual placements.
+* Set `autoDiscover` to false to manage only explicit IDs. The last entry for an ID wins. `exclude` leaves placement to the original mod. Use `attempts: 0` in a rule to suppress a supported feature in this preset. Exclusions take priority.
+* Pack authors can add placed feature IDs to `data/descent/tags/worldgen/placed_feature/nether_features.json`. The loader also recognizes `c:nether_features` and `is_nether` placed feature tags in the `minecraft`, `c`, `forge` and `neoforge` namespaces.
+
+Vanilla placement, shared surface features, recognized ore generators, fixed-position features and carving-mask placements keep their existing behavior. Carvers, biome surface rules and standalone templates use different systems. Features with custom dimension checks, direct chunk writes or special generation order requirements may need individual support.
+
 ## Ore compatibility
 
 The server reads `config/long-descent-ores.json` when loading tags and on `/reload`. Changes affect newly generated chunks. Automatic detection collects other mods' blocks in `c:ores`, `c:ores/*`, `forge:ores`, and `forge:ores/*`. The log entry **Long Descent ore pools** lists the resolved blocks.
@@ -232,7 +284,7 @@ The JAR is under `build/`. Run the optional integration tests on Linux with Java
 
 ```sh
 python3 build.py build/deps/libraries --test
-python3 build.py build/deps/libraries --test --test-biomes --test-structures --test-mobs
+python3 build.py build/deps/libraries --test --test-biomes --test-structures --test-mobs --test-features
 python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar --mod /path/to/netherdepthsupgrade.jar --mod /path/to/creeperoverhaul.jar --mod /path/to/geckolib.jar --mod /path/to/resourcefullib.jar --mod /path/to/resourcefulconfig.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
@@ -240,7 +292,7 @@ python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod 
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 
 * **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
-* **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries.
-* **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes and modded blocks underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
+* **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
+* **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-The 0.6.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
+The 0.7.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.

@@ -169,6 +169,7 @@ final class BiomeBridge {
     stem.generator().refreshFeaturesPerStep();
     StructureBridge.load(access, source);
     MobBridge.load(access, source);
+    FeatureBridge.load(access, source);
   }
 
   private static boolean compatible(

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.6.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.7.0.jar'
 VERSION = '21.1.269'
 
 
@@ -114,6 +114,40 @@ def mob_fixture(work, resources):
     return dest
 
 
+def feature_fixture(work, resources):
+    dest = work / 'feature-fixture'
+    shutil.copytree(resources, dest)
+    data = dest / 'data/descentprobe'
+    def write(name, obj):
+        path = data / (name + '.json')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(obj))
+    for name in ['auto', 'shared', 'manual', 'tagged', 'excluded', 'disabled']:
+        height = 90 if name == 'shared' else 55
+        write('worldgen/placed_feature/' + name, {
+            'feature': {'type': 'descentprobe:' + name, 'config': {}},
+            'placement': [{'type': 'minecraft:in_square'},
+                          {'type': 'minecraft:height_range', 'height': {'absolute': height}}]})
+    for name in ['auto', 'shared', 'disabled']:
+        write('neoforge/biome_modifier/' + name, {
+            'type': 'neoforge:add_features', 'biomes': '#minecraft:has_structure/nether_fortress',
+            'features': 'descentprobe:' + name, 'step': 'vegetal_decoration'})
+    write('neoforge/biome_modifier/surface', {
+        'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld',
+        'features': 'descentprobe:shared', 'step': 'vegetal_decoration'})
+    write('../descent/tags/worldgen/placed_feature/nether_features', {
+        'values': ['descentprobe:tagged', 'descentprobe:excluded']})
+    settings = {
+        'exclude': ['descentprobe:excluded'],
+        'extra': [{'feature': 'descentprobe:manual', 'placement': 'ceiling',
+                   'minY': -1610, 'maxY': -1350, 'attempts': 24, 'biomes': ['descent:soul_catacombs']},
+                  {'feature': 'descentprobe:disabled', 'attempts': 0},
+                  {'feature': 'descentprobe:excluded'}, {'feature': 'absent:missing'}]
+    }
+    (work / 'config/long-descent-features.json').write_text(json.dumps(settings))
+    return dest
+
+
 def probe(args, libs, cp, neo):
     # Run the GameTest framework without starting a network listener.
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
@@ -135,12 +169,16 @@ def probe(args, libs, cp, neo):
             resources = structure_fixture(work, resources)
         if args.test_mobs:
             resources = mob_fixture(work, resources)
+        if args.test_features:
+            resources = feature_fixture(work, resources)
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
                     resources)
         launch = (neo / 'unix_args.txt').read_text()
         if args.test_mobs:
             launch = '-Ddescentprobe.mobs=true\n' + launch
+        if args.test_features:
+            launch = '-Ddescentprobe.features=true\n' + launch
         launch = launch.replace('--launchTarget forgeserver', '--launchTarget descenttest')
         launch = launch.replace('-DlegacyClassPath=', '-DlegacyClassPath=launchprobe.jar:')
         (work / 'probe.args').write_text(launch)
@@ -152,7 +190,7 @@ def probe(args, libs, cp, neo):
         lines = log.read_text(errors='replace').splitlines()
         for line in lines:
             if line.startswith('PROBE') or any(text in line for text in
-                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs')):
+                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs', 'Long Descent Nether features')):
                 print(line)
         if proc.returncode or 'PROBE PASSED' not in lines:
             raise SystemExit(f'GameTest failed. See {log}')
@@ -167,6 +205,7 @@ def main():
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
+    parser.add_argument('--test-features', action='store_true', help='Add placement and depth tests')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     args = parser.parse_args()
     libs = args.libraries.resolve()

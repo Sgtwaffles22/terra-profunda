@@ -25,6 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod("descentprobe")
 public class Probe {
   public Probe(IEventBus bus) {
+    if (Boolean.getBoolean("descentprobe.features")) FeatureProbe.register(bus);
     if (Boolean.getBoolean("descentprobe.mobs")) {
       var entities = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, "descentprobe");
       var zombie =
@@ -74,6 +75,7 @@ public class Probe {
   public static void run(ServerLevel l) {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
     BiomeProbe.check(l);
+    FeatureProbe.check(l);
     ComplexProbe.check(l);
     StructureProbe.check(l);
     MobProbe.check(l);

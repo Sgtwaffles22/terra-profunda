@@ -9,6 +9,9 @@
     "FortressMixin",
     "ImportedStructureMixin",
     "ConversionMixin",
+    "FeatureDecorationMixin",
+    "FeatureRegionMixin",
+    "PlacedFeatureMixin",
     "NetherPlacementMixin"
   ],
   "injectors": {

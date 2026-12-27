@@ -27,6 +27,11 @@ public final class Strata extends BiomeSource {
                       Biome.CODEC.listOf(6, 6).fieldOf("layers").forGetter((Strata s) -> s.layers),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
+  static final Map<String, List<String>> DONORS =
+      Map.of(
+          "descent:crimson_rift", List.of("minecraft:crimson_forest", "minecraft:warped_forest"),
+          "descent:soul_catacombs", List.of("minecraft:soul_sand_valley"),
+          "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
   private final BiomeSource surface;
   private final List<Holder<Biome>> layers;
   private final List<Holder<Biome>> nether;
@@ -46,6 +51,7 @@ public final class Strata extends BiomeSource {
 
   private volatile BiomeBridge.Pool pool;
   volatile MobBridge.Pool mobs = MobBridge.Pool.EMPTY;
+  volatile FeatureBridge.Plan features = FeatureBridge.Plan.EMPTY;
   private volatile Map<Structure, StructureBridge.Rule> structures = Map.of();
 
   void installStructures(Map<Structure, StructureBridge.Rule> rules) {
