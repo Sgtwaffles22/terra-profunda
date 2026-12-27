@@ -1,0 +1,28 @@
+package descent.mixin;
+
+import descent.*;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.*;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+
+@Mixin(NoiseBasedChunkGenerator.class)
+abstract class TerrainMixin {
+  @Inject(
+      method =
+          "buildSurface(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V",
+      at = @At("RETURN"))
+  private void deeper(
+      WorldGenRegion region,
+      StructureManager structures,
+      RandomState random,
+      ChunkAccess c,
+      org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    if (c.getMinBuildHeight() == -2000
+        && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata)
+      Terrain.build(c, region.getSeed());
+  }
+}

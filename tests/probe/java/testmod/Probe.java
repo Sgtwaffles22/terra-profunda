@@ -1,0 +1,190 @@
+package testmod;
+
+import com.mojang.authlib.GameProfile;
+import descent.*;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.server.*;
+import net.minecraft.server.level.*;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+@Mod("descentprobe")
+public class Probe {
+  public static void main(String[] args) throws Exception {
+    net.minecraft.SharedConstants.tryDetectVersion();
+    Bootstrap.bootStrap();
+    Bootstrap.validate();
+    net.neoforged.neoforge.server.loading.ServerModLoader.load();
+    var save =
+        LevelStorageSource.createDefault(Files.createTempDirectory(Path.of("."), "probe"))
+            .createAccess("test");
+    var packs = ServerPacksSource.createPackRepository(save);
+    var tests = List.of(new TestFunction("probe", "probe", "probe", 20, 0, true, h -> h.succeed()));
+    MinecraftServer.spin(t -> GameTestServer.create(t, save, packs, tests, BlockPos.ZERO));
+  }
+
+  static void require(boolean ok, String msg) {
+    if (!ok) throw new AssertionError(msg);
+  }
+
+  // NeoForge's fake player advancement tracker rejects every award.
+  // Keep the in-memory connection and use the normal ServerPlayer tracker.
+  static final class TestPlayer extends FakePlayer {
+    TestPlayer(ServerLevel level, GameProfile profile) {
+      super(level, profile);
+    }
+
+    @Override
+    public boolean isFakePlayer() {
+      return false;
+    }
+  }
+
+  public static void run(ServerLevel l) {
+    require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
+    var player = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Miner"));
+    var friend = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Guest"));
+    int[] ores = new int[6];
+    int zinc = 0, air = 0;
+    Set<String> biomes = new HashSet<>();
+    for (int y : new int[] {-100, -400, -850, -1200, -1500, -1810}) {
+      String biome =
+          l.getBiome(new BlockPos(8, y, 8)).unwrapKey().orElseThrow().location().toString();
+      require(biome.startsWith("descent:"), biome);
+      var mobList =
+          l.getBiome(new BlockPos(8, y, 8))
+              .value()
+              .getMobSettings()
+              .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+              .unwrap();
+      require(mobList.size() >= 3, "empty creature pool in " + biome);
+      var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(l);
+      mob.setPos(8, y, 8);
+      double before = mob.getMaxHealth();
+      net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+          new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(
+              mob,
+              l,
+              8,
+              y,
+              8,
+              l.getCurrentDifficultyAt(mob.blockPosition()),
+              net.minecraft.world.entity.MobSpawnType.NATURAL,
+              null,
+              null));
+      require(
+          Math.abs(mob.getMaxHealth() / before - (1.1 + 0.09 * Strata.band(y))) < 0.01,
+          "wrong health in " + biome);
+      biomes.add(biome);
+    }
+    require(biomes.size() == 6, "missing biome");
+    System.out.println("PROBE biomes " + biomes);
+    for (int cx = 0; cx < 2; cx++)
+      for (int cz = 0; cz < 2; cz++) {
+        var chunk = l.getChunk(cx, cz);
+        for (int y = -2000; y <= -59; y++)
+          for (int x = 0; x < 16; x++)
+            for (int z = 0; z < 16; z++) {
+              var state = chunk.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z);
+              Block b = state.getBlock();
+              if (y == -2000) require(b == Blocks.BEDROCK, "floor hole");
+              if (y >= -65) require(b != Blocks.BEDROCK, "old bedrock");
+              if (state.isAir()) {
+                air++;
+                continue;
+              }
+              if (y >= -64) continue;
+              if (b == Descent.ore(Strata.band(y))) ores[Strata.band(y)]++;
+              if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("create")
+                  && BuiltInRegistries.BLOCK.getKey(b).getPath().endsWith("zinc_ore")) {
+                require(y > -1000, "unexpected deep zinc");
+                zinc++;
+              }
+            }
+      }
+    System.out.println(
+        "PROBE ore counts " + Arrays.toString(ores) + " zinc " + zinc + " air " + air);
+    require(air > 10000, "no caverns");
+    if (net.neoforged.fml.ModList.get().isLoaded("create")) require(zinc > 0, "no Create zinc");
+    for (int i = 0; i < 6; i++) {
+      require(ores[i] > 0, "missing ore " + i);
+      var state = Descent.ore(i).defaultBlockState();
+      var drops =
+          Block.getDrops(state, l, BlockPos.ZERO, null, player, new ItemStack(Items.IRON_PICKAXE));
+      System.out.println("PROBE " + state + " -> " + drops);
+      require(
+          !drops.isEmpty()
+              && BuiltInRegistries.ITEM
+                  .getKey(drops.getFirst().getItem())
+                  .getPath()
+                  .endsWith("_shard"),
+          "no shard");
+    }
+    BlockPos origin = new BlockPos(8, 202, 8);
+    var portal = (NetherPortalBlock) Blocks.NETHER_PORTAL;
+    for (int x = -1; x <= 2; x++)
+      for (int y = -1; y <= 3; y++)
+        if (x == -1 || x == 2 || y == -1 || y == 3)
+          l.setBlock(origin.offset(x, y, 0), Blocks.OBSIDIAN.defaultBlockState(), 2);
+    var shape =
+        net.minecraft.world.level.portal.PortalShape.findEmptyPortalShape(
+            l, origin, Direction.Axis.X);
+    require(shape.isPresent(), "cannot light the test portal");
+    shape.get().createPortalBlocks();
+    require(l.getBlockState(origin).getBlock() == portal, "test portal failed to light");
+    player.setPos(8, -999, 8);
+    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+    require(
+        !Gates.unlocked(player) && portal.getPortalDestination(l, player, origin) == null,
+        "early portal");
+    player.setPos(8, -1000, 8);
+    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+        new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+    System.out.println(
+        "PROBE state y "
+            + player.getY()
+            + " alive "
+            + player.isAlive()
+            + " spectator "
+            + player.isSpectator()
+            + " active "
+            + Gates.active(player.serverLevel()));
+    for (String key :
+        List.of("minecraft:story/enter_the_nether", "minecraft:nether/root", "descent:below")) {
+      var a =
+          l.getServer().getAdvancements().get(net.minecraft.resources.ResourceLocation.parse(key));
+      System.out.println(
+          "PROBE "
+              + key
+              + " "
+              + (a == null ? "absent" : player.getAdvancements().getOrStartProgress(a)));
+    }
+    require(Gates.unlocked(player), "no advancement");
+    require(
+        !Gates.unlocked(friend) && portal.getPortalDestination(l, friend, origin) == null,
+        "shared unlock");
+    var down = portal.getPortalDestination(l, player, origin);
+
+    require(down != null && down.newLevel() == l && down.pos().y < -1000, "wrong descent");
+    var dest = BlockPos.containing(down.pos());
+    require(l.getBlockState(dest).getBlock() == portal, "missing exit frame");
+    var other = portal.getPortalDestination(l, player, origin.offset(1, 2, 0));
+    require(other != null && other.pos().equals(down.pos()), "different exits for one frame");
+    var up = portal.getPortalDestination(l, player, dest.offset(1, 1, 0));
+    require(up != null && up.newLevel() == l && up.pos().y == 202, "wrong return");
+    System.out.println(
+        "PROBE gates locked -999, open -1000, guest locked, exits "
+            + down.pos()
+            + " and "
+            + up.pos());
+  }
+}

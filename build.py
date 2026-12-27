@@ -1,0 +1,92 @@
+"""Build against a locally installed NeoForge server, optionally run an isolated GameTest."""
+from pathlib import Path
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+BUILD = ROOT / 'build'
+MOD = BUILD / 'the-long-descent-1.21.1-0.1.0.jar'
+VERSION = '21.1.269'
+
+
+def compile_jar(target, source, classpath, resources=None, service=False):
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+        javac = ['javac', '--release', '21', '-encoding', 'UTF-8', '-proc:none',
+                 '-cp', os.pathsep.join(map(str, classpath)), '-d', tmp]
+        subprocess.run(javac + sorted(map(str, source.rglob('*.java'))), check=True)
+        if resources:
+            shutil.copytree(resources, tmp, dirs_exist_ok=True)
+        if service:
+            service_dir = Path(tmp) / 'META-INF/services'
+            service_dir.mkdir(parents=True)
+            (service_dir / 'cpw.mods.modlauncher.api.ILaunchHandlerService').write_text(
+                'harness.ProbeLaunch\n', encoding='utf-8')
+        with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for f in sorted(Path(tmp).rglob('*')):
+                if f.is_file():
+                    if f.suffix == '.json':
+                        json.loads(f.read_text(encoding='utf-8'))
+                    path = f.relative_to(tmp).as_posix()
+                    archive.writestr(zipfile.ZipInfo(path), f.read_bytes(), zipfile.ZIP_DEFLATED)
+
+
+def probe(args, libs, cp, neo):
+    # Run the GameTest framework without starting a network listener.
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+        work = Path(tmp)
+        (work / 'libraries').symlink_to(libs, target_is_directory=True)
+        (work / 'mods').mkdir()
+        (work / 'config').mkdir()
+        (work / 'config/fml.toml').write_text('versionCheck = false\n')
+        shutil.copy(MOD, work / 'mods')
+        if args.create:
+            shutil.copy(args.create, work / 'mods/create.jar')
+        test = ROOT / 'tests'
+        compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
+        compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
+                    test / 'probe/resources')
+        launch = (neo / 'unix_args.txt').read_text()
+        launch = launch.replace('--launchTarget forgeserver', '--launchTarget descenttest')
+        launch = launch.replace('-DlegacyClassPath=', '-DlegacyClassPath=launchprobe.jar:')
+        (work / 'probe.args').write_text(launch)
+        log = BUILD / 'probe.log'
+        with log.open('w') as out:
+            proc = subprocess.run([args.java, '-XX:ActiveProcessorCount=6', '-Xmx4G',
+                                   '@probe.args'], cwd=work, timeout=180,
+                                  stdout=out, stderr=subprocess.STDOUT)
+        lines = log.read_text(errors='replace').splitlines()
+        for line in lines:
+            if line.startswith('PROBE') or 'Long Descent ore pools' in line:
+                print(line)
+        if proc.returncode or 'PROBE PASSED' not in lines:
+            raise SystemExit(f'GameTest failed. See {log}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
+    parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
+    parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
+    parser.add_argument('--java', default='java', help='Java 21 executable for --test')
+    args = parser.parse_args()
+    libs = args.libraries.resolve()
+    neo = libs / 'net/neoforged/neoforge' / VERSION
+    patched = neo / f'neoforge-{VERSION}-server.jar'
+    if not patched.is_file():
+        parser.error(f'Missing {patched}. Install the NeoForge {VERSION} server files first.')
+    cp = [patched] + sorted(p for p in libs.rglob('*.jar') if p != patched
+                            and not p.name.endswith('fatjar.jar') and p.name != 'server-1.21.1.jar')
+    BUILD.mkdir(exist_ok=True)
+    compile_jar(MOD, ROOT / 'src/main/java', cp, ROOT / 'src/main/resources')
+    print(MOD, flush=True)
+    if args.test:
+        probe(args, libs, cp, neo)
+
+
+if __name__ == '__main__':
+    main()

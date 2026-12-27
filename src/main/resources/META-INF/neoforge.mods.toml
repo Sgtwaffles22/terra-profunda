@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="descent"
+version="0.1.0"
+displayName="The Long Descent"
+description="Six strata beneath the Overworld. Dig into the Nether to awaken your portals."
+[[mixins]]
+config="descent.mixins.json"
+[[dependencies.descent]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.descent]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

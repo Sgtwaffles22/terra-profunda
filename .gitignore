@@ -1,0 +1,14 @@
+/build/
+/run/
+/libraries/
+/mods/
+/logs/
+.gradle/
+.idea/
+*.iml
+*.jar
+*.class
+*.log
+*.pyc
+__pycache__/
+.DS_Store

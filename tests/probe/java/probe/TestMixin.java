@@ -1,0 +1,42 @@
+package probe;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.resources.*;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(GameTestServer.class)
+abstract class TestMixin {
+  @Redirect(
+      method = "lambda$create$1",
+      at =
+          @At(
+              value = "FIELD",
+              target =
+                  "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
+  private static ResourceKey<WorldPreset> preset() {
+    return ResourceKey.create(
+        Registries.WORLD_PRESET, ResourceLocation.parse("descent:long_descent"));
+  }
+
+  @Inject(
+      method = "initServer",
+      at =
+          @At(
+              value = "INVOKE",
+              target = "Lnet/minecraft/gametest/framework/GameTestServer;loadLevel()V",
+              shift = At.Shift.AFTER))
+  private void probe(CallbackInfoReturnable<Boolean> ci) {
+    try {
+      testmod.Probe.run(((GameTestServer) (Object) this).overworld());
+      System.out.println("PROBE PASSED");
+      System.exit(0);
+    } catch (Throwable ex) {
+      ex.printStackTrace();
+      System.exit(3);
+    }
+  }
+}

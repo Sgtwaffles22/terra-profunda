@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:nether/root",
+  "criteria": {
+    "descended": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:obsidian"
+    },
+    "title": "The Long Descent",
+    "description": "Reach the Nether at Y -1000 and unlock your portals.",
+    "frame": "goal"
+  }
+}

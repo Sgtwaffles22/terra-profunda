@@ -1,0 +1,232 @@
+package descent;
+
+import static net.minecraft.world.level.block.Blocks.*;
+
+import java.util.SplittableRandom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+
+public final class Terrain {
+  private static final Block[] STONE_TYPES = {
+    DEEPSLATE, CALCITE, TUFF, NETHERRACK, BLACKSTONE, BASALT
+  };
+  private static final Block[] BEDS = {
+    TUFF, DEEPSLATE, PACKED_ICE, BLACKSTONE, SOUL_SOIL, BLACKSTONE
+  };
+  private static final Block[] FLOORS = {
+    MOSS_BLOCK, CALCITE, PACKED_ICE, CRIMSON_NYLIUM, SOUL_SAND, BLACKSTONE
+  };
+  private static final Block[] LIGHTS = {
+    SHROOMLIGHT, PEARLESCENT_FROGLIGHT, SEA_LANTERN, SHROOMLIGHT, GLOWSTONE, GLOWSTONE
+  };
+  private static final Block[] SPIRES = {
+    MOSS_BLOCK, AMETHYST_BLOCK, BLUE_ICE, CRIMSON_STEM, BONE_BLOCK, BASALT
+  };
+  private static final Block[] PLANTS = {
+    SHORT_GRASS, AMETHYST_CLUSTER, null, CRIMSON_ROOTS, SOUL_FIRE, MAGMA_BLOCK
+  };
+  private final int x0, z0;
+  private final long seed;
+  private final ChunkAccess c;
+  private final SplittableRandom rng;
+
+  private Terrain(ChunkAccess c, long seed) {
+    this.c = c;
+    this.seed = seed;
+    x0 = c.getPos().getMinBlockX();
+    z0 = c.getPos().getMinBlockZ();
+    rng = new SplittableRandom(hash(seed, x0, 0, z0));
+  }
+
+  public static void build(ChunkAccess c, long seed) {
+    new Terrain(c, seed).fill();
+  }
+
+  private static long hash(long seed, int x, int y, int z) {
+    long v = seed + x * 0x9E3779B97F4A7C15L + y * 0xD1B54A32D192ED03L + z * 0x94D049BB133111EBL;
+    v = (v ^ (v >>> 30)) * 0xbf58476d1ce4e5b9L;
+    v = (v ^ (v >>> 27)) * 0x94d049bb133111ebL;
+    return v ^ (v >>> 31);
+  }
+
+  private static double fade(double t) {
+    return t * t * (3 - 2 * t);
+  }
+
+  private static double mix(double a, double b, double t) {
+    return a + (b - a) * t;
+  }
+
+  private double sample(int x, int y, int z, int salt) {
+    return (hash(seed + salt, x, y, z) >>> 11) * 0x1.0p-52 - 1;
+  }
+
+  private double noise(double x, double y, double z, int salt) {
+    int a = (int) Math.floor(x), b = (int) Math.floor(y), d = (int) Math.floor(z);
+    double u = fade(x - a), v = fade(y - b), w = fade(z - d);
+    return mix(
+        mix(
+            mix(sample(a, b, d, salt), sample(a + 1, b, d, salt), u),
+            mix(sample(a, b, d + 1, salt), sample(a + 1, b, d + 1, salt), u),
+            w),
+        mix(
+            mix(sample(a, b + 1, d, salt), sample(a + 1, b + 1, d, salt), u),
+            mix(sample(a, b + 1, d + 1, salt), sample(a + 1, b + 1, d + 1, salt), u),
+            w),
+        v);
+  }
+
+  // Evaluate a globally aligned four-block lattice. Adjacent chunks share border samples.
+  private double density(int x, int y, int z) {
+    double big = noise(x / 42., y / 21., z / 42., 21);
+    double detail = noise(x / 13., y / 9., z / 13., 327);
+    double shaft =
+        Math.abs(noise(x / 25., y / 64., z / 25., 338))
+            + Math.abs(noise(x / 24., y / 57., z / 24., 199));
+    double halls = Math.cos(y * .116 + noise(x / 65., y / 125., z / 65., 521) * 2.7);
+    double d = big + .43 * detail + .34 * halls - (y <= -1000 ? .15 : .29);
+    d = Math.max(d, .25 - shaft);
+    if (y >= -76) d -= 1.6 * (y + 76) / 12.;
+    if (y <= -1984) d -= (-1984 - y) * .09;
+    return d;
+  }
+
+  private void set(int x, int y, int z, BlockState b) {
+    c.getSection((y + 2000) >> 4).setBlockState(x, y & 15, z, b, false);
+  }
+
+  private void put(int x, int y, int z, Block b) {
+    set(x, y, z, b.defaultBlockState());
+  }
+
+  private Block get(int x, int y, int z) {
+    return c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z).getBlock();
+  }
+
+  private static double plane(double[] grid, int p, double u, double w) {
+    return mix(mix(grid[p], grid[p + 1], u), mix(grid[p + 5], grid[p + 6], u), w);
+  }
+
+  private void fill() {
+    double[] grid = new double[485 * 25];
+    for (int k = 0; k <= 484; k++)
+      for (int w = 0; w <= 4; w++)
+        for (int u = 0; u <= 4; u++)
+          grid[k * 25 + w * 5 + u] = density(x0 + u * 4, k * 4 - 2000, z0 + w * 4);
+    for (int z = 0; z < 16; z++)
+      for (int x = 0; x < 16; x++) {
+        for (int y = -64; y < -58; y++) if (get(x, y, z) == BEDROCK) put(x, y, z, DEEPSLATE);
+        double u = (x & 3) * .25, w = (z & 3) * .25;
+        int p = (z >> 2) * 5 + (x >> 2), space = 0;
+        double top = plane(grid, 484 * 25 + p, u, w);
+        for (int k = 483; k >= 0; k--) {
+          double base = plane(grid, k * 25 + p, u, w);
+          for (int j = 3; j >= 0; j--) {
+            int y = -2000 + 4 * k + j, b = Strata.band(y);
+            if (y == -2000 || (y <= -1997 && rng.nextInt(4) > y + 1999)) {
+              put(x, y, z, BEDROCK);
+              continue;
+            }
+            if (mix(base, top, j * .25) > 0) {
+              if (y <= -1952) {
+                put(x, y, z, LAVA);
+                space = 0;
+              } else {
+                if (space == 0 && rng.nextInt(52) == 0 && y < -66) put(x, y + 1, z, LIGHTS[b]);
+                space++;
+              }
+              continue;
+            }
+            int seam = Math.floorMod(y + ((x0 + x) >> 3) + ((z0 + z) >> 3), 29);
+            Block stone = seam < 5 ? BEDS[b] : STONE_TYPES[b];
+            if (space > 0) {
+              stone = FLOORS[b];
+              if (space >= 5 && rng.nextInt(34) == 0) {
+                int h = rng.nextInt(2, Math.min(space, 9));
+                for (int t = 1; t <= h; t++) put(x, y + t, z, SPIRES[b]);
+                if (b == 3) put(x, y + h + 1, z, SHROOMLIGHT);
+              } else if (space >= 2 && PLANTS[b] != null && rng.nextInt(b == 0 ? 5 : 19) == 0)
+                put(x, y + 1, z, PLANTS[b]);
+              space = 0;
+            }
+            put(x, y, z, stone);
+          }
+          top = base;
+        }
+      }
+    for (int i = 0; i < 88; i++) {
+      int y = rng.nextInt(-1994, -76);
+      vein(y, Descent.ore(Strata.band(y)), rng.nextInt(3, 7));
+    }
+    for (int i = 0; i < 55; i++)
+      vein(
+          rng.nextInt(-994, -78),
+          switch (rng.nextInt(10)) {
+            case 0 -> DEEPSLATE_DIAMOND_ORE;
+            case 1, 2 -> DEEPSLATE_GOLD_ORE;
+            case 3, 4 -> DEEPSLATE_REDSTONE_ORE;
+            default -> DEEPSLATE_IRON_ORE;
+          },
+          5);
+    for (int i = 0; i < 65; i++)
+      vein(rng.nextInt(-1980, -1006), rng.nextBoolean() ? NETHER_GOLD_ORE : NETHER_QUARTZ_ORE, 7);
+    for (int i = 0; i < 3; i++) vein(rng.nextInt(-1960, -1680), ANCIENT_DEBRIS, 2);
+    boolean keep = rng.nextInt(40) == 0;
+    for (var rule : OreBridge.rules) {
+      for (int i = 0; i < rule.attempts(); i++) {
+        int y = rng.nextInt(rule.low(), rule.high() + 1);
+        var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
+        vein(y, ore, rule.size(), rule.low(), rule.high());
+      }
+    }
+    if (keep) outpost();
+  }
+
+  private void vein(int y, Block ore, int size) {
+    vein(y, ore, size, -1995, -65);
+  }
+
+  private void vein(int y, Block ore, int size, int low, int high) {
+    int x = rng.nextInt(2, 14), z = rng.nextInt(2, 14), b = Strata.band(y);
+    for (int i = 0; i < size; i++) {
+      Block t = get(x, y, z);
+      if (t == STONE_TYPES[b] || t == BEDS[b]) put(x, y, z, ore);
+      int axis = rng.nextInt(3), delta = rng.nextBoolean() ? 1 : -1;
+      if (axis == 0) x = Math.clamp(x + delta, 0, 15);
+      if (axis == 1) z = Math.clamp(z + delta, 0, 15);
+      if (axis == 2 && y + delta >= low && y + delta <= high && Strata.band(y + delta) == b)
+        y += delta;
+    }
+  }
+
+  // A small nether-brick keep with wart beds and an active blaze cage.
+  private void outpost() {
+    int y = -1110;
+    for (int x = 1; x <= 14; x++)
+      for (int z = 1; z <= 14; z++) {
+        boolean wall = x == 1 || x == 14 || z == 1 || z == 14;
+        boolean gate = (x >= 7 && x <= 8) || (z >= 7 && z <= 8);
+        boolean pillar = (x == 3 || x == 12) && (z == 3 || z == 12);
+        for (int h = 0; h <= 7; h++) {
+          Block t = h == 0 || h == 7 || pillar || wall && !(gate && h <= 4) ? NETHER_BRICKS : AIR;
+          if (wall && h == 5 && !gate) t = NETHER_BRICK_FENCE;
+          if (pillar && h == 4) t = GLOWSTONE;
+          put(x, y + h, z, t);
+        }
+        if ((x == 4 || x == 11) && z >= 5 && z <= 10) {
+          put(x, y, z, SOUL_SAND);
+          set(x, y + 1, z, NETHER_WART.defaultBlockState().setValue(NetherWartBlock.AGE, 3));
+        }
+      }
+    put(8, y + 1, 8, SPAWNER);
+    var be =
+        new SpawnerBlockEntity(new BlockPos(x0 + 8, y + 1, z0 + 8), SPAWNER.defaultBlockState());
+    be.setEntityId(EntityType.BLAZE, RandomSource.create(rng.nextLong()));
+    c.setBlockEntity(be);
+  }
+}
