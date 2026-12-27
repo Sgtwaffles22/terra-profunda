@@ -121,6 +121,18 @@ final class RuntimeBenchmark {
             : Blocks.BARREL.defaultBlockState();
     var positions = new ArrayList<BlockPos>();
     for (int z = -1; z < 1; z++) for (int x = -4; x < 4; x++) level.setChunkForced(x, z, true);
+    // Forced tickets complete asynchronously. During GameTest startup there is no
+    // normal server loop to drain the pending tasks for the motor chunks.
+    var chunks = level.getChunkSource();
+    long deadline = System.nanoTime() + 30_000_000_000L;
+    for (int z = -1; z < 1; z++)
+      for (int x = -4; x < 4; x++) {
+        long key = net.minecraft.world.level.ChunkPos.asLong(x, z);
+        while (!chunks.isPositionTicking(key)) {
+          require(System.nanoTime() < deadline, "factory chunk did not start ticking");
+          if (!chunks.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(100_000L);
+        }
+      }
     var motors = new ArrayList<BlockPos>();
     for (int j = 0; j < 12; j++)
       for (int z = -1; z < 1; z++) {
