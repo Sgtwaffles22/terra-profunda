@@ -31,6 +31,8 @@ A headless test with Create 6.0.10 changed one full column in a 25 × 25 area wi
 | Median time | 0.2064 ms | 0.1072 ms |
 | 95th percentile time | 0.3218 ms | 0.1223 ms |
 
+A second comparison while other tests were running produced the same allocation counts. Median times were closer at 0.2208 ms with the original copies and 0.2182 ms with the update. The repeatable improvement was lower allocation.
+
 These measurements cover one operation. Use the same in-game route to check frame times and garbage collection pauses for your pack. The mod leaves other mods' worker counts and view distances unchanged.
 
 ### Other optimizations from 0.10.0
