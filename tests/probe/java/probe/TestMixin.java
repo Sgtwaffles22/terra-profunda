@@ -10,6 +10,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameTestServer.class)
 abstract class TestMixin {
+  // The GameTest preset disables all structure generation unless explicitly enabled.
+  @Redirect(
+      method = "lambda$create$1",
+      at =
+          @At(
+              value = "FIELD",
+              target =
+                  "Lnet/minecraft/gametest/framework/GameTestServer;WORLD_OPTIONS:Lnet/minecraft/world/level/levelgen/WorldOptions;"))
+  private static net.minecraft.world.level.levelgen.WorldOptions withStructures() {
+    return new net.minecraft.world.level.levelgen.WorldOptions(0L, true, false);
+  }
+
   @Redirect(
       method = "lambda$create$1",
       at =

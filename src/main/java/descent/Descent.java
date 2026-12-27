@@ -68,6 +68,7 @@ public final class Descent {
     NeoForge.EVENT_BUS.addListener(Descent::spawn);
     NeoForge.EVENT_BUS.addListener(Descent::tick);
     NeoForge.EVENT_BUS.addListener(OreBridge::reload);
+    NeoForge.EVENT_BUS.addListener(LocateCommand::register);
   }
 
   private static void creative(BuildCreativeModeTabContentsEvent e) {
@@ -86,10 +87,6 @@ public final class Descent {
         || m.getType().getCategory() != MobCategory.MONSTER
         || !Gates.active(e.getLevel().getLevel())) return;
     int b = Strata.band(m.getBlockY());
-    if (m instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin pig)
-      pig.setImmuneToZombification(true);
-    if (m instanceof net.minecraft.world.entity.monster.hoglin.Hoglin hog)
-      hog.setImmuneToZombification(true);
     var hp = m.getAttribute(Attributes.MAX_HEALTH);
     if (hp != null) {
       hp.setBaseValue(hp.getBaseValue() * (1.10 + 0.09 * b));

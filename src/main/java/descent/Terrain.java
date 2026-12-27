@@ -4,12 +4,17 @@ import static net.minecraft.world.level.block.Blocks.*;
 
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 
 public final class Terrain {
   private static final Block[] STONE_TYPES = {
@@ -43,8 +48,39 @@ public final class Terrain {
     rng = new SplittableRandom(hash(seed, x0, 0, z0));
   }
 
-  public static void build(ChunkAccess c, long seed) {
-    new Terrain(c, seed).fill();
+  public static void build(
+      ChunkAccess c, long seed, StructureManager structures, RegistryAccess access) {
+    var terrain = new Terrain(c, seed);
+    terrain.fill();
+    if (!structures.shouldGenerateStructures() || !c.hasAnyStructureReferences()) return;
+    var registry = access.registryOrThrow(Registries.STRUCTURE);
+    var fortress = registry.get(BuiltinStructures.FORTRESS);
+    var bastion = registry.get(BuiltinStructures.BASTION_REMNANT);
+    for (var start :
+        structures.startsForStructure(c.getPos(), s -> s == fortress || s == bastion)) {
+      for (var piece : start.getPieces())
+        terrain.openCavern(piece.getBoundingBox(), start.getStructure() == fortress);
+    }
+  }
+
+  // Carve only the local chunk, while the deep geology is still being generated.
+  // Leave a floor for the bastion. Fortress bridges can extend their piers downward.
+  private void openCavern(BoundingBox box, boolean bridge) {
+    if (box.maxY() >= -1000 || box.minY() <= -1952) return;
+    int reach = bridge ? 8 : 6;
+    int minX = Math.max(x0, box.minX() - reach), maxX = Math.min(x0 + 15, box.maxX() + reach);
+    int minZ = Math.max(z0, box.minZ() - reach), maxZ = Math.min(z0 + 15, box.maxZ() + reach);
+    for (int x = minX; x <= maxX; x++)
+      for (int z = minZ; z <= maxZ; z++) {
+        int dx = Math.max(0, Math.max(box.minX() - x, x - box.maxX()));
+        int dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
+        double margin =
+            reach - Math.sqrt(dx * dx + dz * dz) + 2 * noise(x / 8., box.minY() / 9., z / 8., 55);
+        if (margin < 0) continue;
+        int low = Math.max(-1951, box.minY() - (bridge ? (int) margin : 0));
+        int high = Math.min(-1001, box.maxY() + (int) (margin * 1.5));
+        for (int y = low; y <= high; y++) put(x - x0, y, z - z0, AIR);
+      }
   }
 
   private static long hash(long seed, int x, int y, int z) {

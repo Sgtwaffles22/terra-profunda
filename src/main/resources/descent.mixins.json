@@ -1,1 +1,15 @@
-{"required":true,"package":"descent.mixin","compatibilityLevel":"JAVA_21","mixins":["TerrainMixin","PortalMixin"],"injectors":{"defaultRequire":1}}
+{
+  "required": true,
+  "package": "descent.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TerrainMixin",
+    "PortalMixin",
+    "BastionMixin",
+    "FortressMixin",
+    "ConversionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

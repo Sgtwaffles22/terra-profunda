@@ -23,6 +23,6 @@ abstract class TerrainMixin {
       org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
     if (c.getMinBuildHeight() == -2000
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata)
-      Terrain.build(c, region.getSeed());
+      Terrain.build(c, region.getSeed(), structures, region.registryAccess());
   }
 }
