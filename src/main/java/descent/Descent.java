@@ -67,6 +67,7 @@ public final class Descent {
     ITEMS.register(bus);
     bus.addListener(Descent::creative);
     NeoForge.EVENT_BUS.addListener(Descent::spawn);
+    NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, MobBridge::potential);
     NeoForge.EVENT_BUS.addListener(Descent::tick);
     NeoForge.EVENT_BUS.addListener(OreBridge::reload);
     NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BiomeBridge::start);

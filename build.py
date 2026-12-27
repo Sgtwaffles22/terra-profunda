@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.5.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.6.0.jar'
 VERSION = '21.1.269'
 
 
@@ -95,6 +95,25 @@ def structure_fixture(work, resources):
     return dest
 
 
+def mob_fixture(work, resources):
+    dest = work / 'mob-fixture'
+    shutil.copytree(resources, dest)
+    path = dest / 'data/descent/tags/entity_type/nether_mobs.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'values': ['descentprobe:cavern_zombie']}))
+    settings = {
+        'exclude': ['minecraft:hoglin'],
+        'extra': [{'entity': 'minecraft:husk', 'minY': -1659, 'maxY': -1320,
+                   'weight': 37, 'minCount': 2, 'maxCount': 3,
+                   'biomes': ['descent:soul_catacombs']},
+                  {'entity': 'minecraft:hoglin'}, {'entity': 'absent:missing'},
+                  {'entity': 'minecraft:arrow'}, {'entity': 'minecraft:wither'},
+                  {'entity': 'minecraft:vex', 'minY': -2300}]
+    }
+    (work / 'config/long-descent-mobs.json').write_text(json.dumps(settings))
+    return dest
+
+
 def probe(args, libs, cp, neo):
     # Run the GameTest framework without starting a network listener.
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
@@ -114,10 +133,14 @@ def probe(args, libs, cp, neo):
             resources = biome_fixture(work, resources)
         if args.test_structures:
             resources = structure_fixture(work, resources)
+        if args.test_mobs:
+            resources = mob_fixture(work, resources)
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
                     resources)
         launch = (neo / 'unix_args.txt').read_text()
+        if args.test_mobs:
+            launch = '-Ddescentprobe.mobs=true\n' + launch
         launch = launch.replace('--launchTarget forgeserver', '--launchTarget descenttest')
         launch = launch.replace('-DlegacyClassPath=', '-DlegacyClassPath=launchprobe.jar:')
         (work / 'probe.args').write_text(launch)
@@ -129,7 +152,7 @@ def probe(args, libs, cp, neo):
         lines = log.read_text(errors='replace').splitlines()
         for line in lines:
             if line.startswith('PROBE') or any(text in line for text in
-                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures')):
+                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs')):
                 print(line)
         if proc.returncode or 'PROBE PASSED' not in lines:
             raise SystemExit(f'GameTest failed. See {log}')
@@ -143,6 +166,7 @@ def main():
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
+    parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     args = parser.parse_args()
     libs = args.libraries.resolve()

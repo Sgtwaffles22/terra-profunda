@@ -45,6 +45,7 @@ public final class Strata extends BiomeSource {
   }
 
   private volatile BiomeBridge.Pool pool;
+  volatile MobBridge.Pool mobs = MobBridge.Pool.EMPTY;
   private volatile Map<Structure, StructureBridge.Rule> structures = Map.of();
 
   void installStructures(Map<Structure, StructureBridge.Rule> rules) {

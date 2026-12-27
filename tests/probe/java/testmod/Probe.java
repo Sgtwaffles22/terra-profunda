@@ -10,14 +10,37 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.server.*;
 import net.minecraft.server.level.*;
 import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod("descentprobe")
 public class Probe {
+  public Probe(IEventBus bus) {
+    if (Boolean.getBoolean("descentprobe.mobs")) {
+      var entities = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, "descentprobe");
+      var zombie =
+          entities.register(
+              "cavern_zombie",
+              () ->
+                  EntityType.Builder.<Zombie>of(Zombie::new, MobCategory.MONSTER)
+                      .sized(0.6f, 1.95f)
+                      .build("descentprobe:cavern_zombie"));
+      entities.register(bus);
+      bus.addListener(
+          (EntityAttributeCreationEvent event) ->
+              event.put(zombie.get(), Zombie.createAttributes().build()));
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     net.minecraft.SharedConstants.tryDetectVersion();
     Bootstrap.bootStrap();
@@ -53,6 +76,7 @@ public class Probe {
     BiomeProbe.check(l);
     ComplexProbe.check(l);
     StructureProbe.check(l);
+    MobProbe.check(l);
     var player = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Miner"));
     var friend = new TestPlayer(l, new GameProfile(UUID.randomUUID(), "Guest"));
     int[] ores = new int[6];

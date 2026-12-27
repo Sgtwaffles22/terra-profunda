@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.5.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.6.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.5.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.6.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -141,6 +141,53 @@ This example excludes Visceral Heap, gives Undergrowth double weight within the 
 
 Imported biomes keep their registered IDs, spawn lists, effects and compatible features. The Long Descent supplies the cave shape and floor. A mod's separate Nether surface rules, features tied to fixed heights or checks for the Nether dimension may behave differently or be absent. Use `floor` to supply a block required by local plants, or `exclude` to skip an incompatible biome. The loader leaves each biome's structure tags intact.
 
+## Modded Nether mobs
+
+Install your mob mods and their dependencies, then open a Long Descent world. With default settings, the server reads the biome spawn lists after NeoForge has applied biome modifiers. Look for **Long Descent Nether mobs** in the log to see which IDs it added or changed and which were already registered. This works in previously generated chunks, too.
+
+Vanilla and imported Nether biomes keep their own spawn lists. Mobs unique to an imported biome stay in that habitat. The loader also carries modded mobs from these vanilla biomes into the three custom ones, starting at Y −1000.
+
+| Custom biome | Inherits modded spawns from |
+|---|---|
+| Crimson Rift | Crimson Forest and Warped Forest |
+| Soul Catacombs | Soul Sand Valley |
+| Cinder Sea | Basalt Deltas and Nether Wastes |
+
+The loader keeps the original spawn category, weight and group size. A mob already present in the target biome keeps its entry. When two source biomes supply the same mob, the higher weight wins. Hostile mobs that spawn naturally receive the usual depth bonuses.
+
+Minecraft and the mob mod still control light, floor, fluid, difficulty, population caps and other spawn checks. For example, a fish may still require lava. A mod that checks specifically for the separate Nether dimension or uses its own spawning system may require further integration. The loader leaves structure-specific spawn lists, spawners, spawn eggs and summons alone.
+
+### Configuring mob spawns
+
+Edit `config/long-descent-mobs.json` on the server or in your single-player instance. Restart the server or reopen the world. Changes apply to future natural spawn attempts. Existing mobs stay in place.
+
+The following Enderman Overhaul example excludes one variant and limits another to Crimson Rift and Crimson Forest within the first Nether layer.
+
+```json
+{
+  "autoDiscover": true,
+  "exclude": ["endermanoverhaul:warped_forest_enderman"],
+  "extra": [
+    {
+      "entity": "endermanoverhaul:crimson_forest_enderman",
+      "biomes": ["descent:crimson_rift", "minecraft:crimson_forest"],
+      "minY": -1319,
+      "maxY": -1000,
+      "weight": 4,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}
+```
+
+* Use `extra` to add a registered mob by entity ID or replace its ordinary underground Nether spawn entries. Only `entity` is required. Omit `biomes` or use an empty list for all active Nether biomes. Entries can also be biome tags such as `#minecraft:is_nether`.
+* Heights are inclusive and default to −2000 through −1000. Weight ranges from 1 to 1000 and defaults to 5. It controls relative odds within a spawn category. Group bounds range from 1 to 32 and default to 1 through 2.
+* The last valid rule per entity ID wins. `exclude` takes priority and removes that ID from ordinary underground Nether spawn lists, including native entries. Set `autoDiscover` to false to disable automatic additions. Other mods' existing registrations remain unless explicitly overridden or excluded.
+* Unavailable IDs, invalid ranges, miscellaneous entities, the Wither, the Ender Dragon and entities tagged `c:bosses` are skipped for additions. Keep boss encounters under the original mod's control.
+
+Pack authors can tag a modded mob that lacks a Nether biome spawn entry in `data/descent/tags/entity_type/nether_mobs.json`. With discovery enabled it gets weight 5 and group size 1–2 across the underground Nether. The loader also recognizes `c:nether_mobs` and `is_nether` entity tags in the `minecraft`, `c`, `forge` and `neoforge` namespaces.
+
 ## Ore compatibility
 
 The server reads `config/long-descent-ores.json` when loading tags and on `/reload`. Changes affect newly generated chunks. Automatic detection collects other mods' blocks in `c:ores`, `c:ores/*`, `forge:ores`, and `forge:ores/*`. The log entry **Long Descent ore pools** lists the resolved blocks.
@@ -185,14 +232,15 @@ The JAR is under `build/`. Run the optional integration tests on Linux with Java
 
 ```sh
 python3 build.py build/deps/libraries --test
-python3 build.py build/deps/libraries --test --test-biomes --test-structures
+python3 build.py build/deps/libraries --test --test-biomes --test-structures --test-mobs
+python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar --mod /path/to/netherdepthsupgrade.jar --mod /path/to/creeperoverhaul.jar --mod /path/to/geckolib.jar --mod /path/to/resourcefullib.jar --mod /path/to/resourcefulconfig.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
 
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 
 * **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
-* **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule.
+* **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes and modded blocks underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-The 0.5.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4 and Repurposed Structures 7.5.22. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
+The 0.6.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
