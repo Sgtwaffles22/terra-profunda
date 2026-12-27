@@ -2,6 +2,7 @@ package descent;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -102,10 +103,20 @@ public final class Strata extends BiomeSource {
   private static final DensityFunction.SinglePointContext ORIGIN =
       new DensityFunction.SinglePointContext(0, 0, 0);
 
+  // A sampler belongs to a seed, and the generation sampler may also own a
+  // whole NoiseChunk. Never retain those chunks between tasks on worker threads.
+  private record Salt(WeakReference<Climate.Sampler> sampler, long value) {}
+
+  private static final ThreadLocal<Salt> LAST = new ThreadLocal<>();
+
   private static long climateSalt(Climate.Sampler sampler) {
+    Salt cached = LAST.get();
+    if (cached != null && cached.sampler.refersTo(sampler)) return cached.value;
     long a = Math.round(sampler.temperature().compute(ORIGIN) * 1000000);
     long b = Math.round(sampler.humidity().compute(ORIGIN) * 1000000);
-    return (a << 32) ^ (b & 0xffffffffL);
+    long salt = (a << 32) ^ (b & 0xffffffffL);
+    LAST.set(new Salt(new WeakReference<>(sampler), salt));
+    return salt;
   }
 
   // Coordinates are in four-block cells. Jittered 112 x 88 x 112 block regions

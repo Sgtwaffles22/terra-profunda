@@ -19,27 +19,16 @@ final class FeaturePlacement {
     var cp = chunk.getPos();
     var origin = cp.getBlockAt(0, rule.low(), 0);
     var rng =
-        RandomSource.create(
-            Terrain.hash(level.getSeed(), cp.x, rule.id().toString().hashCode(), cp.z));
+        RandomSource.create(Terrain.hash(level.getSeed(), cp.x, rule.sampling().salt(), cp.z));
     var ctx = new PlacementContext(level, generator, Optional.of(rule.placed()));
     var mods = rule.placed().placement();
-    boolean height =
-        mods.stream()
-            .anyMatch(
-                m ->
-                    m.type() == HEIGHTMAP
-                        || m.type() == HEIGHT_RANGE
-                        || m.type() == COUNT_ON_EVERY_LAYER);
-    boolean square = mods.stream().anyMatch(m -> m.type() == IN_SQUARE);
-    int attempts =
-        rule.attempts() >= 0
-            ? rule.attempts()
-            : mods.stream().anyMatch(m -> m.type() == COUNT_ON_EVERY_LAYER) ? 16 : 1;
+    boolean square = rule.sampling().square();
+    int attempts = rule.sampling().passes();
     Stream<BlockPos> positions =
         Stream.generate(() -> origin).limit(Math.min(rule.cap(), attempts));
     // Entries without an explicit height still need a deep position after their
     // horizontal scatter and before any substrate or environment checks.
-    boolean implicit = !height;
+    boolean implicit = !rule.sampling().height();
     for (var mod : mods) {
       var type = mod.type();
       if (implicit

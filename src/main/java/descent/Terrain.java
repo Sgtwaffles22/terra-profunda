@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 
@@ -89,7 +91,9 @@ public final class Terrain {
         int dx = Math.max(0, Math.max(box.minX() - x, x - box.maxX()));
         int dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
         double margin =
-            reach - Math.sqrt(dx * dx + dz * dz) + 2 * noise(x / 8., box.minY() / 9., z / 8., 55);
+            reach
+                - Math.sqrt(dx * dx + dz * dz)
+                + 2 * new NoiseColumn(x / 8., z / 8., 55).at(box.minY() / 9.);
         if (margin < 0) continue;
         int low = Math.max(-1951, box.minY() - (bridge ? (int) margin : 0));
         int high = Math.min(-1001, box.maxY() + (int) (margin * 1.5));
@@ -122,38 +126,71 @@ public final class Terrain {
     return (hash(seed + salt, x, y, z) >>> 11) * 0x1.0p-52 - 1;
   }
 
-  private double noise(double x, double y, double z, int salt) {
-    int a = (int) Math.floor(x), b = (int) Math.floor(y), d = (int) Math.floor(z);
-    double u = fade(x - a), v = fade(y - b), w = fade(z - d);
-    return mix(
-        mix(
-            mix(sample(a, b, d, salt), sample(a + 1, b, d, salt), u),
-            mix(sample(a, b, d + 1, salt), sample(a + 1, b, d + 1, salt), u),
-            w),
-        mix(
-            mix(sample(a, b + 1, d, salt), sample(a + 1, b + 1, d, salt), u),
-            mix(sample(a, b + 1, d + 1, salt), sample(a + 1, b + 1, d + 1, salt), u),
-            w),
-        v);
+  // Scan from bottom to top, sharing the same horizontal interpolation at the
+  // upper face of one noise cell and the lower face of the next.
+  private final class NoiseColumn {
+    final int a, d, salt;
+    final double u, w;
+    int last = Integer.MIN_VALUE;
+    double lower, upper;
+
+    NoiseColumn(double x, double z, int salt) {
+      a = (int) Math.floor(x);
+      d = (int) Math.floor(z);
+      u = fade(x - a);
+      w = fade(z - d);
+      this.salt = salt;
+    }
+
+    private double face(int b) {
+      return mix(
+          mix(sample(a, b, d, salt), sample(a + 1, b, d, salt), u),
+          mix(sample(a, b, d + 1, salt), sample(a + 1, b, d + 1, salt), u),
+          w);
+    }
+
+    double at(double y) {
+      int b = (int) Math.floor(y);
+      if (last != b) {
+        lower = b == last + 1 ? upper : face(b);
+        upper = face(b + 1);
+        last = b;
+      }
+      return mix(lower, upper, fade(y - b));
+    }
   }
 
-  // Evaluate a globally aligned four-block lattice. Adjacent chunks share border samples.
-  private double density(int x, int y, int z) {
-    double big = noise(x / 42., y / 21., z / 42., 21);
-    double detail = noise(x / 13., y / 9., z / 13., 327);
-    double shaft =
-        Math.abs(noise(x / 25., y / 64., z / 25., 338))
-            + Math.abs(noise(x / 24., y / 57., z / 24., 199));
-    double halls = Math.cos(y * .116 + noise(x / 65., y / 125., z / 65., 521) * 2.7);
-    double d = big + .43 * detail + .34 * halls - (y <= -1000 ? .15 : .29);
-    d = Math.max(d, .25 - shaft);
-    if (y >= -76) d -= 1.6 * (y + 76) / 12.;
-    if (y <= -1984) d -= (-1984 - y) * .09;
-    return d;
+  // Globally aligned four-block lattice. Preserve interpolation order and borders.
+  private void densityColumn(double[] grid, int index, int x, int z) {
+    var big = new NoiseColumn(x / 42., z / 42., 21);
+    var detail = new NoiseColumn(x / 13., z / 13., 327);
+    var first = new NoiseColumn(x / 25., z / 25., 338);
+    var second = new NoiseColumn(x / 24., z / 24., 199);
+    var halls = new NoiseColumn(x / 65., z / 65., 521);
+    for (int y = -2000; y <= -64; y += 4, index += 25) {
+      double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
+      double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
+      double d = big.at(y / 21.) + .43 * detail.at(y / 9.) + .34 * hall - (y <= -1000 ? .15 : .29);
+      d = Math.max(d, .25 - shaft);
+      if (y >= -76) d -= 1.6 * (y + 76) / 12.;
+      if (y <= -1984) d -= (-1984 - y) * .09;
+      grid[index] = d;
+    }
   }
+
+  private static final boolean BATCH =
+      Boolean.parseBoolean(System.getProperty("descent.batchSections", "true"));
+  private final SectionBatch[] pending = new SectionBatch[(-64 - (-2000)) / 16];
 
   private void set(int x, int y, int z, BlockState b) {
-    c.getSection((y + 2000) >> 4).setBlockState(x, y & 15, z, b, false);
+    int index = (y + 2000) >> 4;
+    if (index >= 0 && index < pending.length && pending[index] != null) {
+      if (pending[index].write(x, y, z, b)) return;
+      // A 17th palette entry or an unusual modded floor needs the normal path.
+      pending[index].install(c.getSections(), index);
+      pending[index] = null;
+    }
+    c.getSection(index).setBlockState(x, y & 15, z, b, false);
   }
 
   private void put(int x, int y, int z, Block b) {
@@ -190,22 +227,34 @@ public final class Terrain {
                   : imported.computeIfAbsent(
                       key, k -> new Palette(NETHERRACK, BLACKSTONE, floor, GLOWSTONE, null, null));
         }
+    // Preserve existing modded terrain, specialized sections and the fluid layer.
+    for (int i = 4; BATCH && i < pending.length; i++) {
+      var section = c.getSection(i);
+      if (section.getClass() == LevelChunkSection.class
+          && section.getStates().getClass() == PalettedContainer.class
+          && section.hasOnlyAir()
+          && !section.maybeHas(s -> s != AIR.defaultBlockState())) {
+        pending[i] = new SectionBatch();
+      }
+    }
     double[] grid = new double[485 * 25];
-    for (int k = 0; k <= 484; k++)
-      for (int w = 0; w <= 4; w++)
-        for (int u = 0; u <= 4; u++)
-          grid[k * 25 + w * 5 + u] = density(x0 + u * 4, k * 4 - 2000, z0 + w * 4);
+    for (int w = 0; w <= 4; w++)
+      for (int u = 0; u <= 4; u++) densityColumn(grid, w * 5 + u, x0 + u * 4, z0 + w * 4);
     for (int z = 0; z < 16; z++)
       for (int x = 0; x < 16; x++) {
         for (int y = -64; y < -58; y++) if (get(x, y, z) == BEDROCK) put(x, y, z, DEEPSLATE);
         double u = (x & 3) * .25, w = (z & 3) * .25;
         int p = (z >> 2) * 5 + (x >> 2), space = 0;
+        int offset = ((x0 + x) >> 3) + ((z0 + z) >> 3);
         double top = plane(grid, 484 * 25 + p, u, w);
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
+          Palette cell = material(x, -1997 + 4 * k, z);
+          Palette bottom = material(x, -2000 + 4 * k, z);
           for (int j = 3; j >= 0; j--) {
             int y = -2000 + 4 * k + j;
-            Palette palette = material(x, y, z);
+            // The exact boundary block belongs to the lower band.
+            Palette palette = j == 0 ? bottom : cell;
             if (y == -2000 || (y <= -1997 && rng.nextInt(4) > y + 1999)) {
               put(x, y, z, BEDROCK);
               continue;
@@ -220,7 +269,7 @@ public final class Terrain {
               }
               continue;
             }
-            int seam = Math.floorMod(y + ((x0 + x) >> 3) + ((z0 + z) >> 3), 29);
+            int seam = Math.floorMod(y + offset, 29);
             Block stone = seam < 5 ? palette.seam : palette.rock;
             if (space > 0) {
               stone = palette.floor;
@@ -241,6 +290,10 @@ public final class Terrain {
           top = base;
         }
       }
+    for (int i = 4; BATCH && i < pending.length; i++) {
+      if (pending[i] != null) pending[i].install(c.getSections(), i);
+      pending[i] = null;
+    }
     for (int i = 0; i < 88; i++) {
       int y = rng.nextInt(-1994, -76);
       vein(y, Descent.ore(Strata.band(y)), rng.nextInt(3, 7));

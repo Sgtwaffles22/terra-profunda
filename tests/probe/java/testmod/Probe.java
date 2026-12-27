@@ -74,7 +74,12 @@ public class Probe {
 
   public static void run(ServerLevel l) {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
+    if (Boolean.getBoolean("descentprobe.benchmark")) {
+      GenerationBenchmark.run(l);
+      return;
+    }
     DimensionProbe.check(l);
+    StorageProbe.check(l);
     BiomeProbe.check(l);
     FeatureProbe.check(l);
     ComplexProbe.check(l);

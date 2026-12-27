@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.8.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.9.0.jar'
 VERSION = '21.1.269'
 
 
@@ -175,6 +175,8 @@ def probe(args, libs, cp, neo):
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
                     resources)
         launch = (neo / 'unix_args.txt').read_text()
+        if args.benchmark:
+            launch = '-Ddescentprobe.benchmark=true\n' + launch
         if args.test_mobs:
             launch = '-Ddescentprobe.mobs=true\n' + launch
         if args.test_features:
@@ -200,6 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
+    parser.add_argument('--benchmark', action='store_true', help='Time biome and terrain generation instead of running the integration checks')
     parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
@@ -218,7 +221,7 @@ def main():
     BUILD.mkdir(exist_ok=True)
     compile_jar(MOD, ROOT / 'src/main/java', cp, ROOT / 'src/main/resources')
     print(MOD, flush=True)
-    if args.test:
+    if args.test or args.benchmark:
         probe(args, libs, cp, neo)
 
 

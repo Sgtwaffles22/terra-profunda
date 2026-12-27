@@ -2,18 +2,41 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.8.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.9.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.8.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.9.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
+
+## World generation performance
+
+Version 0.9.0 speeds up newly generated chunks. No extra library or companion mod is required. Existing chunks keep their terrain. The generator reuses climate and cave calculations, prepares feature placement settings once per world and writes the initial stone layers in batches. Uniform solid sections can use a single block state.
+
+**Median time per chunk for biome assignment and deep terrain** on one Linux machine with Java 21, NeoForge 21.1.269, a six-processor JVM limit and a 4 GB heap limit.
+
+| Test | 0.8.0 | 0.9.0 | Less time | Output fingerprint |
+|---|---:|---:|---:|---|
+| The Long Descent only | 14.718 ms | 7.270 ms | 50.6% | `e1462acbf9a9ac7e` |
+| With the combined mod pack | 16.157 ms | 7.637 ms | 52.7% | `77630907f9d589ec` |
+
+Each run used seed 0, 32 warm-up chunks and 96 measured chunks. Both versions used the same benchmark code and coordinates. The fingerprint covers every block state and biome in those chunks plus section occupancy and ticking flags. A separate test serialized and reloaded a generated chunk with Minecraft's chunk serializer and checked all 145 sections. In the full integration tests, ore counts matched across builds, while air-block counts varied slightly after decoration. The fingerprints compare the two measured stages only.
+
+The benchmark times Minecraft's biome assignment and The Long Descent's terrain and ore pass. It excludes noise cache setup, vanilla surface terrain, structure generation, decoration, lighting, networking, rendering and disk writes. Results vary by hardware and mod pack. This test does not measure client FPS or overall server tick time.
+
+**Compatibility** — Batch writes apply only to untouched vanilla sections above the bottom lava layer. Sections that already contain blocks, use a custom implementation or need a larger palette use ordinary Minecraft writes. If another mod retains references to empty sections during generation, add `-Ddescent.batchSections=false` to the server JVM arguments, or the game JVM arguments in single-player, and restart. This keeps the climate, cave and feature optimizations. With batching disabled, the standalone benchmark produced the same fingerprint.
+
+To reproduce the timing on Linux after following [Build and test](#build-and-test), run the following command. Use the same `--mod` and `--create` options as the integration tests to measure your own pack.
+
+```bash
+python3 build.py build/deps/libraries --benchmark
+```
 
 ## Nether compatibility
 
@@ -317,4 +340,4 @@ The launcher creates a temporary GameTest world. Open `build/probe.log` for resu
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-The 0.8.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
+The 0.9.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.

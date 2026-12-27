@@ -62,7 +62,23 @@ public final class FeatureBridge {
       int low,
       int high,
       int attempts,
-      int cap) {}
+      int cap,
+      Sampling sampling) {}
+
+  // Placement modifiers and feature IDs stay constant across all chunks in this world.
+  record Sampling(boolean height, boolean square, int passes, int salt) {
+    static Sampling of(PlacedFeature placed, int attempts, ResourceLocation id) {
+      boolean height = false, square = false, layers = false;
+      for (var modifier : placed.placement()) {
+        var type = modifier.type();
+        height |= type == HEIGHTMAP || type == HEIGHT_RANGE || type == COUNT_ON_EVERY_LAYER;
+        square |= type == IN_SQUARE;
+        layers |= type == COUNT_ON_EVERY_LAYER;
+      }
+      return new Sampling(
+          height, square, attempts >= 0 ? attempts : layers ? 16 : 1, id.toString().hashCode());
+    }
+  }
 
   record Plan(Set<PlacedFeature> managed, List<Rule> rules) {
     static final Plan EMPTY = new Plan(Set.of(), List.of());
@@ -190,7 +206,8 @@ public final class FeatureBridge {
                   ex.minY,
                   ex.maxY,
                   ex.attempts,
-                  settings.maxAttemptsPerFeature));
+                  settings.maxAttemptsPerFeature,
+                  Sampling.of(pf, ex.attempts, id)));
       }
       rules.sort(Comparator.comparingInt(Rule::step).thenComparing(Rule::id));
       source.features = new Plan(Collections.unmodifiableSet(managed), List.copyOf(rules));
