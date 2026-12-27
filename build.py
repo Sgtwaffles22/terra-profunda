@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.9.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.10.0.jar'
 VERSION = '21.1.269'
 
 
@@ -175,6 +175,32 @@ def probe(args, libs, cp, neo):
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
                     resources)
         launch = (neo / 'unix_args.txt').read_text()
+        if args.runtime_benchmark:
+            launch = '-Ddescentprobe.runtime=true\n' + launch
+        if args.render_client:
+            # Load only the CPU snapshot builder in the ephemeral probe. Neither
+            # the release nor the test sources contain Minecraft client code.
+            name = 'net/minecraft/client/renderer/chunk/RenderChunk.class'
+            with zipfile.ZipFile(args.render_client) as client, zipfile.ZipFile(
+                    work / 'mods/probe.jar', 'a') as jar:
+                # Keep the class in a separate test package. JPMS rejects split packages.
+                old, new = 'net/minecraft/client', 'testmod/probe/client'
+                assert len(old) == len(new)
+                jar.writestr(name.replace(old, new), client.read(name).replace(old.encode(), new.encode()))
+            with zipfile.ZipFile(MOD) as source, zipfile.ZipFile(
+                    work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
+                for path in source.namelist():
+                    data = source.read(path)
+                    if path == 'descent/mixin/RenderChunkMixin.class':
+                        data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
+                    if path == 'descent.mixins.json':
+                        config = json.loads(data)
+                        config['mixins'].extend(config.pop('client'))
+                        data = json.dumps(config).encode()
+                    local.writestr(path, data)
+            launch = '-Ddescentprobe.render=true\n' + launch
+        if args.disable_runtime:
+            launch = '-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
         if args.test_mobs:
@@ -210,7 +236,12 @@ def main():
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
     parser.add_argument('--test-features', action='store_true', help='Add placement and depth tests')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
+    parser.add_argument('--runtime-benchmark', action='store_true', help='Time server ticks and repeated chunk reads')
+    parser.add_argument('--render-client', type=Path, help='Mapped Minecraft 1.21.1 client JAR for the optional CPU snapshot benchmark')
+    parser.add_argument('--disable-runtime', action='store_true', help='Run with the runtime caches disabled')
     args = parser.parse_args()
+    if args.render_client and not args.runtime_benchmark:
+        parser.error('--render-client requires --runtime-benchmark')
     libs = args.libraries.resolve()
     neo = libs / 'net/neoforged/neoforge' / VERSION
     patched = neo / f'neoforge-{VERSION}-server.jar'
@@ -221,7 +252,7 @@ def main():
     BUILD.mkdir(exist_ok=True)
     compile_jar(MOD, ROOT / 'src/main/java', cp, ROOT / 'src/main/resources')
     print(MOD, flush=True)
-    if args.test or args.benchmark:
+    if args.test or args.benchmark or args.runtime_benchmark:
         probe(args, libs, cp, neo)
 
 

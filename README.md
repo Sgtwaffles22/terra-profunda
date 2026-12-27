@@ -2,18 +2,55 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.9.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.10.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.9.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.10.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
+
+## Client and server performance
+
+The 0.10.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+
+* **Client** — The standard terrain renderer can copy up to 145 sections per chunk for mesh rebuilds. The mod reuses unchanged block data across rebuilds. Changes to blocks, palette sizes and packet data invalidate the corresponding copy. In-flight render jobs can finish with their original snapshots. Block entities are read fresh. Renderers that replace this path may bypass the optimization.
+* **Server** — After Minecraft's four-entry cache misses, repeated full-chunk requests in the same tick can use the current loaded chunk. A table remembers up to 256 coordinates per level and clears with Minecraft's cache. It retains no chunks or machines. The spawn handler also skips extra biome lookups for mob categories with no imported rules. Simulation distance, machine tick frequency and Create's kinetic calculations stay unchanged.
+
+### Create benchmark
+
+| Work measured | Off | On |
+|---|---:|---:|
+| Nine render snapshots | 0.302 ms | 0.031 ms |
+| Bytes allocated for those snapshots | 2,782,840 | 9,080 |
+| 6,144 block entity reads across 16 chunks | 0.567 ms | 0.476 ms |
+| Stress calculations for 24 Create networks | 0.259 ms | 0.215 ms |
+| Overworld tick with the machines running | 0.244 ms | 0.260 ms |
+
+Results use the median of three run medians per setting with Minecraft 1.21.1, NeoForge 21.1.269 and Create 6.0.10 on Java 21. The off runs disable both new caches in the same build. Timings are workload-specific. The stress and lookup tests are timed separately from the Overworld tick.
+
+The headless client test ran Minecraft's mapped `RenderChunk` constructor on a 3×3 group of chunks with one block changing between rebuilds. Each run used 40 warm-ups and 160 measurements. Allocation counts are averages per group on the calling thread. These numbers measure CPU snapshot preparation. GPU drawing, shader costs, Flywheel rendering and live FPS were outside the test.
+
+The server test powered 24 lines of 124 shafts each across 16 forced chunks. It verified rotation at 192 positions and checked removal and replacement. It measured 200 Overworld ticks after 100 warm-ups with no connected players. A small difference in this test cannot establish a general TPS improvement on a live server.
+
+A separate dedicated-server check ran 1,000 additional warm-up ticks and 5,000 consecutive Overworld ticks per setting, without extra reads between ticks. With caching off and on respectively, median tick times were 0.146 and 0.144 ms, and 95th percentile times were 0.179 and 0.164 ms. All sampled shafts remained powered. Overall tick times were close across settings.
+
+### Measuring your own world
+
+Set a JVM argument in the launcher or server startup script and restart. For single-player, the game JVM runs both sides.
+
+| JVM argument | Effect |
+|---|---|
+| `-Ddescent.performanceLog=true` | Log average FPS, mean and worst frame times on the client, and observed tick rate, mean and worst tick time on the server, every ten seconds. Disabled by default. |
+| `-Ddescent.renderSnapshots=0` | Disable client reuse. The default limit is 4,096 section snapshots. Lower the limit if memory is tight. |
+| `-Ddescent.repeatLookups=false` | Disable repeated chunk lookup optimization on the server. |
+
+Look for **Long Descent client** and **Long Descent server** in `logs/latest.log`. Let the world settle, then run the same factory and follow the same route for a minute with both caches enabled and disabled. Keep the render distance and FPS cap fixed. Menus, pauses and loading screens can affect readings. Logging is local.
 
 ## World generation performance
 
@@ -334,10 +371,12 @@ python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
 
+For a server benchmark, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The standard build and integration tests require no client files.
+
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 
 * **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-The 0.9.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
+The 0.10.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.

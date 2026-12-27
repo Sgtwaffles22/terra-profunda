@@ -61,6 +61,7 @@ public final class Descent {
   }
 
   public Descent(IEventBus bus) {
+    if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
     sources.register("strata", () -> Strata.CODEC);
     sources.register(bus);

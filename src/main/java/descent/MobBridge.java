@@ -49,8 +49,8 @@ final class MobBridge {
 
   private record Changes(List<SpawnerData> remove, List<Rule> add) {}
 
-  record Pool(Map<Holder<Biome>, Map<MobCategory, Changes>> byBiome) {
-    static final Pool EMPTY = new Pool(Map.of());
+  record Pool(Map<Holder<Biome>, Map<MobCategory, Changes>> byBiome, Set<MobCategory> affected) {
+    static final Pool EMPTY = new Pool(Map.of(), Set.of());
   }
 
   private static boolean eligible(EntityType<?> type) {
@@ -188,7 +188,9 @@ final class MobBridge {
         }
         if (!changes.isEmpty()) result.put(h, Map.copyOf(changes));
       }
-      source.mobs = new Pool(Map.copyOf(result));
+      var affected = EnumSet.noneOf(MobCategory.class);
+      for (var categories : result.values()) affected.addAll(categories.keySet());
+      source.mobs = new Pool(Map.copyOf(result), Collections.unmodifiableSet(affected));
       LOG.info(
           "Long Descent Nether mobs: added or overridden {}, already registered {}",
           imported,
@@ -206,11 +208,13 @@ final class MobBridge {
         || !(event.getLevel() instanceof ServerLevel level)
         || !Gates.active(level)) return;
     var pool = ((Strata) level.getChunkSource().getGenerator().getBiomeSource()).mobs;
-    if (pool.byBiome.isEmpty()) return;
+    // Most packs only modify a few categories. Avoid a second fuzzy biome
+    // lookup for every unrelated ambient, water or creature spawn attempt.
+    var cat = event.getMobCategory();
+    if (!pool.affected.contains(cat)) return;
     var biome = level.getBiome(event.getPos());
     var categories = pool.byBiome.get(biome);
     if (categories == null) return;
-    var cat = event.getMobCategory();
     var changes = categories.get(cat);
     if (changes == null) return;
     // Structure overrides (including fortresses) have their own lists. Empty immutable
