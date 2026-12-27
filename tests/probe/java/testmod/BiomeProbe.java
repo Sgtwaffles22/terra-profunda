@@ -42,10 +42,38 @@ final class BiomeProbe {
                 level.registryAccess().lookupOrThrow(Registries.NOISE),
                 7291L)
             .sampler();
-    var choices = new HashMap<String, ChunkPos>();
+    var choices = new TreeMap<String, ChunkPos>();
+    var imported = new TreeSet<String>();
+    boolean bop = net.neoforged.fml.ModList.get().isLoaded("biomesoplenty");
+    if (bop)
+      imported.addAll(
+          List.of(
+              "biomesoplenty:crystalline_chasm",
+              "biomesoplenty:erupting_inferno",
+              "biomesoplenty:undergrowth",
+              "biomesoplenty:visceral_heap",
+              "biomesoplenty:withered_abyss"));
+    boolean fixture =
+        level
+            .registryAccess()
+            .registryOrThrow(Registries.BIOME)
+            .containsKey(net.minecraft.resources.ResourceLocation.parse("descentprobe:manual"));
+    if (fixture) imported.add("descentprobe:auto");
+    var possible =
+        source.possibleBiomes().stream()
+            .map(h -> h.unwrapKey().orElseThrow().location().toString())
+            .toList();
+    require(
+        possible.containsAll(imported)
+            && !possible.contains("descentprobe:ignored")
+            && !possible.contains("descentprobe:cycle"),
+        "wrong possible biomes");
+    int total = 0, hits = 0;
     for (int layer = 0; layer < 3; layer++) {
       var expected = new HashSet<>(vanilla);
       expected.add(custom.get(layer));
+      expected.addAll(imported);
+      if (fixture && layer == 1) expected.add("descentprobe:manual");
       Set<String> seen = new TreeSet<>(), second = new TreeSet<>();
       int changes = 0;
       for (int x = -120; x <= 120; x += 8)
@@ -66,6 +94,8 @@ final class BiomeProbe {
                     .orElseThrow()
                     .location()
                     .toString();
+            total++;
+            if (imported.contains(id) || id.equals("descentprobe:manual")) hits++;
             seen.add(id);
             second.add(other);
             if (!id.equals(other)) changes++;
@@ -75,6 +105,10 @@ final class BiomeProbe {
           "invalid biome distribution " + seen + " / " + second);
       System.out.println("PROBE depth band " + layer + " on both seeds " + seen);
     }
+    System.out.println("PROBE imported " + hits + " / " + total);
+    if (!imported.isEmpty())
+      require(hits > total * 0.18 && hits < total * 0.32, "unexpected imported share");
+    if (fixture) imported.add("descentprobe:manual");
     // Find well represented samples close to the origin before generating full chunks.
     Map<String, Integer> score = new HashMap<>();
     for (int cx = -6; cx <= 6; cx++)
@@ -98,7 +132,8 @@ final class BiomeProbe {
           }
         }
       }
-    Set<String> saved = new TreeSet<>();
+    Set<String> saved = new TreeSet<>(), foreignBlocks = new TreeSet<>();
+    int floors = 0;
     Set<Block> rock = new HashSet<>(), trees = new HashSet<>();
     for (var pos : new LinkedHashSet<>(choices.values())) {
       var c = level.getChunk(pos.x, pos.z);
@@ -122,9 +157,21 @@ final class BiomeProbe {
                       .orElseThrow()
                       .location()
                       .toString();
-              require(!vanilla.contains(id), "leak above Nether");
+              require(!vanilla.contains(id) && !imported.contains(id), "leak above Nether");
             }
             Block block = c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z).getBlock();
+            if (fixture
+                && block == Blocks.RED_CONCRETE
+                && holder
+                    .unwrapKey()
+                    .orElseThrow()
+                    .location()
+                    .toString()
+                    .equals("descentprobe:manual")) floors++;
+            if (bop && y < -1000) {
+              var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+              if (key.getNamespace().equals("biomesoplenty")) foreignBlocks.add(key.toString());
+            }
             if (block == Blocks.CRIMSON_STEM
                 || block == Blocks.WARPED_STEM
                 || block == Blocks.NETHER_WART_BLOCK
@@ -137,6 +184,10 @@ final class BiomeProbe {
         }
     }
     System.out.println("PROBE generated " + saved + " materials " + rock + " stems " + trees);
+    System.out.println("PROBE mod blocks " + foreignBlocks + " manual floors " + floors);
+    require(saved.containsAll(imported), "missing generated modded biome " + imported);
+    if (bop && !fixture) require(!foreignBlocks.isEmpty(), "missing modded features");
+    if (fixture) require(floors > 0, "manual floor override missing");
     require(saved.containsAll(vanilla) && saved.containsAll(custom), "missing generated biome");
     require(rock.containsAll(geology), "missing ground material");
     require(

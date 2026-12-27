@@ -59,9 +59,9 @@ public final class Terrain {
   }
 
   public static void build(
-      ChunkAccess c, long seed, StructureManager structures, RegistryAccess access) {
+      ChunkAccess c, long seed, StructureManager structures, RegistryAccess access, Strata source) {
     var terrain = new Terrain(c, seed);
-    terrain.fill();
+    terrain.fill(source);
     if (!structures.shouldGenerateStructures() || !c.hasAnyStructureReferences()) return;
     var registry = access.registryOrThrow(Registries.STRUCTURE);
     var fortress = registry.get(BuiltinStructures.FORTRESS);
@@ -166,13 +166,19 @@ public final class Terrain {
     return underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)];
   }
 
-  private void fill() {
+  private void fill(Strata source) {
+    var imported = new java.util.HashMap<ResourceKey<Biome>, Palette>();
     for (int y = -2000; y <= -1004; y += 4)
       for (int z = 0; z < 16; z += 4)
         for (int x = 0; x < 16; x += 4) {
           var holder = c.getNoiseBiome((x0 + x) >> 2, y >> 2, (z0 + z) >> 2);
+          var key = holder.unwrapKey().orElseThrow();
+          Block floor = source.floor(key);
           underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] =
-              NETHER.getOrDefault(holder.unwrapKey().orElseThrow(), LAYERS[Strata.band(y)]);
+              floor == null
+                  ? NETHER.getOrDefault(key, LAYERS[Strata.band(y)])
+                  : imported.computeIfAbsent(
+                      key, k -> new Palette(NETHERRACK, BLACKSTONE, floor, GLOWSTONE, null, null));
         }
     double[] grid = new double[485 * 25];
     for (int k = 0; k <= 484; k++)

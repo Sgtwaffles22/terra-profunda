@@ -3,6 +3,7 @@ package descent;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -10,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 public final class Strata extends BiomeSource {
@@ -40,6 +42,24 @@ public final class Strata extends BiomeSource {
     this.nether = VANILLA.stream().<Holder<Biome>>map(registry::getOrThrow).toList();
   }
 
+  private volatile BiomeBridge.Pool pool;
+
+  void install(BiomeBridge.Pool pool) {
+    this.pool = pool;
+  }
+
+  // Minecraft may have memoized the base set before the server bound its tags.
+  @Override
+  public Set<Holder<Biome>> possibleBiomes() {
+    var active = pool;
+    return active == null ? super.possibleBiomes() : active.possible;
+  }
+
+  Block floor(ResourceKey<Biome> biome) {
+    var active = pool;
+    return active == null ? null : active.floors.get(biome);
+  }
+
   public static int band(int y) {
     return y > -320 ? 0 : y > -640 ? 1 : y > -1000 ? 2 : y > -1320 ? 3 : y > -1660 ? 4 : 5;
   }
@@ -66,11 +86,11 @@ public final class Strata extends BiomeSource {
 
   // Coordinates are in four-block cells. Jittered 112 x 88 x 112 block regions
   // give each layer some vertical variety without fragmenting individual caves.
-  private static int region(int x, int y, int z, long salt) {
+  private static long region(int x, int y, int z, long salt) {
     double u = x / 28.0, v = y / 22.0, w = z / 28.0;
     int ix = (int) Math.floor(u), iy = (int) Math.floor(v), iz = (int) Math.floor(w);
     double best = Double.POSITIVE_INFINITY;
-    int winner = 0;
+    long winner = 0;
     for (int a = ix; a <= ix + 1; a++)
       for (int b = iy; b <= iy + 1; b++)
         for (int c = iz; c <= iz + 1; c++) {
@@ -81,7 +101,7 @@ public final class Strata extends BiomeSource {
           double distance = dx * dx + dy * dy + dz * dz;
           if (distance < best) {
             best = distance;
-            winner = (int) (h >>> 61);
+            winner = h;
           }
         }
     return winner;
@@ -91,7 +111,13 @@ public final class Strata extends BiomeSource {
     if (y >= -16) return surface.getNoiseBiome(x, y, z, sampler);
     // Leave two cells for Minecraft's fuzzy boundary at the portal threshold.
     if (y <= -252) {
-      int choice = region(x, y, z, climateSalt(sampler));
+      long hash = region(x, y, z, climateSalt(sampler));
+      var active = pool;
+      if (active != null) {
+        var imported = active.choose(y, hash);
+        if (imported != null) return imported;
+      }
+      int choice = (int) (hash >>> 61);
       if (choice < nether.size()) return nether.get(choice);
     }
     return layers.get(band(y * 4));

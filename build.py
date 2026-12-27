@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.3.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.4.0.jar'
 VERSION = '21.1.269'
 
 
@@ -35,6 +35,39 @@ def compile_jar(target, source, classpath, resources=None, service=False):
                     archive.writestr(zipfile.ZipInfo(path), f.read_bytes(), zipfile.ZIP_DEFLATED)
 
 
+def biome_fixture(work, resources):
+    """Provide tagged, untagged and excluded test biomes without third-party downloads."""
+    dest = work / 'fixture'
+    shutil.copytree(resources, dest)
+    sample = ROOT / 'src/main/resources/data/descent/worldgen/biome/crimson_rift.json'
+    base = dest / 'data/descentprobe/worldgen/biome'
+    base.mkdir(parents=True)
+    for name in ['auto', 'ignored', 'manual']:
+        shutil.copy(sample, base / f'{name}.json')
+    # Reverse a pair of Nether features. Importing this biome would cause a cycle.
+    cycle = json.loads(sample.read_text())
+    cycle['features'] = [[] for _ in range(7)] + [['minecraft:patch_fire', 'minecraft:spring_open']]
+    (base / 'cycle.json').write_text(json.dumps(cycle))
+    tags = {
+        'descent/tags/worldgen/biome/nether_biomes': ['descentprobe:cycle'],
+        'c/tags/worldgen/biome/is_nether': ['descentprobe:auto', 'descentprobe:ignored'],
+        'minecraft/tags/worldgen/biome/has_structure/nether_fortress':
+            ['descentprobe:auto', 'descentprobe:manual']
+    }
+    for name, values in tags.items():
+        tag = dest / 'data' / f'{name}.json'
+        tag.parent.mkdir(parents=True, exist_ok=True)
+        tag.write_text(json.dumps({'values': values}))
+    settings = {
+        'exclude': ['descentprobe:ignored'],
+        'extra': [{'biome': 'descentprobe:manual', 'minY': -1659, 'maxY': -1320,
+                   'weight': 3, 'floor': 'minecraft:red_concrete'},
+                  {'biome': 'descentprobe:ignored'}, {'biome': 'absent:missing'}]
+    }
+    (work / 'config/long-descent-biomes.json').write_text(json.dumps(settings))
+    return dest
+
+
 def probe(args, libs, cp, neo):
     # Run the GameTest framework without starting a network listener.
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
@@ -46,10 +79,15 @@ def probe(args, libs, cp, neo):
         shutil.copy(MOD, work / 'mods')
         if args.create:
             shutil.copy(args.create, work / 'mods/create.jar')
+        for jar in args.mod:
+            shutil.copy(jar, work / 'mods' / jar.name)
         test = ROOT / 'tests'
+        resources = test / 'probe/resources'
+        if args.test_biomes:
+            resources = biome_fixture(work, resources)
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
-                    test / 'probe/resources')
+                    resources)
         launch = (neo / 'unix_args.txt').read_text()
         launch = launch.replace('--launchTarget forgeserver', '--launchTarget descenttest')
         launch = launch.replace('-DlegacyClassPath=', '-DlegacyClassPath=launchprobe.jar:')
@@ -61,7 +99,7 @@ def probe(args, libs, cp, neo):
                                   stdout=out, stderr=subprocess.STDOUT)
         lines = log.read_text(errors='replace').splitlines()
         for line in lines:
-            if line.startswith('PROBE') or 'Long Descent ore pools' in line:
+            if line.startswith('PROBE') or 'Long Descent ore pools' in line or 'Long Descent Nether biome pool' in line:
                 print(line)
         if proc.returncode or 'PROBE PASSED' not in lines:
             raise SystemExit(f'GameTest failed. See {log}')
@@ -72,6 +110,8 @@ def main():
     parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
     parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
+    parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
+    parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     args = parser.parse_args()
     libs = args.libraries.resolve()

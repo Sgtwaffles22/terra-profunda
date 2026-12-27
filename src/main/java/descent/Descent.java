@@ -14,6 +14,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -68,6 +69,7 @@ public final class Descent {
     NeoForge.EVENT_BUS.addListener(Descent::spawn);
     NeoForge.EVENT_BUS.addListener(Descent::tick);
     NeoForge.EVENT_BUS.addListener(OreBridge::reload);
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BiomeBridge::start);
     NeoForge.EVENT_BUS.addListener(LocateCommand::register);
   }
 
