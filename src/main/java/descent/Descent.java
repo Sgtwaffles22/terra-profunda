@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
@@ -28,6 +29,12 @@ public final class Descent {
   private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("descent");
   private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("descent");
   private static final List<DeferredBlock<Block>> ORES = new ArrayList<>();
+
+  private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+      DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, "descent");
+  // Transient so logging in underground or respawning is not itself a crossing.
+  static final java.util.function.Supplier<AttachmentType<Boolean>> WAS_BELOW =
+      ATTACHMENTS.register("was_below", () -> AttachmentType.builder(() -> false).build());
 
   public static Block ore(int n) {
     return ORES.get(n).get();
@@ -63,6 +70,7 @@ public final class Descent {
     mineral("bloodstone", MobEffects.DAMAGE_BOOST, 45, 1);
     mineral("ghostglass", MobEffects.DAMAGE_RESISTANCE, 45, 1);
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
+    ATTACHMENTS.register(bus);
     BLOCKS.register(bus);
     ITEMS.register(bus);
     bus.addListener(Descent::creative);

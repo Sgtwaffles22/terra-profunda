@@ -1,5 +1,7 @@
 package descent;
 
+import descent.api.NetherRegion;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,11 +35,21 @@ public final class Gates {
   }
 
   public static void tick(ServerPlayer p) {
-    if (p.getBlockY() > -1000
-        || p.isSpectator()
-        || !p.isAlive()
-        || !active(p.serverLevel())
-        || unlocked(p)) return;
+    if (p.isSpectator() || !p.isAlive() || !active(p.serverLevel())) {
+      if (p.hasData(Descent.WAS_BELOW)) p.removeData(Descent.WAS_BELOW);
+      return;
+    }
+    boolean below = NetherRegion.isNether(p.serverLevel(), p.blockPosition());
+    Boolean previous = p.getExistingDataOrNull(Descent.WAS_BELOW);
+    if (previous == null || previous != below) {
+      p.setData(Descent.WAS_BELOW, below);
+      // Only notify advancement listeners. No travel event, respawn or world switch.
+      if (previous != null) {
+        CriteriaTriggers.CHANGED_DIMENSION.trigger(
+            p, below ? Level.OVERWORLD : Level.NETHER, below ? Level.NETHER : Level.OVERWORLD);
+      }
+    }
+    if (!below || unlocked(p)) return;
     award(p, ROOT, "entered_nether");
     award(p, STORY, "entered_nether");
     award(p, KEY, "descended");

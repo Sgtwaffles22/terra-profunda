@@ -2,18 +2,40 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.7.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.8.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.7.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.8.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
+
+## Nether compatibility
+
+In a Long Descent world, standard Minecraft location predicates see **block Y −1000 through −2000** as `minecraft:the_nether`. Y −999 and higher still count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
+
+* Advancement conditions, loot tables and data packs using location predicates work automatically. An Overworld-only location condition stops matching underground in this range. Other conditions, including explicit height limits, still apply.
+* Crossing the boundary in either direction triggers the corresponding `minecraft:changed_dimension` advancement criteria once per crossing. The check runs per living, non-spectating player on server ticks. Joining underground does not simulate travel.
+* Crimson Rift, Soul Catacombs and Cinder Sea join `#minecraft:is_nether` and, through NeoForge, `#c:is_nether`. Biome checks follow Minecraft's irregular biome edges. Imported biomes retain the tags their authors assigned.
+* Nether Depths Upgrade 3.3 selects fishing loot at the bobber's position. Repurposed Structures 7.5.22 chooses its structure fire block tag at the feature's origin. Both integrations are optional.
+
+Pack authors can use this condition in a loot table or as a predicate in `data/<namespace>/predicate/in_nether.json`.
+
+```json
+{
+  "condition": "minecraft:location_check",
+  "predicate": { "dimension": "minecraft:the_nether" }
+}
+```
+
+Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with a level or world generation region. It also recognizes the original Nether. For server-side checks, `NetherRegion.dimensionAt(serverLevel, blockY)` returns the local gameplay key. Use the actual level for storage, networking, coordinates and teleportation.
+
+**Limits** — The continuous Overworld has one physical dimension ID. Mods reading only `level.dimension()` or the dimension type still see the Overworld and may need their own integration. Commands such as `/execute in minecraft:the_nether` still select the separate Nether. Crossing the boundary does not send a world change packet or NeoForge travel event.
 
 ## Field guide
 
@@ -295,4 +317,4 @@ The launcher creates a temporary GameTest world. Open `build/probe.log` for resu
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-The 0.7.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
+The 0.8.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.

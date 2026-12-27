@@ -74,6 +74,7 @@ public class Probe {
 
   public static void run(ServerLevel l) {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
+    DimensionProbe.check(l);
     BiomeProbe.check(l);
     FeatureProbe.check(l);
     ComplexProbe.check(l);
@@ -201,6 +202,7 @@ public class Probe {
     require(
         !Gates.unlocked(friend) && portal.getPortalDestination(l, friend, origin) == null,
         "shared unlock");
+    DimensionProbe.crossings(player, friend);
     var down = portal.getPortalDestination(l, player, origin);
 
     require(down != null && down.newLevel() == l && down.pos().y < -1000, "wrong descent");

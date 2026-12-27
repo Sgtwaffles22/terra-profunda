@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.7.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.8.0.jar'
 VERSION = '21.1.269'
 
 
@@ -184,7 +184,7 @@ def probe(args, libs, cp, neo):
         (work / 'probe.args').write_text(launch)
         log = BUILD / 'probe.log'
         with log.open('w') as out:
-            proc = subprocess.run([args.java, '-XX:ActiveProcessorCount=6', '-Xmx4G',
+            proc = subprocess.run([args.java, '-XX:ActiveProcessorCount=6', '-Xmx4G', '-Duser.home=' + str(work),
                                    '@probe.args'], cwd=work, timeout=180,
                                   stdout=out, stderr=subprocess.STDOUT)
         lines = log.read_text(errors='replace').splitlines()
