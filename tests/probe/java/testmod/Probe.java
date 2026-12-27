@@ -226,5 +226,6 @@ public class Probe {
             + down.pos()
             + " and "
             + up.pos());
+    MechanicsProbe.check(l, friend);
   }
 }

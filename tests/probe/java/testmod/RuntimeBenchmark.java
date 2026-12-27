@@ -22,6 +22,7 @@ final class RuntimeBenchmark {
   static void run(ServerLevel level) {
     try {
       if (Boolean.getBoolean("descentprobe.render")) render(level);
+      if (Boolean.getBoolean("descentprobe.render")) EnvironmentProbe.check(level);
       LightProbe.run(level);
       VerticalProbe.run(level);
       server(level);

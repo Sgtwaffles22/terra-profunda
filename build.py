@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.12.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.13.0.jar'
 VERSION = '21.1.269'
 
 
@@ -204,8 +204,7 @@ def probe(args, libs, cp, neo):
                     work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
                 for path in source.namelist():
                     data = source.read(path)
-                    if path in {'descent/mixin/RenderChunkMixin.class', 'descent/mixin/ViewAreaMixin.class',
-                                'descent/mixin/VerticalGraphMixin.class'}:
+                    if path.startswith('descent/mixin/') and path != 'descent/mixin/SodiumWindowMixin.class':
                         data = data.replace(old.encode(), new.encode())
                         data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
                     if path == 'descent/mixin/SodiumWindowMixin.class' and args.sodium_renderer:

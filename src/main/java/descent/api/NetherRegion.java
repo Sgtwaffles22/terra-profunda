@@ -34,6 +34,29 @@ public final class NetherRegion {
     return false;
   }
 
+  /** Only the underground region. Leave other dimensions' own gameplay rules intact. */
+  public static boolean underground(LevelReader world, BlockPos pos) {
+    return pos.getY() <= TOP
+        && world instanceof Level level
+        && level.dimension() == Level.OVERWORLD
+        && isNether(level, pos);
+  }
+
+  /**
+   * Local gameplay flags for position-aware integrations. Never use for height or teleport math.
+   */
+  public static DimensionType mechanicsAt(Level level, BlockPos pos) {
+    if (underground(level, pos)) {
+      var nether =
+          level
+              .registryAccess()
+              .registryOrThrow(Registries.DIMENSION_TYPE)
+              .get(net.minecraft.world.level.dimension.BuiltinDimensionTypes.NETHER);
+      if (nether != null) return nether;
+    }
+    return level.dimensionType();
+  }
+
   /** Returns the local dimension for a block Y, including during world generation. */
   public static ResourceKey<Level> dimensionAt(ServerLevelAccessor world, int blockY) {
     var level = world.getLevel();

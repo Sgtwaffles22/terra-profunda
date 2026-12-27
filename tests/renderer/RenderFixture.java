@@ -105,6 +105,82 @@ public class RenderFixture {
     save(w, GRAPH);
   }
 
+  // Keep real fog and light math. Stand in for the GPU and audio engine, and check
+  // the hooked call sites exist in the local client before building the test methods.
+  static void environment(String jar) throws Exception {
+    String prefix = "net/minecraft/client/", renderer = prefix + "renderer/";
+    String camera = prefix + "Camera", fog = renderer + "DimensionSpecialEffects$OverworldEffects";
+    String item = renderer + "item/ItemProperties", light = renderer + "LightTexture";
+    String pos = "Lnet/minecraft/core/BlockPos;",
+        type = "Lnet/minecraft/world/level/dimension/DimensionType;";
+    var w = start(camera);
+    var ctor = method(w, "<init>", "(" + pos + ")V");
+    field(w, ctor, camera, "pos", pos, 1);
+    end(ctor, RETURN);
+    var source = read(jar, camera);
+    for (String name : new String[] {"setup", "reset"})
+      end(method(w, name, find(source, name).desc), RETURN);
+    var get = method(w, "getBlockPosition", find(source, "getBlockPosition").desc);
+    get.visitVarInsn(ALOAD, 0);
+    get.visitFieldInsn(GETFIELD, camera, "pos", pos);
+    end(get, ARETURN);
+    save(w, camera);
+
+    w = start(fog);
+    end(method(w, "<init>", "()V"), RETURN);
+    source = read(jar, fog);
+    find(source, "getBrightnessDependentFogColor").accept(w);
+    find(source, "isFoggyAt").accept(w);
+    save(w, fog);
+
+    w = start(light);
+    source = read(jar, light);
+    find(source, "getBrightness").accept(w);
+    var m = method(w, "updateLightTexture", "(" + type + ")F");
+    m.visitVarInsn(ALOAD, 1);
+    m.visitInsn(ICONST_0);
+    call(find(source, "updateLightTexture"), "getBrightness", m, 0);
+    end(m, FRETURN);
+    end(method(w, "<init>", "()V"), RETURN);
+    save(w, light);
+
+    String mc = prefix + "Minecraft";
+    w = start(mc);
+    end(method(w, "<init>", "()V"), RETURN);
+    var choose = find(read(jar, mc), "getSituationalMusic");
+    m = method(w, "getSituationalMusic", "(L" + LEVEL + ";)Lnet/minecraft/resources/ResourceKey;");
+    for (int i = 0; i < 2; i++) {
+      m.visitVarInsn(ALOAD, 1);
+      call(choose, "dimension", m, i);
+      if (i == 0) m.visitInsn(POP);
+    }
+    end(m, ARETURN);
+    save(w, mc);
+
+    w = start(item);
+    var compass = find(read(jar, item), "lambda$static$11");
+    compass.desc = compass.desc.replace(CLIENT, LEVEL);
+    compass.accept(w);
+    save(w, item);
+
+    w = start(item + "$1");
+    end(method(w, "<init>", "()V"), RETURN);
+    m = method(w, "unclampedCall", "(" + type + ")Z");
+    m.visitVarInsn(ALOAD, 1);
+    call(find(read(jar, item + "$1"), "unclampedCall"), "natural", m, 0);
+    end(m, IRETURN);
+    save(w, item + "$1");
+  }
+
+  static void call(MethodNode source, String name, MethodVisitor out, int ordinal) {
+    for (var insn : source.instructions)
+      if (insn instanceof MethodInsnNode m && m.name.equals(name) && ordinal-- == 0) {
+        m.accept(out);
+        return;
+      }
+    throw new AssertionError("Missing call " + name + " in " + source.name);
+  }
+
   static void sodium(String jar) throws Exception {
     var manager = read(jar, MANAGER);
     var w = start(MANAGER);
@@ -138,6 +214,7 @@ public class RenderFixture {
   public static void main(String[] args) throws Exception {
     output = Path.of(args[0]);
     vanilla(args[1]);
+    environment(args[1]);
     if (args.length > 2) sodium(args[2]);
   }
 }

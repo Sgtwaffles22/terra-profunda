@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.12.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.13.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.12.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.13.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -15,9 +15,11 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
 
+**Before loading 0.13.0** — Back up your save. Using a bed at Y −1000 or deeper now causes an explosion, even in an existing base. If your spawn was set there, [set a new spawn](#nether-mechanics) before exploring.
+
 ## Client and server performance
 
-The 0.12.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.13.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -122,6 +124,26 @@ To reproduce the timing on Linux after following [Build and test](#build-and-tes
 python3 build.py build/deps/libraries --benchmark
 ```
 
+## Nether mechanics
+
+The Long Descent uses the block's position to decide which rules apply. A player standing at Y −999 can trigger an explosion by using a bed one block below. This applies in every biome, including imported ones, in new and existing chunks.
+
+| Action | Y −999 and above | Y −1000 through −2000 |
+|---|---|---|
+| Use a bed | Normal sleep and spawn rules | Bed explodes. Old bed spawns here are invalid. |
+| Use a charged respawn anchor to set spawn | Anchor explodes | Sets spawn. A successful respawn uses one charge. |
+| Pour water into open space | Water flows | New water evaporates. Water flowing down from above stops at the boundary. |
+| Break or melt regular ice | Can leave water | Leaves no water |
+| Place a wet sponge | Stays wet | Dries immediately |
+| Let lava spread on a flat floor | Up to 3 blocks, 30 ticks base delay | Up to 7 blocks, 10 ticks base delay |
+| Read a clock or ordinary compass | Normal time and spawn direction | Both spin. Lodestone and recovery compasses keep their usual targets. |
+
+To move your spawn underground, leave clear space around a respawn anchor at Y −1000 or deeper, charge it with glowstone, then use it with an empty hand. Alternatively, set a bed spawn at Y −999 or higher. Check the block height before using either.
+
+Create open pipes and hose pulleys use the height of the outlet. NeoForge water placement checks also use the destination. The update leaves stored water in tanks, cauldrons and inventories alone. It does not scan older chunks to remove water or rewrite waterlogged blocks. Fire can burn indefinitely on blocks tagged `#minecraft:infiniburn_nether`.
+
+The camera controls Nether fog and ambient brightness. Climbing back above the boundary restores the normal view. Crimson Rift, Soul Catacombs and Cinder Sea use Minecraft's existing Nether music events alongside their ambient sounds. Minecraft schedules the music, so a change can take time.
+
 ## Nether compatibility
 
 In a Long Descent world, standard Minecraft location predicates see **block Y −1000 through −2000** as `minecraft:the_nether`. Y −999 and higher still count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
@@ -140,7 +162,7 @@ Pack authors can use this condition in a loot table or as a predicate in `data/<
 }
 ```
 
-Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with a level or world generation region. It also recognizes the original Nether. For server-side checks, `NetherRegion.dimensionAt(serverLevel, blockY)` returns the local gameplay key. Use the actual level for storage, networking, coordinates and teleportation.
+Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with a level or world generation region. It also recognizes the original Nether. For server-side checks, `NetherRegion.dimensionAt(serverLevel, blockY)` returns the local gameplay key. Use `NetherRegion.underground(level, pos)` to target just the underground region in a live level. For local rules such as `ultraWarm()`, use `NetherRegion.mechanicsAt(level, pos)`. Use the actual level for build heights, storage, networking, coordinates and teleportation.
 
 **Limits** — The continuous Overworld has one physical dimension ID. Mods reading only `level.dimension()` or the dimension type still see the Overworld and may need their own integration. Commands such as `/execute in minecraft:the_nether` still select the separate Nether. Crossing the boundary does not send a world change packet or NeoForge travel event.
 
@@ -230,7 +252,7 @@ Edit `config/long-descent-structures.json` after first opening a Long Descent wo
 
 ### Scope of the alpha
 
-All underground Nether biomes use the mod’s cave terrain and share Overworld rules for beds, water, lava speeds, and respawn anchors. The original Nether dimension stays registered for compatibility. The mod reroutes vanilla obsidian portals in this preset. Other mods' teleporters, commands and dimension checks may still reference the separate Nether. A mod that replaces the world preset or rewrites portal handling may conflict.
+All underground Nether biomes use the mod’s cave terrain and [local Nether mechanics](#nether-mechanics). The original Nether dimension stays registered for compatibility. The mod reroutes vanilla obsidian portals in this preset. Other mods' teleporters, commands and dimension checks may still reference the separate Nether. A mod that replaces the world preset or rewrites portal handling may conflict.
 
 ## Modded Nether biomes
 
@@ -425,6 +447,7 @@ The optional renderer test also checks the standard visibility graph. To exercis
 The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
 
 * **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
+* **Nether mechanics** — Compare bed use, spawn validity, anchor charging and consumption, buckets, ice, sponges, machine placements and fluid delays at Y −999 and −1000. Measure lava reach and check falling water at the boundary. With Create installed, test open pipes and hose pulleys. The optional renderer test checks fog, brightness, clock and compass targets, and music selection without a display or audio device.
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
