@@ -16,11 +16,12 @@
 - **Optional expansion modules:** underground societies, creatures and bosses, exploration rewards, industrial machines, lifts and railway systems.
 - **Mod compatibility:** optional Create integration and configurable bridges for modded Nether biomes, structures, mobs, features and ores.
 - **Geology and terrain previews** — Choose a preset, tune 20 terrain controls and compare seed maps and cross-sections before creating the world.
-- **Ocean visibility and Distant Horizons** — Adjust ocean visibility and darkness, choose a DH generation profile and let the installed renderers control view distance.
 
-## 3.6.0 · The Shifting Earth
+## 3.6.1 · Terrain rendering
 
-Start a new **Hadal Depths** world and open **Advanced Terrain Settings → Terrain presets and seed preview** for mountain ranges, river sinks, geological faults, reservoirs, volcanic islands and connected lava basins. Earlier saves keep their terrain rules. See the [terrain controls](GUIDE.md#terrain-presets-and-seed-preview) and [client settings](GUIDE.md#ocean-and-distant-terrain).
+Minecraft and your installed renderers now handle the entire in-world view. The core no longer changes Distant Horizons settings, draws an ocean backdrop, or overrides Nether visuals. Existing worlds keep their generation rules. See [ocean and distant terrain](GUIDE.md#ocean-and-distant-terrain) for upgrade details.
+
+Start a new **Hadal Depths** world and open **Advanced Terrain Settings → Terrain presets and seed preview** for mountain ranges, river sinks, geological faults, reservoirs, volcanic islands and connected lava basins. Earlier saves keep their terrain rules. See the [terrain controls](GUIDE.md#terrain-presets-and-seed-preview).
 
 ## World types
 
@@ -43,7 +44,7 @@ Under **Hadal Depths**, open [Advanced Terrain Settings](GUIDE.md#advanced-terra
 3. Put the JARs you want in the instance's `mods` directory. Use matching versions and the same companion selection on clients and server.
 4. In **Create New World → World → World Type**, choose a Descent preset. Select **Hadal Depths (Deep Oceans)** to configure **Large Oceans** and **Integrated Nether**, or **The Long Descent (Classic)** for the original generator. Select **Done**. For a dedicated server, set `level-type` in `server.properties` before first generation.
 
-The core works on its own. It adds terrain, caves, ores, reef, portal rules and performance settings without custom mobs, equipment, machines or a guidebook. **Create is optional.**
+The core works on its own. It adds terrain, caves, ores, reef, portal rules and server optimizations without custom mobs, equipment, machines or a guidebook. **Create is optional.**
 
 | Companion | What it adds |
 |---|---|

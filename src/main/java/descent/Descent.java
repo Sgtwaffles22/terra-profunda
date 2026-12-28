@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -49,11 +48,8 @@ public final class Descent {
     ITEMS.registerSimpleItem(id + "_shard", new Item.Properties());
   }
 
-  public Descent(IEventBus bus, ModContainer container) {
-    if (FMLEnvironment.dist == Dist.CLIENT) {
-      ClientPreferences.register(container);
-      descent.client.ViewScreen.register(bus, container);
-    }
+  public Descent(IEventBus bus) {
+    if (FMLEnvironment.dist == Dist.CLIENT) descent.client.WorldTypeMenu.register();
     if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
     sources.register("strata", () -> Strata.CODEC);

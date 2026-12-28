@@ -112,13 +112,9 @@ final class CoastSurvey {
           "island joined mainland");
     }
     System.out.println("PROBE island " + x + " " + z + " Y " + land);
-    // Packed ice and icebergs interrupt the water column. Their pixels
-    // must not be covered by the deep water backdrop.
     var ice = l.getChunk(-6656 >> 4, 0);
     require(
-        ice.getBlockState(new BlockPos(-6656, 62, 0)).is(Blocks.PACKED_ICE)
-            && descent.OceanMask.scan(ice) != descent.OceanMask.FULL,
-        "iceberg masked");
+        ice.getBlockState(new BlockPos(-6656, 62, 0)).is(Blocks.PACKED_ICE), "missing iceberg");
     WreckSurvey.check(l, -281, -24, BuiltinStructures.SHIPWRECK);
     WreckSurvey.check(l, -229, 182, BuiltinStructures.OCEAN_RUIN_COLD);
     monument(l, -367, 85);
@@ -172,19 +168,6 @@ final class CoastSurvey {
               + (int) HadalOcean.offshore(climate, -3072, z)
               + " measured bed "
               + bed);
-      var mask = OceanMask.scan(level.getChunk(-3072 >> 4, z >> 4));
-      int[] faces = {0};
-      for (int layer = 0; layer < OceanMask.LAYERS; layer++)
-        mask.emit(
-            layer,
-            0,
-            0,
-            (a, b, u, v) -> {
-              if (a == 0 && b <= (z & 15) && (z & 15) < v) faces[0]++;
-            });
-      if (z == 6212 || z == 6304) require(faces[0] == 0, "covered shelf");
-      if (z == 6368) require(faces[0] > 0 && faces[0] < OceanMask.LAYERS, "missing shelf tint");
-      if (z == 6432 || z == 6528) require(faces[0] == OceanMask.LAYERS, "missing deep backing");
       require(bed >= point[1] && bed <= point[2], "unexpected depth at " + z);
     }
     monument(level, -1050, 499);

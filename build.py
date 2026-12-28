@@ -216,41 +216,8 @@ def probe(args, libs, cp, neo):
         launch = '-Ddescentprobe.modules=' + ','.join(args.modules) + '\n' + launch
         if args.runtime_benchmark:
             launch = '-Ddescentprobe.runtime=true\n' + launch
-        if args.render_client:
-            # Keep the CPU renderer fixtures confined to the ephemeral probe.
-            fixture = work / 'render-fixtures'
-            asm = [f for f in cp if f.name.startswith(('asm-9.', 'asm-tree-9.'))]
-            asm.sort(key=lambda p: tuple(map(int, p.parent.name.split('.'))), reverse=True)
-            subprocess.run(['javac', '--release', '21', '-proc:none', '-cp', os.pathsep.join(map(str, asm)),
-                            '-d', work, test / 'renderer/RenderFixture.java'], check=True)
-            cmd = [args.java, '-cp', os.pathsep.join(map(str, [work] + asm)),
-                   'RenderFixture', fixture, args.render_client]
-            subprocess.run(cmd, check=True)
-            name = 'net/minecraft/client/renderer/chunk/RenderChunk.class'
-            with zipfile.ZipFile(args.render_client) as client, zipfile.ZipFile(
-                    work / 'mods/probe.jar', 'a') as jar:
-                # Keep the class in a separate test package. JPMS rejects split packages.
-                old, new = 'net/minecraft/client', 'testmod/probe/client'
-                assert len(old) == len(new)
-                for f in fixture.rglob('*.class'):
-                    jar.writestr(f.relative_to(fixture).as_posix().replace(old, new),
-                                 f.read_bytes().replace(old.encode(), new.encode()))
-                jar.writestr(name.replace(old, new), client.read(name).replace(old.encode(), new.encode()))
-            with zipfile.ZipFile(MOD) as source, zipfile.ZipFile(
-                    work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
-                for path in source.namelist():
-                    data = source.read(path)
-                    if path.startswith('descent/mixin/'):
-                        data = data.replace(old.encode(), new.encode())
-                        data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
-                    if path == 'descent.mixins.json':
-                        config = json.loads(data)
-                        config['mixins'].extend(config.pop('client'))
-                        data = json.dumps(config).encode()
-                    local.writestr(path, data)
-            launch = '-Ddescentprobe.render=true\n' + launch
         if args.disable_runtime:
-            launch = '-Ddescent.lightSnapshots=false\n-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
+            launch = '-Ddescent.lightSnapshots=false\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
         if args.ocean_survey:
@@ -310,6 +277,22 @@ def run_probe(args, work, log):
         raise SystemExit(f'GameTest failed. See {log}')
 
 
+def check_core_rendering(jar_path):
+    """The world setup GUI and music are independent of in-world rendering."""
+    forbidden = (b'distanthorizons', b'net/minecraft/client/renderer/', b'net/minecraft/client/Camera',
+                 b'RenderLevelStageEvent', b'RenderFrameEvent', b'RenderGuiEvent', b'ViewportEvent')
+    with zipfile.ZipFile(jar_path) as jar:
+        config = json.loads(jar.read('descent.mixins.json'))
+        if set(config.get('client', ())) - {'NetherMusicMixin'}:
+            raise ValueError('Unexpected client mixin in the terrain core')
+        for name in jar.namelist():
+            if name.endswith('.class'):
+                data = jar.read(name).replace(b'.', b'/')
+                for symbol in forbidden:
+                    if symbol in data:
+                        raise ValueError(f'Unexpected rendering dependency in {name}: {symbol!r}')
+
+
 def build_addons(cp, client, create_api, data):
     if not create_api or not Path(create_api).is_file():
         raise SystemExit('Supply --create-api or DESCENT_CREATE to build Industry')
@@ -336,7 +319,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
     parser.add_argument('--client', type=Path, help='Mapped 1.21.1 client JAR for compilation (or set DESCENT_CLIENT)')
-    parser.add_argument('--dh-api', type=Path, default=os.environ.get('DESCENT_DH'), help='Include the optional DH adapter using the installed DH 3.5 JAR')
     parser.add_argument('--test-models', action='store_true', help='Bake and animate the creature meshes headlessly')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
     parser.add_argument('--benchmark', action='store_true', help='Time biome and terrain generation instead of running the integration checks')
@@ -355,7 +337,6 @@ def main():
     parser.add_argument('--test-features', action='store_true', help='Add placement and depth tests')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     parser.add_argument('--runtime-benchmark', action='store_true', help='Time server ticks and repeated chunk reads')
-    parser.add_argument('--render-client', type=Path, help='Mapped Minecraft 1.21.1 client JAR for the optional CPU snapshot benchmark')
     parser.add_argument('--disable-runtime', action='store_true', help='Run with the runtime caches disabled')
     parser.add_argument('--modules', nargs='*', choices=ADDONS, default=ADDONS,
                         help='Companions to load in the test world, empty for just core')
@@ -365,8 +346,8 @@ def main():
     args = parser.parse_args()
     if args.upgrade_from:
         args.test = True
-        if set(args.modules) != set(ADDONS) or args.render_client:
-            parser.error('Migration requires all four companions and an unmodified server fixture')
+        if set(args.modules) != set(ADDONS):
+            parser.error('Migration requires all four companions')
     if args.core_only and (args.test or args.test_models or args.runtime_benchmark or args.benchmark):
         parser.error("Use --test --modules for terrain-only integration tests")
     if args.terrain_test:
@@ -378,8 +359,6 @@ def main():
         args.hadal = True
     if args.hadal:
         args.beyond = True
-    if args.render_client and not args.runtime_benchmark:
-        parser.error('--render-client requires --runtime-benchmark')
     libs = args.libraries.resolve()
     neo = libs / 'net/neoforged/neoforge' / VERSION
     patched = neo / f'neoforge-{VERSION}-server.jar'
@@ -389,7 +368,7 @@ def main():
                             and not p.name.endswith('fatjar.jar') and p.name != 'server-1.21.1.jar')
     BUILD.mkdir(exist_ok=True)
     # Client classes are compile-time dependencies only. Never put them on the dedicated server.
-    client = args.client or args.render_client or os.environ.get("DESCENT_CLIENT")
+    client = args.client or os.environ.get("DESCENT_CLIENT")
     if not client:
         client = next((libs / 'net/minecraft/client').glob('1.21.1-*/client-1.21.1-*-srg.jar'), None)
     if not client or not Path(client).is_file():
@@ -403,13 +382,8 @@ def main():
             data = Path(tmp)
             partition(ROOT, data)
             source = ROOT / 'src/main/java'
-            optional = []
-            if args.dh_api:
-                optional.append(args.dh_api)
-                shutil.copytree(source, data / 'java')
-                source = data / 'java'
-                shutil.copytree(ROOT / 'src/dh/java', source, dirs_exist_ok=True)
-            compile_jar(MOD, source, cp + [client, *optional], data / 'core')
+            compile_jar(MOD, source, cp + [client], data / 'core')
+            check_core_rendering(MOD)
             print(MOD, flush=True)
             if args.core_only:
                 return
@@ -437,18 +411,7 @@ def main():
                             'descent.client.GuideLayout'], cwd=ROOT, check=True)
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
-                            'descent.client.ViewProbe'], cwd=ROOT, check=True)
-            subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
-                            os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.WorldMenuProbe'], cwd=ROOT, check=True)
-        if args.dh_api:
-            with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
-                test = Path(tmp) / 'dh-test.jar'
-                cp_dh = [args.dh_api, *model_cp]
-                compile_jar(test, ROOT / 'tests/dh', cp_dh)
-                subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
-                                os.pathsep.join(map(str, [test, *cp_dh])),
-                                'descent.client.HorizonProbe'], cwd=ROOT, check=True)
     if args.test or args.benchmark or args.runtime_benchmark:
         probe(args, libs, cp, neo)
 

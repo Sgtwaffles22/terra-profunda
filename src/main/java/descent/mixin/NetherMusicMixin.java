@@ -1,6 +1,7 @@
 package descent.mixin;
 
-import descent.NetherView;
+import descent.api.NetherRegion;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.*;
@@ -19,7 +20,10 @@ abstract class NetherMusicMixin {
               ordinal = 1),
       require = 0)
   private ResourceKey<Level> descent$biomeMusic(Level level) {
-    return level.dimension() == Level.OVERWORLD && NetherView.active()
+    var player = Minecraft.getInstance().player;
+    return player != null
+            && player.level() == level
+            && NetherRegion.underground(level, player.blockPosition())
         ? Level.NETHER
         : level.dimension();
   }

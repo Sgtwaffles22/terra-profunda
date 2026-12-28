@@ -42,7 +42,6 @@ final class HadalProbe {
     System.out.println("PROBE predicted trench " + target);
     require(best == HadalOcean.FLOOR, "deepest trench");
     var c = l.getChunkAt(target);
-    OceanProbe.check(c);
 
     int found = 0;
     int dry = 0;

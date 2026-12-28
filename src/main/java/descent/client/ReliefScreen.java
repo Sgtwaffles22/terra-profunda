@@ -223,8 +223,7 @@ final class ReliefScreen extends Screen {
               txt(
                   switch (f) {
                     case DETAIL ->
-                        "Lower settings simplify mountain detail. Adjust rendering under Mods → The"
-                            + " Long Descent.";
+                        "Controls fine variations in mountain terrain. This setting is saved with the world.";
                     case ORES ->
                         "Extra vein attempts, including imported ores. Fault zones add a local"
                             + " bonus.";
@@ -289,8 +288,9 @@ final class ReliefScreen extends Screen {
       setTooltipForNextRenderPass(txt("X " + wx + "  Z " + wz + (mode == 2 ? "  Y " + wy : "")));
     }
     if (page == 6) {
-      gr.drawString(font, "Rendering profiles", x + 2, y + 96, 0xffd895);
-      gr.drawString(font, "Mods → The Long Descent", x + 2, y + 111, 0xa7e5e6);
+      gr.drawString(font, "Mountain terrain", x + 2, y + 96, 0xffd895);
+      gr.drawString(font, "Below 50%   Smoother slopes", x + 2, y + 111, 0xa7e5e6);
+      gr.drawString(font, "Above 100%   Finer ridges", x + 2, y + 126, 0xa7e5e6);
     }
   }
 }

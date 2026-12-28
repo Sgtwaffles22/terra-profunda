@@ -208,16 +208,9 @@ public final class WorldMenuProbe {
       option.keyPressed(262, 0, 0);
       require(!relief.result().equals(initial));
     }
-    var dh = new HorizonScreen(null, descent.HorizonOptions.DEFAULT);
-    field.set(dh, font);
-    dh.width = 320;
-    dh.height = 180;
-    dh.init();
-    layout(dh);
-    require(dh.result().equals(descent.HorizonOptions.DEFAULT));
     require(
         ReliefScreen.preset(3).size() == 2 && ReliefScreen.preset(5).options().thickness() == 512);
-    System.out.println("PRESETS seven pages, presets, slider drafts and DH layout passed");
+    System.out.println("PRESETS seven pages, presets and slider drafts passed");
     var sliders =
         advanced.children().stream()
             .filter(Steps.class::isInstance)

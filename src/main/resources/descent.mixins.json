@@ -3,14 +3,7 @@
   "package": "descent.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PaletteSnapshotMixin",
-    "RenderChunkMixin",
-    "NetherCameraMixin",
-    "NetherFogMixin",
-    "NetherLightMixin",
-    "NetherMusicMixin",
-    "NetherClockMixin",
-    "NetherCompassMixin"
+    "NetherMusicMixin"
   ],
   "mixins": [
     "BedMixin",
@@ -27,7 +20,6 @@
     "OpenPipeMixin",
     "HosePulleyMixin",
     "TerrainMixin",
-    "HorizonSurfaceMixin",
     "LargeOceanMixin",
     "MonumentBuildingMixin",
     "MonumentSaveMixin",

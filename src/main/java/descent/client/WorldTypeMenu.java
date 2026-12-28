@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** A modal dropdown anchored to the existing World Type control. */
-final class WorldTypeMenu extends Screen {
+public final class WorldTypeMenu extends Screen {
   private final Screen parent;
   private final AbstractWidget anchor;
   private final WorldTypeEntry current;
@@ -56,7 +56,7 @@ final class WorldTypeMenu extends Screen {
     choices.integrated(draft.integrated());
   }
 
-  static void register() {
+  public static void register() {
     NeoForge.EVENT_BUS.addListener(WorldTypeMenu::click);
     NeoForge.EVENT_BUS.addListener(WorldTypeMenu::key);
     NeoForge.EVENT_BUS.addListener(WorldTypeMenu::wheel);
