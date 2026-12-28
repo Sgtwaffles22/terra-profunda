@@ -2,7 +2,7 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.3.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.3.1](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.1) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Railways](#railways) · [Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
@@ -120,7 +120,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.3.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.3.1.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -285,25 +285,27 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.3.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.3.1 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
-While riding, Sodium prioritizes two extra sections ahead of the car in the nearest 3 × 3 chunk columns and halves the normal background update budget. The standard renderer allows one extra vertical section within the view distance. These adjustments expire shortly after motion stops. Station searches skip sections without matching stations.
+Starting with **2.3.1**, a fresh client config renders the camera's current section plus up to **10 sections above and below** it (about 160 blocks each way). With Sodium 0.8.15, the nearest 3 × 3 chunk columns extend **two sections farther down** for a total of up to **12 sections below** (about 192 blocks). Minecraft's horizontal render distance caps both ranges. Fog and terrain can still shorten the visible distance.
 
-For a longer view down a shaft in Sodium 0.8.15, set `shaftSections` in `config/long-descent-client.toml` to 4 and restart. This adds up to 64 blocks below the nearest 3 × 3 chunk columns, capped by horizontal range. It defaults to zero so the six-section setting stays in effect. Other renderers ignore this option.
+These settings apply only to the Long Descent Overworld, including the Nether below Y −1000. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
 
-In version 0.12.0, the camera's current section and up to six sections above and below it form the default terrain range. Each section is 16 blocks tall. This setting applies only in the Long Descent Overworld, including the Nether below Y −1000. It works in existing saves. It leaves Minecraft’s horizontal view distance, chunk data, simulation distance, server tickets and machine ticks unchanged. Distant Horizons draws its own distant terrain separately.
-
-After the first client launch, close Minecraft and edit `config/long-descent-client.toml`. Restart to apply the changes.
+**Existing client configs keep their saved values.** To use the new defaults on an existing installation, close Minecraft, update the following entries in `config/long-descent-client.toml` and restart.
 
 ```toml
-verticalSections = 6
+verticalSections = 10
+shaftSections = 2
 sectionBudget = 256
 ```
 
-* **verticalSections** accepts 0–32. Zero restores the renderer’s usual behavior. Higher values help when looking down deep shafts or up at tall mountains. The renderer’s ordinary distance and fog limits still apply.
+* **verticalSections** accepts 0–32. Zero restores the renderer’s usual behavior and disables the shaft extension.
+* **shaftSections** accepts 0–16. This is the extra downward range in nearby Sodium columns. Zero disables the extension. Other renderers ignore this option.
 * **sectionBudget** accepts 64–4096. This is a soft target for Sodium section additions and removals per frame. Lower it to spread out distant work, or increase it if terrain takes too long to appear after a teleport. Each column finishes together, the closest 3 × 3 ready columns take priority, and unloads run immediately.
+
+While riding, Sodium prioritizes two extra sections ahead of the car in the nearest 3 × 3 chunk columns and halves the normal background update budget. The standard renderer allows one extra vertical section within the view distance. These adjustments expire shortly after motion stops.
 
 | Renderer | Behavior |
 |---|---|
@@ -315,9 +317,9 @@ The client log reports **Long Descent Sodium vertical range** when the Sodium in
 
 #### Headless registration test
 
-The original CPU test models 625 ready columns in a 25 × 25 square away from height boundaries. At full height each column has 145 sections. With the default six-section radius, each column has 13. The total drops from **90,625 to 8,125** registered terrain sections. A simultaneous initial load took 32 simulated frames at the default budget, with at most 260 additions in one frame. The test found no registrations or removals across 300 stationary frames. Moving down one section added 625 sections and removed 625.
+With 625 ready columns in a 25 × 25 square away from height boundaries, the new defaults register **13,143 sections**. Each column has 21 sections and the nearest nine have two extra sections each. The previous six-section setting registered 8,125 sections. The larger range can increase memory use and terrain work, especially after teleporting. For the previous workload set `verticalSections = 6` and `shaftSections = 0`.
 
-A separate test made 1,200 rapid camera moves at radii 1, 6, 12 and 32, including unloads and re-additions. It verified that nearby columns were current on each step and all remaining columns caught up after movement stopped. The renderer tests use isolated Minecraft distance checks and Sodium column loops with substitutes for GPU resources. The counts measure registration work. They do not predict the percentage change in FPS, total RAM, VRAM or server tick time.
+The automated checks cover moving across a chunk boundary, the world floor, horizontal distance caps, teleports, unloads and 1,200 rapid camera moves at four radii. They exercise Minecraft distance checks and Sodium column loops with substitutes for GPU resources. Live FPS and GPU memory use depend on the hardware and modpack.
 
 ### Lighting while traveling
 
@@ -732,7 +734,7 @@ The launcher creates a temporary GameTest world. Open `build/probe.log` for resu
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
 
-In the 2.0.0 expanded preset, the headless renderer test registered 8,125 sections across 625 columns at the six-section radius, out of 91,875 at full height. The test covered 1,200 rapid camera moves and checked the Sodium hook at the new floor. These counts measure renderer work, not FPS.
+In the 2.0.0 expanded preset, the headless renderer test registered 8,125 sections across 625 columns at the six-section radius, out of 91,875 at full height. The test covered 1,200 rapid camera moves and checked the Sodium hook at the new floor. These counts measure renderer work.
 
 In the third-party test set, Dungeons and Taverns supplies two advancement files that Minecraft could not load, `minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`. Structure generation and the Long Descent progression tests still ran. The checks use disposable test worlds. Full modpack play, GPU frame times and live multiplayer need separate testing.
 

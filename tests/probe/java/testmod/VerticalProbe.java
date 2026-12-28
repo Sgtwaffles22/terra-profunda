@@ -171,7 +171,7 @@ public final class VerticalProbe {
         var candidate = section.getConstructors()[0].newInstance(p);
         boolean visible = test.invoke(g, BlockPos.ZERO, candidate, Direction.UP) != null;
         require(
-            visible == (Math.abs(i) <= (world == level ? 6 : 12)),
+            visible == (Math.abs(i) <= (world == level ? 10 : 12)),
             "vanilla vertical distance " + i);
       }
       var side = section.getConstructors()[0].newInstance(new BlockPos(160, 0, 0));
@@ -187,17 +187,46 @@ public final class VerticalProbe {
     var remove = type.getMethod("onChunkRemoved", int.class, int.class);
     var frame = type.getMethod("prepareFrame", Vector3dc.class);
     var manager = type.getConstructors()[0].newInstance(level, 12, null, null);
-    add.invoke(manager, 0, 0);
+    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) add.invoke(manager, x, z);
     require(active.isEmpty(), "Sodium column hook missing");
-    frame.invoke(manager, new Vector3d(0, -1000, 0));
-    verify(0, 0, -69, -57);
+    added = removed = 0;
+    int frames = 0;
+    var camera = new Vector3d(0, -1000, 0);
+    do {
+      frame.invoke(manager, camera);
+      require(++frames <= 60, "default window failed to converge");
+      if (frames == 1)
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) verify(x, z, -75, -53);
+    } while (active.size() != 625 * 21 + 9 * 2);
+    require(added == 13143 && removed == 0, "default registration count");
+    for (int x = -12; x <= 12; x++)
+      for (int z = -12; z <= 12; z++)
+        verify(x, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? -75 : -73, -53);
+    System.out.println(
+        "PROBE Sodium defaults 10 + 2, " + added + " sections in " + frames + " frames");
+    // Crossing a column transfers the two extra downward sections to the new neighborhood.
+    frame.invoke(manager, new Vector3d(16, -1000, 0));
+    verify(-1, 0, -73, -53);
+    verify(2, 0, -75, -53);
     frame.invoke(manager, new Vector3d(0, 64, 0));
-    verify(0, 0, -2, 10);
+    verify(0, 0, -8, 14);
     int bottom = level.getMinSection();
     frame.invoke(manager, new Vector3d(0, level.getMinBuildHeight() + 1, 0));
-    verify(0, 0, bottom, bottom + 6);
-    remove.invoke(manager, 0, 0);
+    verify(0, 0, bottom, bottom + 10);
+    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) remove.invoke(manager, x, z);
     require(active.isEmpty(), "Sodium unload failed");
+    for (int distance : new int[] {8, 10, 11, 16}) {
+      manager = type.getConstructors()[0].newInstance(level, distance, null, null);
+      add.invoke(manager, 0, 0);
+      add.invoke(manager, 2, 0);
+      frame.invoke(manager, new Vector3d(0, 0, 0));
+      int radius = Math.min(distance, 10);
+      verify(0, 0, -Math.min(distance, 12), radius);
+      verify(2, 0, -radius, radius);
+      remove.invoke(manager, 0, 0);
+      remove.invoke(manager, 2, 0);
+      require(active.isEmpty(), "Sodium capped window unload");
+    }
     var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
     manager = type.getConstructors()[0].newInstance(nether, 12, null, null);
     add.invoke(manager, 0, 0);

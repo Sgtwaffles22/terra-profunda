@@ -9,7 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Read once per renderer construction. Never change the level's real height or chunk tickets. */
 public final class VerticalRender {
-  private static final int DEFAULT_RADIUS = 6;
+  private static final int DEFAULT_RADIUS = 10;
+  private static final int DEFAULT_SHAFT = 2;
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
   private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT;
@@ -37,7 +38,7 @@ public final class VerticalRender {
                     + " shafts.",
                 "Capped by horizontal distance. Zero keeps the standard range. Restart after"
                     + " editing.")
-            .defineInRange("shaftSections", 0, 0, 16);
+            .defineInRange("shaftSections", DEFAULT_SHAFT, 0, 16);
     SPEC = builder.build();
   }
 
@@ -72,7 +73,7 @@ public final class VerticalRender {
             "Long Descent Sodium vertical range {} sections each way, budget {}",
             effective,
             budget);
-    int shaft = SPEC.isLoaded() ? Math.min(SHAFT.get(), horizontal - effective) : 0;
+    int shaft = Math.min(SPEC.isLoaded() ? SHAFT.get() : DEFAULT_SHAFT, horizontal - effective);
     return new VerticalWindow(
         level.getMinSection(), level.getMaxSection(), effective, budget, shaft);
   }
