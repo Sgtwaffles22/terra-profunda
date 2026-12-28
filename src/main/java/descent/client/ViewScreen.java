@@ -32,6 +32,7 @@ public final class ViewScreen extends Screen {
         IConfigScreenFactory.class, (mod, parent) -> new ViewScreen(parent));
     PitRenderer.register();
     OceanRenderer.register();
+    WorldTypeMenu.register();
     bus.addListener(ViewScreen::keys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::tickKeys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::terrainFog);

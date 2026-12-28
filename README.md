@@ -2,7 +2,16 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.3.0 · Large Oceans** brings the continental drop closer to shore, adds two optional Large Oceans world types and anchors shipwrecks and ruins on the ocean floor. Deep water hides the sky when viewed from above.
+**3.3.1 · World Type Picker** groups the four Hadal presets in a dropdown. Existing worlds and terrain generation are unchanged.
+
+1. Open **Create New World → World → World Type** and choose **Hadal Depths**.
+2. Check **Large Oceans** for wider seas and scattered islands. Leave it unchecked for normal coastlines.
+3. Check **Integrated Nether** for a Nether that begins at Y −1777 in the Overworld. Uncheck it for a separate Nether and normal portal travel.
+4. Select **Done** to confirm. Cancel, Escape or a click outside discards the draft.
+
+The default when first choosing Hadal Depths is regular oceans with the integrated Nether. Open the dropdown again to review your choices. Use the mouse wheel or page buttons to browse a long list. Keyboard users can open it with Enter or Space, move between rows with the arrow keys, and use Tab and Space for the checkboxes. The usual alternate list is available by holding Alt while opening the menu.
+
+The Long Descent, Beyond Bedrock, vanilla and other mods’ presets remain separate. If a data pack removes any of the four Hadal presets from the active list, the remaining variants appear individually.
 
 | World type | Dedicated server level type | Nether begins | Bottom |
 |---|---|---:|---:|
@@ -15,7 +24,7 @@
 
 ## Hadal Depths
 
-Go to **Create New World → World → World Type**. Choose **Hadal Depths** for regular Minecraft coastlines or **Large Oceans** for longer voyages, broad seas and scattered islands. Both offer a choice of Integrated Nether or Vanilla Nether. On a dedicated server, set `level-type` in `server.properties` to the matching ID above before first generation. For example, `level-type=descent:large_oceans_vanilla` uses broad seas and a separate Nether.
+The table above lists the saved presets. The **Large Oceans** checkbox selects one of the two Large Oceans presets. On a dedicated server, set `level-type` in `server.properties` to the matching ID above before first generation. For example, `level-type=descent:large_oceans_vanilla` uses broad seas and a separate Nether.
 
 **Large Oceans** changes the distribution of continents and adds islands using a second, smaller pattern. The land surface and biome map use the same coastline. The choice is saved with the world. Choose it when creating a world. Changing the server level type later does not convert an existing save.
 
@@ -64,7 +73,7 @@ When upgrading a 3.x world, back it up first and replace the core and each insta
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.1.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -204,8 +213,8 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.3.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
-3. Select [Hadal Depths](#hadal-depths) for deep oceans or Large Oceans for wider seas. The earlier world types remain available.
+2. Put `the-long-descent-1.21.1-3.3.1.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+3. Select [Hadal Depths](#hadal-depths) and use the two checkboxes to choose ocean size and Nether mode. The earlier world types remain available.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
@@ -822,7 +831,7 @@ python3 build.py build/deps/libraries --upgrade-from /path/to/the-long-descent-1
 
 `--modules` selects which companions are installed in the temporary test instance. An empty list tests core alone. Omitting the flag runs the full suite. The upgrade test writes synthetic 2.3.4 data and reads it in a separate process using the new build. Use `--reuse` only after a fresh full build.
 
-The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The `--test-models` option checks the world type picker and uses ICU4J from the launcher libraries for the headless widget test. It also bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Use `--test --hadal` for the trench, chunk serialization, structure and Nether boundary tests. Use `--test --vanilla-nether` to check the separate dimension and immediate portal access. Use `--test --large-oceans` with or without `--vanilla-nether` to check the wide seas, island, mountain, iceberg and seabed structures. For a five-seed comparison of predicted ocean depths, run `--ocean-survey` and then `--ocean-survey --large-oceans`. Use `--test --beyond` for Beyond Bedrock. The default is the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 

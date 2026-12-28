@@ -390,6 +390,12 @@ def main():
     if args.test_models:
         # The installer also includes Guava 20 for its own tools.
         model_cp = [Path(client).resolve(), MOD, *JARS.values()] + [p for p in cp if p.name != 'guava-20.0.jar']
+        # The menu fixture constructs real Checkboxes. Minecraft's Font class uses ICU4J,
+        # which ships with the client but can be absent from the server libraries.
+        client_libs = next((p for p in Path(client).resolve().parents if p.name == 'libraries'), libs)
+        icu = sorted((client_libs / 'com/ibm/icu/icu4j').glob('*/icu4j-*.jar'))
+        if icu:
+            model_cp.append(icu[-1])
         with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
             test = Path(tmp) / 'models.jar'
             fixtures = Path(tmp) / 'fixtures'
@@ -405,6 +411,9 @@ def main():
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.ViewProbe'], cwd=ROOT, check=True)
+            subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
+                            os.pathsep.join(map(str, [test, *model_cp])),
+                            'descent.client.WorldMenuProbe'], cwd=ROOT, check=True)
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.PitMeshProbe'], cwd=ROOT, check=True)
