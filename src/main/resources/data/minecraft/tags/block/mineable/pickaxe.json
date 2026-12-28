@@ -6,6 +6,12 @@
     "descent:bloodstone_ore",
     "descent:ghostglass_ore",
     "descent:sunheart_ore",
-    "descent:lift_station"
+    "descent:lift_station",
+    "descent:lift_panel",
+    "descent:freight_dock",
+    {
+      "id": "descent:lift_winch",
+      "required": false
+    }
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:copper_ingot"
+          }
+        ]
+      }
+    },
+    "learned": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "descent:lift_panel"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredient",
+      "learned"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "descent:lift_panel"
+    ]
+  }
+}

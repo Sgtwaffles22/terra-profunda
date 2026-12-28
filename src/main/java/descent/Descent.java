@@ -84,6 +84,7 @@ public final class Descent {
     if (FMLEnvironment.dist == Dist.CLIENT) {
       VerticalRender.register(container);
       descent.client.CreatureRenderers.register(bus);
+      descent.client.CabinRenderer.register(bus);
     }
     if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
@@ -99,6 +100,7 @@ public final class Descent {
     mineral("ghostglass", MobEffects.DAMAGE_RESISTANCE, 45, 1);
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
     ITEMS.registerSimpleBlockItem(STATION);
+    LiftWorks.register(bus, BLOCKS, ITEMS);
     ENTITIES.register(bus);
     ATTACHMENTS.register(bus);
     BLOCKS.register(bus);

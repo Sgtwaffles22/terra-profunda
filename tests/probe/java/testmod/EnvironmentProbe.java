@@ -21,16 +21,12 @@ final class EnvironmentProbe {
     var renderers = (java.util.Map<?, ?>) models.getMethod("createEntityRenderers").invoke(null);
     var keys = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
     var lift = keys.get(net.minecraft.resources.ResourceLocation.parse("descent:lift"));
-    var display = net.minecraft.world.entity.EntityType.BLOCK_DISPLAY;
-    var map = (java.util.Map<Object, Object>) renderers;
-    map.put(display, display);
-    models.getMethod("validateRegistrations").invoke(null);
-    require(map.get(lift) == display, "missing lift renderer");
+    require(!renderers.containsKey(lift), "vanilla lift fallback");
     for (String mob : new String[] {"frost_weaver", "ember_wisp", "lost_foreman", "cinder_king"}) {
       var key = keys.get(net.minecraft.resources.ResourceLocation.parse("descent:" + mob));
-      require(!map.containsKey(key), "vanilla fallback still registered for " + mob);
+      require(!renderers.containsKey(key), "vanilla fallback for " + mob);
     }
-    System.out.println("PROBE lift renderer isolated from custom creature renderers");
+    System.out.println("PROBE no vanilla aliases for the lift or creatures");
     var camera = Class.forName(root + "Camera");
     var fog = Class.forName(root + "renderer.DimensionSpecialEffects$OverworldEffects");
     var light = Class.forName(root + "renderer.LightTexture");

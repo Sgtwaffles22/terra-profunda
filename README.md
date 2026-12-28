@@ -2,14 +2,14 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.1.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.1.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.2.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.2.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.1.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.2.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -39,7 +39,48 @@ I C I
 2. Leave a 1 × 1 air shaft immediately beside that stripe from the lowest station's Y through two blocks above the highest station. Leave two air blocks over each station.
 3. Stand on a station. With an empty hand, right-click the **pale half to go up** or the **red half to go down**. The nearest matching station is the next stop.
 
-The moving platform carries one passenger at a time and accelerates to 12 blocks per second at 20 TPS. Sneak to cancel and return to the departure landing. A blocked route prevents departure. A blockage during travel sends you back. Keep the stations in place and guard exposed shaft edges. No power or Create dependency is required. The lift leaves the shaft empty when idle.
+The animated cabin travels through the shaft at up to 12 blocks per second on a standard station at 20 TPS. The rider display shows the current Y and destination. Sneak to return to the departure landing. Keep the shaft clear and guard the edges. The car only carries mounted riders. **An empty car is not a floor you can stand on.**
+
+![Animated lift models shown in passenger, freight and paired configurations](docs/lifts.png)
+
+### Adding a control panel
+
+Keep your original stations. Stand on a station facing the shaft. The block immediately behind you at floor level can be a **Freight Dock**. Put a **Lift Panel** on top of that block, facing you. The panel should be directly behind your feet, with its display pointing toward the shaft.
+
+```text
+Side view                         Shaft
+[ Lift Panel ]   [ player ]       [ air ]
+[ Freight Dock ] [ Lift Station ] [ air ]
+                 [ Lift Winch ]   [ air ]
+                 [ rotation ↑ ]   [ air ]
+```
+
+Every addition in this diagram is optional. Leave two air blocks above the station. To test the controls in Creative, look for **Lift Station**, **Lift Panel**, **Freight Dock** and, with Create installed, **Lift Winch** in The Long Descent tab.
+
+* **Name a stop** by renaming paper at an anvil and using it on the panel. The paper is reusable. Sneak and use an empty hand on the panel to clear its name. Unnamed stops still show their Y coordinate.
+* **Ride** by standing on the station, opening the upper display, picking a floor and selecting Ride. The car can pass intermediate floors. The panel lists all matching station heights. A square marks a dock.
+* **Call** an empty car from the nearest other stop with the lower button or a rising redstone signal on the panel. To choose its origin, select that floor in the display and press Call. It waits with open doors for 20 seconds. Board using the station or panel. Calling is optional.
+* **Pair** requires a second station immediately to the right at each end as you face the shaft. Face all four the same way and clear a 2 × 1 shaft. The first rider chooses Pair from the left station. The second stands on the right station and right-clicks it with an empty hand within five seconds. The car leaves early when both riders are aboard.
+
+### Moving cargo
+
+Place a Freight Dock behind each station at floor level. Right-click with a stack to load it or with an empty hand to retrieve it. Choose a destination and press **Freight**. A rising redstone pulse on a loaded dock under a panel sends to the nearest other dock on that line. Ties favor the upper stop. A comparator reads 15 when the dock contains items. NeoForge item handlers allow automation with hoppers and Create funnels.
+
+The car carries one stack per trip. During travel the source keeps the stack. On arrival the server checks that it still matches and the entire shipment fits before moving it. If a route is blocked or the receiving inventory fills, the lift leaves the source alone. Pause other automation that changes the source stack while shipping. The lift does not force-load chunks.
+
+### Powering a station with Create
+
+Install a **Lift Winch** directly under the departure station and feed its bottom with a vertical Create shaft. Each winch draws 4 stress units per RPM while spinning. Either rotation direction works. At 20 TPS, 64 RPM allows 10 blocks per second and 128 RPM reaches the 20 blocks per second limit. In paired mode the left station drives the car. To power both directions, install a winch at both ends.
+
+An installed winch needs rotation to dispatch. Losing power applies the brake. Restore rotation within ten seconds to resume. A longer outage cancels the trip and returns riders to their starting landing. Removing the winch before the next departure restores standard operation.
+
+### Crafting the upgrades
+
+| Block | Top row | Middle row | Bottom row |
+|---|---|---|---|
+| Lift Panel | Iron nugget, copper ingot, iron nugget | Glass, redstone lamp, glass | Redstone dust, stone button, redstone dust |
+| Freight Dock | Iron ingot, copper ingot, iron ingot | Hopper, barrel, hopper | Iron ingot, redstone dust, iron ingot |
+| Lift Winch (Create) | Iron ingot, cogwheel, iron ingot | Copper ingot, andesite casing, copper ingot | Iron ingot, shaft, iron ingot |
 
 ## Expedition equipment
 
@@ -90,7 +131,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.1.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.2.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -501,15 +542,16 @@ Use inclusive heights from −1994 to −65. Attempts range from 0 to 256 and si
 
 ## Build and test
 
-Use a JDK with Java 21 support, Python 3.10+, and the [NeoForge 21.1.269 installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.269/neoforge-21.1.269-installer.jar). Install server files into a clean directory to provide the mapped libraries. For the creature renderers, also install the matching NeoForge client and point `DESCENT_CLIENT` or `--client` at its mapped client JAR. The build can find the JAR automatically if it is in the same libraries directory. Only the mod's classes and resources go into the output JAR.
+Use a JDK with Java 21 support, Python 3.10+, and the [NeoForge 21.1.269 installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.269/neoforge-21.1.269-installer.jar). Install server files into a clean directory to provide the mapped libraries. For the creature renderers, also install the matching NeoForge client and point `DESCENT_CLIENT` or `--client` at its mapped client JAR. The build can find the JAR automatically if it is in the same libraries directory. Compiling the optional winch also requires the local Create 6.0.10 distribution with its nested dependencies. Pass it with `--create-api` or set `DESCENT_CREATE`. Use `--create` to also load Create in the integration tests. Only the mod's classes and resources go into the output JAR.
 
 ```sh
 java -jar neoforge-21.1.269-installer.jar --installServer build/deps
+export DESCENT_CREATE="/path/to/create-1.21.1-6.0.10.jar"
 export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar"
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes all four meshes, checks textures and glow masks, and samples 160 poses per model without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. The animations live in `descent/client/Rig.java`.
+The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and four creature meshes, checks the shaft clearance and samples 160 poses per creature without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Use `--java /absolute/path/to/java` to select a runtime.
 

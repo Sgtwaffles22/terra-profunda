@@ -59,8 +59,42 @@ public class RigProbe implements VertexConsumer {
     return List.copyOf(points);
   }
 
+  List<V> mesh(Rig rig) {
+    points.clear();
+    rig.root.render(new PoseStack(), this, 0, 0);
+    return List.copyOf(points);
+  }
+
+  void lifts() throws IOException {
+    var car = load("cabin");
+    var drum = load("spindle");
+    car.cabin(0, 0, false, false);
+    var closed = mesh(car);
+    car.cabin(1, 0, false, false);
+    if (closed.equals(mesh(car))) throw new AssertionError("doors");
+    car.cabin(0, 0, true, false);
+    if (mesh(car).size() <= closed.size()) throw new AssertionError("shipment mesh");
+    var stopped = mesh(drum);
+    for (int i = 1; i <= 80; i++) {
+      car.cabin(i / 80f, i * .25f, true, false);
+      for (var v : mesh(car))
+        if (v.y < -36 || v.y > 0 || Math.abs(v.x) > 8.01 || Math.abs(v.z) > 8.5)
+          throw new AssertionError("shaft envelope " + v);
+      drum.get("drum").yRot = i * .18f;
+      var spun = mesh(drum);
+      if (stopped.equals(spun)) throw new AssertionError("static spindle");
+      for (var v : spun)
+        if (Math.abs(v.x) > 8.01 || Math.abs(v.z) > 8.01 || v.y > .001 || v.y < -16.001)
+          throw new AssertionError("winch envelope " + v);
+    }
+    car.cabin(0, 0, false, false);
+    if (!closed.equals(mesh(car))) throw new AssertionError("lift pose leak");
+    System.out.println("RIG animated doors, cargo, wheels and spindle passed");
+  }
+
   public static void main(String[] args) throws Exception {
     var sink = new RigProbe();
+    sink.lifts();
     for (String id : IDS) {
       var rig = load(id);
       var idle = sink.sample(rig, 0, 0, 0, -1, false);

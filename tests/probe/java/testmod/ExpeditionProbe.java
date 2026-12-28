@@ -109,6 +109,8 @@ final class ExpeditionProbe {
     for (String item :
         new String[] {
           "lift_station",
+          "lift_panel",
+          "freight_dock",
           "deepsteel_ingot",
           "foreman_pick",
           "cinder_blade",
@@ -257,6 +259,7 @@ final class ExpeditionProbe {
         entered && !p.isPassenger() && p.blockPosition().equals(base.above()), "long lift trip");
     System.out.println(
         "PROBE physical lift 1896-block trip through Y -1000, occupancy and right-click");
+    LiftProbe.check(l, p);
     l.setChunkForced(3, 3, false);
     System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
   }

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-1.1.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-1.2.0.jar'
 VERSION = '21.1.269'
 
 
@@ -262,6 +262,7 @@ def main():
     parser.add_argument('--test-models', action='store_true', help='Bake and animate the creature meshes headlessly')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
     parser.add_argument('--benchmark', action='store_true', help='Time biome and terrain generation instead of running the integration checks')
+    parser.add_argument('--create-api', type=Path, help='Local Create 6.0.10 JAR to compile the optional drive (or set DESCENT_CREATE)')
     parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
@@ -295,7 +296,17 @@ def main():
     with zipfile.ZipFile(client) as jar:
         if 'net/minecraft/client/model/EntityModel.class' not in jar.namelist():
             parser.error("Expected the mapped 1.21.1 client JAR with EntityModel")
-    compile_jar(MOD, ROOT / 'src/main/java', cp + [Path(client)], ROOT / 'src/main/resources')
+    create_api = args.create_api or args.create or os.environ.get('DESCENT_CREATE')
+    if not create_api or not Path(create_api).is_file():
+        parser.error("Supply --create-api or DESCENT_CREATE with a local Create 6.0.10 JAR")
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp, zipfile.ZipFile(create_api) as create:
+        extra = [Path(client), Path(create_api)]
+        for index, name in enumerate(create.namelist()):
+            if name.startswith('META-INF/jarjar/') and name.endswith('.jar'):
+                dep = Path(tmp) / f'dep-{index}.jar'
+                dep.write_bytes(create.read(name))
+                extra.append(dep)
+        compile_jar(MOD, ROOT / 'src/main/java', cp + extra, ROOT / 'src/main/resources')
     print(MOD, flush=True)
     if args.test_models:
         # The installer also includes Guava 20 for its own tools.

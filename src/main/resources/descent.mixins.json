@@ -8,7 +8,6 @@
     "ViewAreaMixin",
     "VerticalGraphMixin",
     "NetherCameraMixin",
-    "ModelMixin",
     "NetherFogMixin",
     "NetherLightMixin",
     "NetherMusicMixin",

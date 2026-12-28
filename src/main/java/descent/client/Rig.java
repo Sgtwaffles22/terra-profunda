@@ -89,6 +89,19 @@ final class Rig {
     return f * f * (3 - 2 * f);
   }
 
+  void cabin(float doors, float height, boolean cargo, boolean wide) {
+    for (var joint : joints) joint.resetPose();
+    float slide = 6 * ease(doors);
+    get("gateL").x -= slide;
+    get("gateR").x += slide;
+    get("gateL").xScale = get("gateR").xScale = 1 - .89f * ease(doors);
+    get("cargo").visible = cargo;
+    get("brake").y += .8f * ease(doors);
+    get("wheelL").zRot = height * 3;
+    get("wheelR").zRot = -height * 3;
+    get("coupler").visible = wide;
+  }
+
   void pose(
       float time,
       float stride,
