@@ -13,6 +13,8 @@
     "NetherMusicMixin",
     "NetherClockMixin",
     "NetherCompassMixin",
+    "ShaftProjectionMixin",
+    "SodiumDepthMixin",
     "SodiumWindowMixin"
   ],
   "mixins": [

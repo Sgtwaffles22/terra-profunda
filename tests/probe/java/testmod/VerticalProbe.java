@@ -227,6 +227,7 @@ public final class VerticalProbe {
       remove.invoke(manager, 2, 0);
       require(active.isEmpty(), "Sodium capped window unload");
     }
+    pit(level, type, add, remove, frame);
     var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
     manager = type.getConstructors()[0].newInstance(nether, 12, null, null);
     add.invoke(manager, 0, 0);
@@ -234,5 +235,94 @@ public final class VerticalProbe {
     remove.invoke(manager, 0, 0);
     require(active.isEmpty(), "ordinary unload failed");
     System.out.println("PROBE Sodium add, camera, teleport, unload and dimension fallback");
+  }
+
+  private static void pit(
+      ServerLevel level,
+      Class<?> type,
+      java.lang.reflect.Method add,
+      java.lang.reflect.Method remove,
+      java.lang.reflect.Method frame)
+      throws ReflectiveOperationException {
+    var root = "net.caffeinemc.mods.sodium.client.render.";
+    var camera = Class.forName(root + "viewport.CameraTransform");
+    var section = Class.forName(root + "chunk.RenderSection");
+    var culler = Class.forName(root + "chunk.occlusion.OcclusionCuller");
+    var distance = culler.getDeclaredMethod("isWithinRenderDistance", camera, section, float.class);
+    distance.setAccessible(true);
+    var eye =
+        camera
+            .getConstructor(double.class, double.class, double.class)
+            .newInstance(0.5, 109.5, 0.5);
+    var make = section.getConstructor(int.class, int.class, int.class);
+    var floor = make.newInstance(0, -1539 >> 4, 0);
+    var projection = Class.forName("testmod.probe.client.renderer.GameRenderer");
+    var renderer = projection.getConstructor(float.class).newInstance(192f);
+    var far = projection.getMethod("getDepthFar");
+    require(!(boolean) distance.invoke(null, eye, floor, 512f), "original culling");
+    require((float) far.invoke(renderer) == 768f, "original far clip");
+    var manager = type.getConstructors()[0].newInstance(level, 32, null, null);
+    var field = type.getDeclaredField("descent$window");
+    field.setAccessible(true);
+    var factory =
+        descent.VerticalRender.class.getDeclaredMethod(
+            "window",
+            net.minecraft.world.level.Level.class,
+            int.class,
+            descent.VerticalRender.Range.class,
+            int.class);
+    factory.setAccessible(true);
+    int min = level.getMinSection();
+    field.set(
+        manager, factory.invoke(null, level, 32, new descent.VerticalRender.Range(32, 16), 256));
+    for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) add.invoke(manager, x, z);
+    added = removed = 0;
+    var pos = new Vector3d(.5, 109.5, .5);
+    frame.invoke(manager, pos);
+    verify(0, 0, min, 19);
+    require((boolean) distance.invoke(null, eye, floor, 512f), "floor culled");
+    require(
+        (boolean) distance.invoke(null, eye, make.newInstance(9, min, 9), 512f),
+        "wide pit floor culled");
+    require(
+        !(boolean) distance.invoke(null, eye, make.newInstance(34, min, 0), 512f),
+        "horizontal leak");
+    require(!(boolean) distance.invoke(null, eye, make.newInstance(0, 45, 0), 512f), "upward leak");
+    require((float) far.invoke(renderer) > 2352, "projection");
+    require(
+        descent.ShaftSight.extend(192, descent.ShaftSight.blend(65), 2400) > 2352
+            && descent.ShaftSight.blend(0) == 0,
+        "fog range");
+    int frames = 1;
+    while (active.size() < 65 * 65 * level.getSectionsCount()) {
+      int before = added;
+      frame.invoke(manager, pos);
+      require(
+          added - before <= 256 + level.getSectionsCount() && ++frames <= 2300,
+          "unbounded pit work");
+    }
+    int count = added;
+    for (int i = 0; i < 100; i++) frame.invoke(manager, pos);
+    require(count == added && removed == 0, "stationary pit churn");
+    System.out.println(
+        "PROBE 32 chunks full depth "
+            + count
+            + " sections, "
+            + frames
+            + " frames, stationary churn 0");
+    for (int x = -32; x <= 32; x++)
+      for (int z = -32; z <= 32; z++) {
+        verify(x, z, min, 19);
+        remove.invoke(manager, x, z);
+      }
+    require(active.isEmpty(), "pit unload");
+    type.getConstructors()[0].newInstance(level, 12, null, null);
+    require(
+        !(boolean) distance.invoke(null, eye, floor, 512f) && (float) far.invoke(renderer) == 768f,
+        "pit mode leaked");
+    System.out.println(
+        "PROBE full pit 65x65 from Y 109 past -1539 to "
+            + min * 16
+            + ", Sodium culling, far clip, fog math, horizontal cap, reset");
   }
 }

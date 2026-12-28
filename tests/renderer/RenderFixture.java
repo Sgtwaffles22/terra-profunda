@@ -66,11 +66,18 @@ public class RenderFixture {
       ClassWriter w, MethodVisitor m, String owner, String name, String type, int index) {
     w.visitField(ACC_PUBLIC | ACC_FINAL, name, type, null, null).visitEnd();
     m.visitVarInsn(ALOAD, 0);
-    m.visitVarInsn(type.equals("I") ? ILOAD : ALOAD, index);
+    m.visitVarInsn(type.equals("I") ? ILOAD : type.equals("F") ? FLOAD : ALOAD, index);
     m.visitFieldInsn(PUTFIELD, owner, name, type);
   }
 
   static void vanilla(String jar) throws Exception {
+    String projection = "net/minecraft/client/renderer/GameRenderer";
+    var renderer = start(projection);
+    var init = method(renderer, "<init>", "(F)V");
+    field(renderer, init, projection, "renderDistance", "F", 1);
+    end(init, RETURN);
+    find(read(jar, projection), "getDepthFar").accept(renderer);
+    save(renderer, projection);
     var area = read(jar, AREA);
     var w = start(AREA);
     var ctor = method(w, "<init>", "(L" + LEVEL + ";I)V");
@@ -208,6 +215,28 @@ public class RenderFixture {
   }
 
   static void sodium(String jar) throws Exception {
+    // Keep Sodium's signed section distances and real camera rounding in this isolated test.
+    String prefix = "net/caffeinemc/mods/sodium/client/render/";
+    String camera = prefix + "viewport/CameraTransform", section = prefix + "chunk/RenderSection";
+    String culler = prefix + "chunk/occlusion/OcclusionCuller";
+    var cam = new ClassWriter(0);
+    read(jar, camera).accept(cam);
+    save(cam, camera);
+    var sec = start(section);
+    var init = method(sec, "<init>", "(III)V");
+    var source = read(jar, section);
+    for (int i = 0; i < 3; i++) {
+      var axis = "XYZ".substring(i, i + 1);
+      field(sec, init, section, "chunk" + axis, "I", i + 1);
+      find(source, "getOrigin" + axis).accept(sec);
+    }
+    end(init, RETURN);
+    save(sec, section);
+    var distance = start(culler);
+    var original = read(jar, culler);
+    find(original, "nearestToZero").accept(distance);
+    find(original, "isWithinRenderDistance").accept(distance);
+    save(distance, culler);
     var manager = read(jar, MANAGER);
     var w = start(MANAGER);
     String desc = find(manager, "<init>").desc;

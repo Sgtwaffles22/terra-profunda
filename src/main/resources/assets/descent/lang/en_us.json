@@ -353,5 +353,8 @@
   "descent.view.sodium": "Extra shaft depth requires Sodium 0.8.15",
   "descent.view.unloaded": "Client settings are unavailable",
   "descent.view.rangeTip": "Each section adds 16 blocks above and below you. Longer views can use more memory. Move fully left to disable the mod\u2019s limit.",
-  "descent.view.shaftTip": "Add depth below the nearest 3 \u00d7 3 chunks with Sodium 0.8.15. Horizontal render distance caps the total."
+  "descent.view.shaftTip": "1\u201315 adds depth near you, limited by render distance. Slide to the far right to see down to the world floor across loaded terrain. Requires Sodium 0.8.15.",
+  "descent.view.full": "Full depth  \u00b7  All loaded columns",
+  "descent.view.floor": "Below you   To the world floor",
+  "descent.view.cost": "Full depth uses more memory and terrain work"
 }

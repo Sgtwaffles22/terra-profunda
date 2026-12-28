@@ -1,5 +1,6 @@
 package descent.mixin;
 
+import descent.ShaftSight;
 import descent.VerticalRender;
 import descent.VerticalWindow;
 import net.minecraft.world.level.Level;
@@ -28,6 +29,7 @@ abstract class SodiumWindowMixin implements VerticalWindow.Sections {
       @Coerce Object commands,
       CallbackInfo ci) {
     if (level instanceof Level world) descent$window = VerticalRender.sodium(world, horizontal);
+    ShaftSight.active = descent$window != null && descent$window.fullDepth;
   }
 
   @Inject(method = "onChunkAdded(II)V", at = @At("HEAD"), cancellable = true, require = 0)
@@ -47,6 +49,7 @@ abstract class SodiumWindowMixin implements VerticalWindow.Sections {
   // Sodium has processed readiness events, and has not yet built the visibility graph.
   @Inject(method = "prepareFrame(Lorg/joml/Vector3dc;)V", at = @At("RETURN"), require = 0)
   private void descent$frame(Vector3dc camera, CallbackInfo ci) {
+    ShaftSight.active = descent$window != null && descent$window.fullDepth;
     if (descent$window != null) descent$window.frame(camera, this, VerticalRender.motion());
   }
 }

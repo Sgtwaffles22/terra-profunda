@@ -18,6 +18,10 @@ public final class VerticalRender {
         throw new IllegalArgumentException("Vertical distance outside config range");
     }
 
+    public boolean fullDepth() {
+      return sections > 0 && shaft == MAX_SHAFT;
+    }
+
     public int above(int horizontal) {
       return sections == 0 ? horizontal : Math.min(horizontal, sections);
     }
@@ -52,8 +56,8 @@ public final class VerticalRender {
             .comment(
                 "Extra sections below the camera in the nearest 3 by 3 Sodium columns for open"
                     + " shafts.",
-                "Capped by horizontal distance. Zero keeps the standard range. Restart after"
-                    + " editing.")
+                "16 renders to the floor in all loaded columns. Zero disables extra depth. Restart"
+                    + " after editing.")
             .defineInRange("shaftSections", DEFAULTS.shaft(), 0, MAX_SHAFT);
     SPEC = builder.build();
   }
@@ -113,6 +117,10 @@ public final class VerticalRender {
     if (sodium.isPresent() && !supportedVersion(sodium.get().getModInfo().getVersion().toString()))
       return null;
     int budget = SPEC.isLoaded() ? BUDGET.get() : DEFAULT_BUDGET;
+    return window(level, horizontal, range, budget);
+  }
+
+  private static VerticalWindow window(Level level, int horizontal, Range range, int budget) {
     int effective = range.above(horizontal);
     LogUtils.getLogger()
         .info(
@@ -120,8 +128,10 @@ public final class VerticalRender {
             effective,
             budget);
     int shaft = range.below(horizontal, true) - effective;
+    if (range.fullDepth())
+      LogUtils.getLogger().info("Long Descent full depth down to Y {}", level.getMinBuildHeight());
     return new VerticalWindow(
-        level.getMinSection(), level.getMaxSection(), effective, budget, shaft);
+        level.getMinSection(), level.getMaxSection(), effective, budget, shaft, range.fullDepth());
   }
 
   private static int direction;

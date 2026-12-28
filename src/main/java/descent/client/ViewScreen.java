@@ -31,11 +31,30 @@ public final class ViewScreen extends Screen {
         IConfigScreenFactory.class, (mod, parent) -> new ViewScreen(parent));
     bus.addListener(ViewScreen::keys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::tickKeys);
+    NeoForge.EVENT_BUS.addListener(ViewScreen::terrainFog);
   }
 
   private static void keys(RegisterKeyMappingsEvent event) {
     shortcut = new KeyMapping("key.descent.view", -1, "key.categories.misc");
     event.register(shortcut);
+  }
+
+  private static void terrainFog(
+      net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
+    if (!descent.ShaftSight.active
+        || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
+        || event.getType() != net.minecraft.world.level.material.FogType.NONE) return;
+    var camera = event.getCamera();
+    if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity viewer
+        && (viewer.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
+            || viewer.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))) return;
+    float amount = descent.ShaftSight.blend(camera.getXRot());
+    if (amount <= 0) return;
+    event.setNearPlaneDistance(
+        descent.ShaftSight.extend(event.getNearPlaneDistance(), amount, 2400));
+    event.setFarPlaneDistance(
+        descent.ShaftSight.extend(event.getFarPlaneDistance(), amount, descent.ShaftSight.FAR));
+    event.setCanceled(true);
   }
 
   private static void tickKeys(ClientTickEvent.Post event) {
@@ -120,8 +139,12 @@ public final class ViewScreen extends Screen {
     g.drawCenteredString(font, title, x + 142, y + 12, GOLD);
     int horizontal = minecraft.options.getEffectiveRenderDistance();
     int up = draft.above(horizontal), down = draft.below(horizontal, sodium);
+    boolean full = sodium && draft.fullDepth();
+    if (full) down = horizontal;
     boolean capped =
-        draft.sections() > 0 && draft.sections() + (sodium ? draft.shaft() : 0) > horizontal;
+        !full
+            && draft.sections() > 0
+            && draft.sections() + (sodium ? draft.shaft() : 0) > horizontal;
     g.fill(x + 12, y + 87, x + 272, y + 149, 0xff0b161e);
     // Section ruler centred on the camera. Brass shows the deeper shaft range.
     int mid = y + 117;
@@ -137,15 +160,22 @@ public final class ViewScreen extends Screen {
       g.fill(x + 22, yy, x + (i % 3 == 0 ? 42 : 36), yy + 1, color);
     }
     g.drawString(font, text("above", up * 16), x + 53, y + 94, TEAL);
-    g.drawString(font, text("below", down * 16), x + 53, y + 112, down > up ? GOLD : TEAL);
+    g.drawString(
+        font,
+        full ? text("floor") : text("below", down * 16),
+        x + 53,
+        y + 112,
+        full || down > up ? GOLD : TEAL);
     g.drawString(font, text("limit", horizontal), x + 53, y + 131, 0xffadc2d1);
     Component note =
         !VerticalRender.loaded()
             ? text("unloaded")
             : draft.sections() == 0
                 ? text("normal")
-                : capped ? text("capped") : sodium ? text("near") : text("sodium");
-    g.drawCenteredString(font, note, x + 142, y + 158, capped ? GOLD : 0xffbbcfdd);
+                : full
+                    ? text("cost")
+                    : capped ? text("capped") : sodium ? text("near") : text("sodium");
+    g.drawCenteredString(font, note, x + 142, y + 158, capped || full ? GOLD : 0xffbbcfdd);
   }
 
   static final class Slider extends AbstractSliderButton {
@@ -177,9 +207,11 @@ public final class ViewScreen extends Screen {
     protected void updateMessage() {
       int n = count();
       setMessage(
-          n == 0
-              ? text(extra ? "shaftOff" : "rangeOff")
-              : text(extra ? "shaft" : "range", n, n * 16));
+          extra && n == max
+              ? text("full")
+              : n == 0
+                  ? text(extra ? "shaftOff" : "rangeOff")
+                  : text(extra ? "shaft" : "range", n, n * 16));
     }
 
     @Override

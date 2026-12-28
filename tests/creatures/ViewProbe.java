@@ -80,6 +80,10 @@ public final class ViewProbe {
     require(
         changed.above(18) == 16 && changed.below(18, true) == 18 && changed.below(18, false) == 16);
     require(new Range(0, 12).below(12, true) == 12);
+    require(!new Range(0, 16).fullDepth() && !new Range(32, 15).fullDepth());
+    require(VerticalRender.save(new Range(32, 16)));
+    spec.acceptConfig(storage);
+    require(VerticalRender.current().fullDepth());
     require(VerticalRender.save(VerticalRender.DEFAULTS));
     System.out.println(
         "VIEW both sliders, keyboard, staged edits, persistence, limits and defaults passed");
