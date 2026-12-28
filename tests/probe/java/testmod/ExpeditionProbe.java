@@ -57,6 +57,15 @@ final class ExpeditionProbe {
             new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Rider"),
             ClientInformation.createDefault());
     p.connection = connection;
+    l.setChunkForced(3, 3, true);
+    var chunks = l.getChunkSource();
+    long deadline = System.nanoTime() + 30_000_000_000L;
+    while (!l.isPositionEntityTicking(new BlockPos(56, -790, 55))) {
+      require(System.nanoTime() < deadline, "test chamber not ticking");
+      if (!l.getServer().pollTask() && !chunks.pollTask())
+        java.util.concurrent.locks.LockSupport.parkNanos(100000L);
+    }
+    l.tick(() -> false);
     var bell = BuiltInRegistries.ITEM.get(ResourceLocation.parse("descent:resonance_bell"));
     var stack = new net.minecraft.world.item.ItemStack(bell, 3);
     p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
@@ -78,7 +87,7 @@ final class ExpeditionProbe {
               Denizens.Keeper.class, new net.minecraft.world.phys.AABB(altar).inflate(5));
       require(
           result.consumesAction() && group.size() == 1,
-          "summon " + y + " " + result + " " + l.getDifficulty());
+          "summon " + group.size() + " " + y + " " + result + " " + l.getDifficulty());
       var boss = group.getFirst();
       require(
           boss.getMaxHealth() == (y < -1000 ? 175 : 110) && boss.getTarget() == p, "boss stats");
@@ -131,6 +140,7 @@ final class ExpeditionProbe {
           "bad landing " + trip + " " + p.position());
       l.setBlock(obstruction, Blocks.AIR.defaultBlockState(), 2);
     }
+    l.setChunkForced(3, 3, false);
     System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
   }
 }
