@@ -51,6 +51,7 @@ public final class LocateCommand {
                                                   h ->
                                                       h.value() instanceof Refuge
                                                           || h.value() instanceof Settlement
+                                                          || h.value() instanceof Vault
                                                           || source.rule(h.value()) != null)
                                               .map(h -> h.key().location()),
                                           builder);
@@ -81,6 +82,7 @@ public final class LocateCommand {
             && key != BuiltinStructures.BASTION_REMNANT
             && !(target.value() instanceof Refuge)
             && !(target.value() instanceof Settlement)
+            && !(target.value() instanceof Vault)
             && strata.rule(target.value()) == null)) {
       source.sendFailure(
           Component.literal("Unknown or inactive underground structure " + key.location()));
@@ -102,7 +104,11 @@ public final class LocateCommand {
       var chunk = level.getChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS, true);
       var start = chunk.getStartForStructure(target.value());
       if (start != null && start.isValid()) {
-        var anchor = start.getPieces().getFirst().getBoundingBox().getCenter();
+        var box = start.getPieces().getFirst().getBoundingBox();
+        var anchor =
+            target.value() instanceof Vault
+                ? box.getCenter().atY(Vault.ENTRY).south(4)
+                : box.getCenter();
         String name =
             key == BuiltinStructures.FORTRESS
                 ? "Nether Fortress"

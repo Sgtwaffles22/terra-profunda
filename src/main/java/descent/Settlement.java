@@ -79,7 +79,8 @@ public final class Settlement extends Structure {
     if (!Gates.active(l) || !l.structureManager().shouldGenerateStructures()) return null;
     var key =
         ResourceKey.create(
-            Registries.STRUCTURE, ResourceLocation.parse("descent:" + NAMES.get(index)));
+            Registries.STRUCTURE,
+            ResourceLocation.parse("descent:" + (index == 6 ? "abyss_vault" : NAMES.get(index))));
     var h = l.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key);
     var match =
         l.getChunkSource()
@@ -91,6 +92,7 @@ public final class Settlement extends Structure {
         l.getChunk(cp.x, cp.z, ChunkStatus.STRUCTURE_STARTS, true).getStartForStructure(h.value());
     if (start == null || !start.isValid()) return null;
     var box = start.getBoundingBox();
+    if (index == 6) return box.getCenter().atY(Vault.ENTRY).south(4);
     return box.getCenter().atY(box.minY() + 16).east(3);
   }
 
@@ -103,6 +105,9 @@ public final class Settlement extends Structure {
     if (!l.hasChunkAt(axle)
         || !l.getBlockState(axle).is(CRACKED_DEEPSLATE_BRICKS)
         || !l.getBlockState(axle.above()).is(BLAST_FURNACE)) return false;
+    // Resolve the pending furnace data before replacing it. Leave player supplies alone.
+    if (!(l.getBlockEntity(axle.above()) instanceof net.minecraft.world.Container inventory)
+        || !inventory.isEmpty()) return false;
     var fixture = Guild.create && l.getBlockState(axle.below()).is(create("water_wheel"));
     l.setBlock(
         axle,
@@ -313,7 +318,11 @@ public final class Settlement extends Structure {
           for (int x = -13; x <= 13; x++) {
             put(x, 1, -15, CreateWinch.track(create("track").defaultBlockState()));
             var rail = center.offset(x, 1, -15);
-            if (area.isInside(rail)) level.scheduleTick(rail, create("track"), 4);
+            if (area.isInside(rail)) {
+              if (!level.getBlockState(rail).hasBlockEntity())
+                level.getChunk(rail).removeBlockEntity(rail);
+              level.scheduleTick(rail, create("track"), 4);
+            }
           }
         }
         for (int x : new int[] {-14, 14}) {

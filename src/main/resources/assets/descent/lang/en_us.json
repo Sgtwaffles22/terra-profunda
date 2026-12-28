@@ -1,4 +1,13 @@
 {
+  "descent.city.6": "Abyss Vault",
+  "block.descent.abyss_seal": "Abyss Seal",
+  "item.descent.abyss_heart": "Heart of the Abyss",
+  "descent.heart.sleep": "The Heart awakens in the underground Nether.",
+  "descent.seal.empty": "The stone has fallen silent.",
+  "descent.seal.hint": "Count the strokes. Sound the three stones in rising order.",
+  "descent.seal.progress": "The vault answers  %s / 3",
+  "descent.seal.reset": "The chord breaks. Begin again.",
+  "descent.seal.open": "The Heart of the Abyss is yours.",
   "block.descent.lantern_bloom": "Lantern Bloom",
   "item.descent.lumen_pod": "Lumen Pod",
   "entity.descent.lantern_moth": "Lantern Moth",

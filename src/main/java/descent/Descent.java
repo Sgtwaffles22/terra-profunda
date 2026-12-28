@@ -92,6 +92,7 @@ public final class Descent {
     sources.register(bus);
     Refuge.register(bus);
     Settlement.register(bus);
+    Vault.register(bus, BLOCKS, ITEMS);
     Guild.register(bus, BLOCKS, ITEMS);
     Wildlife.register(bus, BLOCKS, ITEMS);
     Denizens.register(bus, ITEMS);

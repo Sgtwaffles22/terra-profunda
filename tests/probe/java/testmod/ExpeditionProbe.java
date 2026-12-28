@@ -262,6 +262,7 @@ final class ExpeditionProbe {
     LiftProbe.check(l, p);
     GuildProbe.check(l, p);
     WildProbe.check(l, p);
+    VaultProbe.check(l, p);
     l.setChunkForced(3, 3, false);
     System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
   }

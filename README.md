@@ -2,9 +2,17 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.4.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.4.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.5.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.5.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+
+## The Abyss
+
+Use a **Survey Chart** at Y −1850 or below to mark the nearest Abyss Vault. With commands enabled, use `/descent locate descent:abyss_vault`. Look for the blackstone lobby at the marked location, Y −1936. It can be buried. Approach from above with fire protection. Ride the glass lift shaft down through the lava layer to the chamber at Y −1986.
+
+Read the center seal with an empty hand. Count the strokes on the other three stones and sound them in rising order. A low note resets the sequence. Return to the center when all three notes ring. The vault remembers progress in its blocks and awards **one Heart of the Abyss per vault**. Mining a seal destroys it. The decorative Creative version is inert.
+
+Use the Heart anywhere in the underground Nether for 45 seconds of fire resistance and night vision and 15 seconds of resistance. It recharges in 90 seconds. Explore fresh chunks with structures enabled. Rebuild the art and structure data with `python3 tools/abyss.py`.
 
 ## The Living Depths
 
@@ -17,7 +25,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.4.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.5.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -175,7 +183,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.4.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.5.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
