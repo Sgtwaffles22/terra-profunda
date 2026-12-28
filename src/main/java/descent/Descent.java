@@ -87,6 +87,7 @@ public final class Descent {
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
     sources.register("strata", () -> Strata.CODEC);
     sources.register(bus);
+    Refuge.register(bus);
     mineral("verdite", MobEffects.NIGHT_VISION, 120, 1);
     mineral("violet_opal", MobEffects.DIG_SPEED, 75, 2);
     mineral("rime", MobEffects.FIRE_RESISTANCE, 90, 1);

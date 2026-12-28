@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.14.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.15.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.14.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.15.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -33,6 +33,10 @@ I C I
 
 The moving platform carries one passenger at a time and accelerates to 12 blocks per second at 20 TPS. Sneak to cancel and return to the departure landing. A blocked route prevents departure. A blockage during travel sends you back. Keep the stations in place and guard exposed shaft edges. No power or Create dependency is required. The lift leaves the shaft empty when idle.
 
+## Underground settlements
+
+Look for **Miner’s Rest** between Y −132 and −451. Two taiga villagers share a copper-roofed workshop with beds, tools and a supply chest. Deeper down, a **Lost Depot** has broken walls, old rails and abandoned mineshaft loot at Y −565 to −863. Both use registered structure sets, require structure generation and appear in fresh chunks. With command permission, use `/descent locate descent:miners_rest` or `/descent locate descent:lost_depot` for coordinates.
+
 ## The Deep Wilderness
 
 In fresh chunks, tall chambers and chimneys connect the upper layers. Follow the clay riverbeds near Y −510 for pools and waterfalls. Blackstone basins hold magma near the Nether. Existing saves keep their generated terrain, which can leave seams where new terrain begins.
@@ -52,7 +56,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 0.14.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.15.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 

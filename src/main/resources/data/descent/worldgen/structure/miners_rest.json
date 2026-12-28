@@ -1,0 +1,7 @@
+{
+  "type": "descent:refuge",
+  "biomes": "#descent:caves",
+  "inhabited": true,
+  "step": "underground_structures",
+  "spawn_overrides": {}
+}

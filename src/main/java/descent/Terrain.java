@@ -98,7 +98,12 @@ public final class Terrain {
     var bastion = registry.get(BuiltinStructures.BASTION_REMNANT);
     for (var start :
         structures.startsForStructure(
-            c.getPos(), s -> s == fortress || s == bastion || StructureBridge.carves(source, s))) {
+            c.getPos(),
+            s ->
+                s == fortress
+                    || s == bastion
+                    || s instanceof Refuge
+                    || StructureBridge.carves(source, s))) {
       for (var piece : start.getPieces())
         terrain.openCavern(
             piece.getBoundingBox(),
