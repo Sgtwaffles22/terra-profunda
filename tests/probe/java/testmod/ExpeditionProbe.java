@@ -11,6 +11,26 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.Vec3;
 
 final class ExpeditionProbe {
+  private static void checkWarning(Denizens.Keeper boss, ServerPlayer player) {
+    try {
+      var step = Denizens.Keeper.class.getDeclaredMethod("customServerAiStep");
+      step.setAccessible(true);
+      for (int windup : new int[] {88, 52}) {
+        boss.setTarget(player);
+        for (int i = 1; i < windup; i++) step.invoke(boss);
+        require(boss.waveTime(0) < 0, "early boss warning");
+        step.invoke(boss);
+        require(boss.waveTime(.5f) == .5f, "missing synchronized warning");
+        boss.setTarget(null);
+        step.invoke(boss);
+        require(boss.waveTime(0) < 0, "attack animation not cancelled");
+        boss.setHealth(boss.getMaxHealth() * .4f);
+      }
+    } catch (ReflectiveOperationException failure) {
+      throw new AssertionError(failure);
+    }
+  }
+
   static void check(ServerLevel l, ServerPlayer p) {
     var gen = l.getChunkSource().getGenerator();
     var climate = l.getChunkSource().randomState().sampler();
@@ -150,12 +170,15 @@ final class ExpeditionProbe {
       require(
           boss.getMaxHealth() == (y < -1000 ? 175 : 110) && boss.getTarget() == p, "boss stats");
       require(!bell.useOn(ctx).consumesAction(), "duplicate boss");
+      checkWarning(boss, p);
       var loot = l.getServer().reloadableRegistries().getLootTable(boss.getLootTable());
       require(loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "missing boss loot");
       boss.discard();
     }
     require(stack.getCount() == 1, "bell consumption");
-    System.out.println("PROBE expedition two bosses, depth lock, duplicate prevention and loot");
+    System.out.println(
+        "PROBE expedition two bosses, two-phase warnings, depth lock, duplicate prevention and"
+            + " loot");
     BlockPos bottom = new BlockPos(53, -1030, 53), top = bottom.above(60);
     var station =
         BuiltInRegistries.BLOCK

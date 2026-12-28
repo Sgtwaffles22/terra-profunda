@@ -2,14 +2,14 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.0.1](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.0.1) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.1.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.1.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.0.1.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.1.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -53,14 +53,19 @@ Use an iron ingot on either side of a Violet Opal shard, with Bloodstone above a
 
 ## Creatures and boss challenges
 
-Frost Weavers slow targets in the Frozen Abyss and Rime Vaults. Ember Wisps dart away from attackers in Magma Fissures and the Cinder Sea. These creatures have distinct entity IDs and behavior and use Minecraft’s spider and blaze renderers.
+Version 1.1.0 gives all four creatures original articulated models, pixel textures and glowing details. Try the four spawn eggs in **The Long Descent** creative tab. Minecraft renders the animations directly, with no extra animation library.
+
+![Preview of the four creature models, rendered from the baked meshes](docs/creatures.png)
+
+* **Frost Weavers** stalk the Frozen Abyss and Rime Vaults on eight jointed legs. Watch for the icy fangs to snap as they lunge. Their bite slows you.
+* **Ember Wisps** hover in Magma Fissures and the Cinder Sea. Their fins orbit a flickering core, spread during a charge and tilt as the Wisp darts away.
 
 Craft a **Resonance Bell** with a gold ingot in the top center, Violet Opal, Verdite and Violet Opal shards across the middle and a Rime shard below. Place chiseled deepslate with three clear blocks above. Stand back and use a bell on the block outside Peaceful difficulty. Each successful challenge uses a bell. Leave at least 48 blocks between encounters.
 
-* At Y −640 through −999, the **Lost Foreman** carries an iron pickaxe and drops a Foreman Seal.
-* At Y −1660 and below, the **Cinder King** wears gold and drops a Cinder Crown.
+* At Y −640 through −999, the **Lost Foreman** swings an iron pickaxe and carries a swaying lantern. He drops a Foreman Seal.
+* At Y −1660 and below, the **Cinder King** raises a heated blade as his chest gem flares. A split cape moves behind him. He drops a Cinder Crown.
 
-Both bosses use armored zombie models. Listen for the anvil warning and get outside the particle ring before the shockwave. The Foreman slows nearby players. The King ignites them. Both attack more often below half health.
+When a boss raises his weapon and the anvil sounds, get outside the particle ring. The shockwave lands 20 game ticks later. The Foreman slows nearby players. The King ignites them. Both attack more often below half health.
 
 ## Underground settlements
 
@@ -85,7 +90,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.0.1 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.1.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -247,7 +252,7 @@ Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with 
 | −1320 to −1659 | Soul Catacombs | Ghostglass · Resistance, 45 s | Wither skeleton, skeleton, ghast |
 | −1660 to −2000 | Cinder Sea | Sunheart · Regeneration II, 12 s | Magma cube, blaze, wither skeleton |
 
-The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. Naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. The creatures use vanilla models. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
+The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. Naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
 
 ## Exploring the underground Nether
 
@@ -496,14 +501,17 @@ Use inclusive heights from −1994 to −65. Attempts range from 0 to 256 and si
 
 ## Build and test
 
-Use a JDK with Java 21 support, Python 3.10+, and the [NeoForge 21.1.269 installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.269/neoforge-21.1.269-installer.jar). Install server files into a clean directory to provide the mapped libraries. The build compiles against those local files. Only the mod's classes and resources go into the output JAR.
+Use a JDK with Java 21 support, Python 3.10+, and the [NeoForge 21.1.269 installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.269/neoforge-21.1.269-installer.jar). Install server files into a clean directory to provide the mapped libraries. For the creature renderers, also install the matching NeoForge client and point `DESCENT_CLIENT` or `--client` at its mapped client JAR. The build can find the JAR automatically if it is in the same libraries directory. Only the mod's classes and resources go into the output JAR.
 
 ```sh
 java -jar neoforge-21.1.269-installer.jar --installServer build/deps
-python3 build.py build/deps/libraries
+export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar"
+python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. Run the optional integration tests on Linux with Java 21. Use `--java /absolute/path/to/java` to select a runtime.
+The JAR is under `build/`. The optional `--test-models` check bakes all four meshes, checks textures and glow masks, and samples 160 poses per model without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. The animations live in `descent/client/Rig.java`.
+
+Run the optional integration tests on Linux with Java 21. Use `--java /absolute/path/to/java` to select a runtime.
 
 ```sh
 python3 build.py build/deps/libraries --test
@@ -512,7 +520,7 @@ python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
 ```
 
-For the lighting and server benchmarks, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The standard build and integration tests require no client files.
+For the lighting and server benchmarks, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The dedicated server runs without the client JAR.
 
 The optional renderer test also checks the standard visibility graph. To exercise Sodium, add `--sodium-renderer /path/to/sodium-implementation.jar` alongside `--render-client`. Use the local 0.8.15 implementation JAR containing `net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.class`. In the NeoForge distribution this JAR can be nested inside the mod. The temporary probe keeps the chunk loops and replaces GPU operations with section counters. It does not open a graphical client.
 

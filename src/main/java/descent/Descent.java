@@ -81,7 +81,10 @@ public final class Descent {
   }
 
   public Descent(IEventBus bus, ModContainer container) {
-    if (FMLEnvironment.dist == Dist.CLIENT) VerticalRender.register(container);
+    if (FMLEnvironment.dist == Dist.CLIENT) {
+      VerticalRender.register(container);
+      descent.client.CreatureRenderers.register(bus);
+    }
     if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();
     var sources = DeferredRegister.create(Registries.BIOME_SOURCE, "descent");
     sources.register("strata", () -> Strata.CODEC);

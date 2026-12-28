@@ -1,0 +1,212 @@
+package descent.client;
+
+import com.google.gson.Gson;
+import java.io.Reader;
+import java.util.*;
+import net.minecraft.client.model.geom.*;
+import net.minecraft.client.model.geom.builders.*;
+
+/** Native model parts. Cache the joints once per resource reload, never on the render loop. */
+final class Rig {
+  record Box(float[] origin, int[] size, int[] uv) {}
+
+  record Bone(String name, String parent, float[] pivot, float[] angles, List<Box> boxes) {}
+
+  record File(int size, List<Bone> parts) {}
+
+  final ModelPart root;
+  private final Map<String, ModelPart> parts = new HashMap<>();
+  private final ModelPart[] joints;
+  private final String id;
+  private final ModelPart[] a = new ModelPart[8], b = new ModelPart[8];
+
+  Rig(String id, Reader source) {
+    this.id = id;
+    File spec = new Gson().fromJson(source, File.class);
+    MeshDefinition mesh = new MeshDefinition();
+    Map<String, PartDefinition> nodes = new HashMap<>();
+    nodes.put("", mesh.getRoot());
+    for (var node : spec.parts) {
+      var cubes = CubeListBuilder.create();
+      for (var block : node.boxes) {
+        float[] v = block.origin;
+        int[] d = block.size, u = block.uv;
+        if (u[0] < 0
+            || u[1] < 0
+            || u[0] + 2 * (d[0] + d[2]) > spec.size
+            || u[1] + d[1] + d[2] > spec.size)
+          throw new IllegalArgumentException("UV outside atlas: " + node.name);
+        cubes.texOffs(u[0], u[1]).addBox(v[0], v[1], v[2], d[0], d[1], d[2]);
+      }
+      float[] p = node.pivot, r = node.angles;
+      if (nodes.containsKey(node.name) || !nodes.containsKey(node.parent))
+        throw new IllegalArgumentException(node.name);
+      nodes.put(
+          node.name,
+          nodes
+              .get(node.parent)
+              .addOrReplaceChild(
+                  node.name,
+                  cubes,
+                  PartPose.offsetAndRotation(p[0], p[1], p[2], r[0], r[1], r[2])));
+    }
+    root = mesh.getRoot().bake(spec.size, spec.size);
+    parts.put("", root);
+    for (var node : spec.parts) parts.put(node.name, get(node.parent).getChild(node.name));
+    joints = parts.values().toArray(ModelPart[]::new);
+    if (id.equals("frost_weaver"))
+      for (int i = 0; i < 8; i++) {
+        String name = (i < 4 ? "r" : "l") + (i % 4);
+        a[i] = get("hip" + name);
+        b[i] = get("knee" + name);
+      }
+    if (id.equals("ember_wisp"))
+      for (int i = 0; i < 4; i++) {
+        a[i] = get("orbit" + i);
+        b[i] = get("fin" + i);
+        a[i + 4] = get("tail" + i);
+      }
+  }
+
+  ModelPart get(String key) {
+    return Objects.requireNonNull(parts.get(key), key);
+  }
+
+  private static float sin(float f) {
+    return (float) Math.sin(f);
+  }
+
+  private static float cos(float f) {
+    return (float) Math.cos(f);
+  }
+
+  private static float clamp(float f) {
+    return Math.clamp(f, 0, 1);
+  }
+
+  private static float ease(float f) {
+    f = clamp(f);
+    return f * f * (3 - 2 * f);
+  }
+
+  void pose(
+      float time,
+      float stride,
+      float speed,
+      float yaw,
+      float pitch,
+      float swing,
+      float wave,
+      boolean charged,
+      float dodge) {
+    for (var joint : joints) joint.resetPose();
+    speed = clamp(speed);
+    float hit = sin(clamp(swing) * 3.141593f);
+    switch (id) {
+      case "frost_weaver" -> weaver(time, stride, speed, yaw, pitch, hit);
+      case "ember_wisp" -> wisp(time, yaw, pitch, charged, dodge);
+      case "lost_foreman", "cinder_king" ->
+          boss(time, stride, speed, yaw, pitch, swing, wave, id.equals("cinder_king"));
+      default -> throw new IllegalArgumentException(id);
+    }
+  }
+
+  private void weaver(float t, float stride, float speed, float yaw, float pitch, float hit) {
+    var body = get("body");
+    var head = get("head");
+    float breath = sin(t * .12f);
+    body.y += breath * .16f + speed * .32f * cos(stride * 1.6f);
+    body.z -= hit * 1.85f;
+    body.xRot -= hit * .15f;
+    head.yRot = yaw * .62f;
+    head.xRot = pitch * .55f + hit * .38f;
+    get("sac").xRot += breath * .09f + hit * .2f;
+    get("fangr").zRot += .25f * breath - .65f * hit;
+    get("fangl").zRot -= .25f * breath - .65f * hit;
+    // Alternate diagonal pairs. Raise a foot only during its forward stroke.
+    for (int i = 0; i < 8; i++) {
+      float s = i < 4 ? -1 : 1;
+      float phase = stride * .81f + (i % 4) * 2.75f + (i >= 4 ? 3.141593f : 0);
+      float lift = Math.max(0, cos(phase)) * speed;
+      float strike = i % 4 == 0 ? hit : 0;
+      a[i].yRot += s * (sin(phase) * speed * .4f + strike * .38f);
+      a[i].zRot -= s * (lift * .33f + strike * .32f);
+      b[i].zRot += s * (lift * .36f - strike * .25f);
+    }
+  }
+
+  private void wisp(float t, float yaw, float pitch, boolean charged, float dodge) {
+    var core = get("core");
+    float pulse = sin(t * .21f);
+    core.y += 1.1f * pulse;
+    core.zRot = .055f * sin(t * .13f);
+    core.xRot = -.28f * dodge;
+    get("mask").yRot = yaw * .5f;
+    get("mask").xRot = pitch * .6f;
+    get("flamel").yScale = 1 + .18f * sin(t * .49f);
+    get("flamer").yScale = 1 + .19f * cos(t * .42f);
+    for (int i = 0; i < 4; i++) {
+      float phase = t * .17f + i * 1.570796f;
+      a[i].yRot += t * .086f;
+      a[i].y = sin(phase) * .65f + 4.7f * Math.max(0, sin(a[i].yRot));
+      b[i].x += (charged ? 1.7f : 0) + .45f * cos(phase);
+      b[i].zRot += (charged ? .55f : 0) + sin(phase) * .17f;
+      var tail = a[i + 4];
+      tail.zRot = .23f * sin(t * .24f - i * .72f);
+      tail.xRot = .19f * cos(t * .18f - i * .5f) + .18f * dodge;
+    }
+  }
+
+  private void boss(
+      float t,
+      float stride,
+      float speed,
+      float yaw,
+      float pitch,
+      float swing,
+      float wave,
+      boolean king) {
+    float phase = stride * .65f, step = sin(phase) * speed, idle = sin(t * (king ? .085f : .12f));
+    float reach = sin(clamp(swing) * 3.141593f);
+    // The server starts a 20-tick warning. Hold the weapon aloft, strike and recover.
+    float raise = ease(wave / 13) * (1 - ease((wave - 17) / 4));
+    float slam = ease((wave - 17) / 3) * (1 - ease((wave - 20) / 8));
+    float power = raise + slam;
+    var hips = get("hips");
+    var chest = get("chest");
+    var head = get("head");
+    hips.y -= Math.abs(step) * .62f;
+    hips.y += slam * 1.25f;
+    chest.y += idle * .21f;
+    chest.xRot = (king ? 0 : .1f) + .04f * idle + .28f * slam - .2f * raise;
+    chest.yRot = .1f * step + .36f * reach;
+    head.xRot = pitch * .8f - chest.xRot * .65f;
+    head.yRot = yaw * .8f;
+    get("legr").xRot = .63f * step - .15f * slam;
+    get("legl").xRot = -.63f * step - .15f * slam;
+    get("bootr").xRot = .52f * Math.max(0, cos(phase)) * speed + .38f * slam;
+    get("bootl").xRot = .52f * Math.max(0, -cos(phase)) * speed + .38f * slam;
+    var right = get("armr");
+    var left = get("arml");
+    right.xRot = -.35f * step - .23f - 1.43f * reach * (1 - power) - 1.89f * raise - .92f * slam;
+    left.xRot = .42f * step - .15f - .85f * raise + .24f * slam;
+    right.zRot = .14f + .04f * idle + .64f * raise;
+    left.zRot = -.14f - .04f * idle - (king ? 1.12f : .42f) * raise;
+    get("handr").xRot -= .12f * idle + .22f * reach;
+    get("weapon").xRot += (king ? .29f : .14f) + (king ? 1.4f : 1.8f) * slam + .25f * reach;
+    get("weapon").yRot = .33f - .6f * reach;
+    if (king) {
+      get("heart").xScale = get("heart").yScale = 1 + .08f * sin(t * .25f) + .22f * raise;
+      get("crown").y -= .28f + .26f * idle + .65f * raise;
+      get("capel").xRot += speed * .29f + .08f * idle + .27f * slam;
+      get("caper").xRot += speed * .29f - .08f * idle + .27f * slam;
+      get("heml").xRot = .21f * sin(t * .14f) + .13f * step;
+      get("hemr").xRot = .21f * sin(t * .14f - .6f) - .13f * step;
+    } else {
+      var lantern = get("lantern");
+      lantern.xRot =
+          -left.xRot - get("handl").xRot - chest.xRot + .24f * speed * cos(phase) + .12f * idle;
+      lantern.zRot = -left.zRot + .13f * idle;
+    }
+  }
+}

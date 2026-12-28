@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-1.0.1.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-1.1.0.jar'
 VERSION = '21.1.269'
 
 
@@ -258,6 +258,8 @@ def probe(args, libs, cp, neo):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
+    parser.add_argument('--client', type=Path, help='Mapped 1.21.1 client JAR for compilation (or set DESCENT_CLIENT)')
+    parser.add_argument('--test-models', action='store_true', help='Bake and animate the creature meshes headlessly')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
     parser.add_argument('--benchmark', action='store_true', help='Time biome and terrain generation instead of running the integration checks')
     parser.add_argument('--create', type=Path, help='Optional Create jar for --test')
@@ -284,8 +286,26 @@ def main():
     cp = [patched] + sorted(p for p in libs.rglob('*.jar') if p != patched
                             and not p.name.endswith('fatjar.jar') and p.name != 'server-1.21.1.jar')
     BUILD.mkdir(exist_ok=True)
-    compile_jar(MOD, ROOT / 'src/main/java', cp, ROOT / 'src/main/resources')
+    # Client classes are compile-time dependencies only. Never put them on the dedicated server.
+    client = args.client or args.render_client or os.environ.get("DESCENT_CLIENT")
+    if not client:
+        client = next((libs / 'net/minecraft/client').glob('1.21.1-*/client-1.21.1-*-srg.jar'), None)
+    if not client or not Path(client).is_file():
+        parser.error("Supply --client with the installed mapped Minecraft 1.21.1 client JAR")
+    with zipfile.ZipFile(client) as jar:
+        if 'net/minecraft/client/model/EntityModel.class' not in jar.namelist():
+            parser.error("Expected the mapped 1.21.1 client JAR with EntityModel")
+    compile_jar(MOD, ROOT / 'src/main/java', cp + [Path(client)], ROOT / 'src/main/resources')
     print(MOD, flush=True)
+    if args.test_models:
+        # The installer also includes Guava 20 for its own tools.
+        model_cp = [Path(client).resolve(), MOD] + [p for p in cp if p.name != 'guava-20.0.jar']
+        with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+            test = Path(tmp) / 'models.jar'
+            compile_jar(test, ROOT / 'tests/creatures', model_cp)
+            subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
+                            os.pathsep.join(map(str, [test, *model_cp])),
+                            'descent.client.RigProbe'], cwd=ROOT, check=True)
     if args.test or args.benchmark or args.runtime_benchmark:
         probe(args, libs, cp, neo)
 

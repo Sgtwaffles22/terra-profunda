@@ -3,6 +3,7 @@ package descent;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
 import net.minecraft.world.*;
@@ -152,6 +153,21 @@ public final class Denizens {
   }
 
   public static final class Keeper extends Zombie {
+    // One timestamp for a windup, including clients that start tracking mid-attack.
+    private static final EntityDataAccessor<Long> WAVE =
+        SynchedEntityData.defineId(Keeper.class, EntityDataSerializers.LONG);
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder data) {
+      super.defineSynchedData(data);
+      data.define(WAVE, -1L);
+    }
+
+    public float waveTime(float partial) {
+      long start = entityData.get(WAVE);
+      return start < 0 ? -1 : level().getGameTime() - start + partial;
+    }
+
     private final ServerBossEvent bar;
     private final boolean hot;
     private int charge = 0, period;
@@ -198,6 +214,7 @@ public final class Denizens {
       super.customServerAiStep();
       bar.setProgress(getHealth() / getMaxHealth());
       if (getTarget() == null) {
+        if (charge != 0) entityData.set(WAVE, -1L);
         charge = 0;
         return;
       }
@@ -206,7 +223,10 @@ public final class Denizens {
       if (++charge < period - 20) return;
       double reach = hot ? 5.5 : 4;
       var l = (ServerLevel) level();
-      if (charge == period - 20) playSound(SoundEvents.ANVIL_LAND, .55f, hot ? .8f : 1.2f);
+      if (charge == period - 20) {
+        entityData.set(WAVE, level().getGameTime());
+        playSound(SoundEvents.ANVIL_LAND, .55f, hot ? .8f : 1.2f);
+      }
       if (charge % 4 == 0)
         for (int i = 0; i < 24; i++) {
           double angle = i * Math.PI / 12;

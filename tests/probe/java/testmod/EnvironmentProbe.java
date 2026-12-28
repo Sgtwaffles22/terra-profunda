@@ -20,30 +20,17 @@ final class EnvironmentProbe {
     var models = Class.forName(root + "renderer.entity.EntityRenderers");
     var renderers = (java.util.Map<?, ?>) models.getMethod("createEntityRenderers").invoke(null);
     var keys = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
-    for (var entry :
-        java.util.Map.of(
-                "lift",
-                "block_display",
-                "frost_weaver",
-                "spider",
-                "ember_wisp",
-                "blaze",
-                "lost_foreman",
-                "zombie",
-                "cinder_king",
-                "zombie")
-            .entrySet()) {
-      var key =
-          keys.get(net.minecraft.resources.ResourceLocation.parse("descent:" + entry.getKey()));
-      var original =
-          keys.get(net.minecraft.resources.ResourceLocation.parse("minecraft:" + entry.getValue()));
-      require(renderers.containsKey(key), "unregistered " + key);
-      var map = (java.util.Map<Object, Object>) renderers;
-      map.put(original, original);
-      models.getMethod("validateRegistrations").invoke(null);
-      require(map.get(key) == original, "wrong renderer " + key);
+    var lift = keys.get(net.minecraft.resources.ResourceLocation.parse("descent:lift"));
+    var display = net.minecraft.world.entity.EntityType.BLOCK_DISPLAY;
+    var map = (java.util.Map<Object, Object>) renderers;
+    map.put(display, display);
+    models.getMethod("validateRegistrations").invoke(null);
+    require(map.get(lift) == display, "missing lift renderer");
+    for (String mob : new String[] {"frost_weaver", "ember_wisp", "lost_foreman", "cinder_king"}) {
+      var key = keys.get(net.minecraft.resources.ResourceLocation.parse("descent:" + mob));
+      require(!map.containsKey(key), "vanilla fallback still registered for " + mob);
     }
-    System.out.println("PROBE client renderer registration for lift, creatures and bosses");
+    System.out.println("PROBE lift renderer isolated from custom creature renderers");
     var camera = Class.forName(root + "Camera");
     var fog = Class.forName(root + "renderer.DimensionSpecialEffects$OverworldEffects");
     var light = Class.forName(root + "renderer.LightTexture");

@@ -1,0 +1,115 @@
+package descent.client;
+
+import com.mojang.blaze3d.vertex.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+
+/** Render the baked Minecraft quads to a vertex sink without opening a game window. */
+public class RigProbe implements VertexConsumer {
+  public record V(float x, float y, float z, float u, float v) {}
+
+  final List<V> points = new ArrayList<>();
+  private float x, y, z;
+
+  public VertexConsumer addVertex(float x, float y, float z) {
+    this.x = x * 16;
+    this.y = y * 16;
+    this.z = z * 16;
+    return this;
+  }
+
+  public VertexConsumer setUv(float u, float v) {
+    if (!Float.isFinite(x + y + z + u + v) || u < 0 || u > 1 || v < 0 || v > 1)
+      throw new AssertionError("invalid vertex");
+    points.add(new V(x, y, z, u, v));
+    return this;
+  }
+
+  public VertexConsumer setColor(int r, int g, int b, int a) {
+    return this;
+  }
+
+  public VertexConsumer setNormal(float x, float y, float z) {
+    return this;
+  }
+
+  public VertexConsumer setUv1(int a, int b) {
+    return this;
+  }
+
+  public VertexConsumer setUv2(int a, int b) {
+    return this;
+  }
+
+  static final String[] IDS = {"frost_weaver", "ember_wisp", "lost_foreman", "cinder_king"};
+  static final Path assets = Path.of("src/main/resources/assets/descent");
+
+  static Rig load(String id) throws IOException {
+    try (var in = Files.newBufferedReader(assets.resolve("rigs/" + id + ".json"))) {
+      return new Rig(id, in);
+    }
+  }
+
+  List<V> sample(Rig model, float t, float speed, float hit, float wave, boolean charge) {
+    model.pose(t, t * .52f, speed, .1f, .05f, hit, wave, charge, speed * .5f);
+    points.clear();
+    model.root.render(new PoseStack(), this, 0, 0);
+    return List.copyOf(points);
+  }
+
+  public static void main(String[] args) throws Exception {
+    var sink = new RigProbe();
+    for (String id : IDS) {
+      var rig = load(id);
+      var idle = sink.sample(rig, 0, 0, 0, -1, false);
+      if (idle.size() < 24 || idle.size() % 24 != 0) throw new AssertionError("empty mesh");
+      var base = ImageIO.read(assets.resolve("textures/entity/" + id + ".png").toFile());
+      var glow = ImageIO.read(assets.resolve("textures/entity/" + id + "_glow.png").toFile());
+      int lit = 0;
+      for (int i = 0; i < idle.size(); i += 4) {
+        float u = 0, v = 0;
+        for (int j = 0; j < 4; j++) {
+          u += idle.get(i + j).u;
+          v += idle.get(i + j).v;
+        }
+        int x = (int) (u * base.getWidth() / 4), y = (int) (v * base.getHeight() / 4);
+        if (base.getRGB(x, y) >>> 24 == 0) throw new AssertionError("missing color " + id);
+        if (glow.getRGB(x, y) >>> 24 != 0) lit++;
+      }
+      if (lit == 0 || lit == idle.size() / 4) throw new AssertionError("bad glow mask");
+      if (id.equals("ember_wisp")) {
+        if (idle.equals(sink.sample(rig, 0, 0, 0, -1, true))) throw new AssertionError("charge");
+      } else {
+        if (idle.equals(sink.sample(rig, 0, 0, .5f, -1, false))) throw new AssertionError("melee");
+        double foot = idle.stream().mapToDouble(V::y).max().orElseThrow();
+        if (Math.abs(foot - 24) > .05) throw new AssertionError("feet " + foot);
+      }
+      if (id.equals("lost_foreman") || id.equals("cinder_king")) {
+        var raised = sink.sample(rig, 0, 0, 0, 15, false);
+        var slam = sink.sample(rig, 0, 0, 0, 20, false);
+        if (idle.equals(raised)
+            || idle.equals(slam)
+            || raised.equals(slam)
+            || !idle.equals(sink.sample(rig, 0, 0, 0, 29, false)))
+          throw new AssertionError("shockwave");
+      }
+      for (int i = 1; i <= 160; i++) {
+        var pose = sink.sample(rig, i * .5f, .75f, (i % 20) / 20f, (i % 80) * .5f, i % 40 > 20);
+        if (pose.size() != idle.size() || pose.equals(idle)) throw new AssertionError("pose " + i);
+      }
+      if (!idle.equals(sink.sample(rig, 0, 0, 0, -1, false)))
+        throw new AssertionError("pose leaked");
+      System.out.println(
+          "RIG "
+              + id
+              + " cubes="
+              + idle.size() / 24
+              + " lit faces="
+              + lit
+              + " Y="
+              + idle.stream().mapToDouble(V::y).summaryStatistics());
+    }
+  }
+}
