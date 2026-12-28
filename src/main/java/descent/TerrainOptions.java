@@ -18,7 +18,12 @@ public record TerrainOptions(
     boolean islands,
     int thickness,
     boolean ores,
-    boolean biomes) {
+    boolean biomes,
+    Geology geology) {
+  public TerrainOptions(int d, int c, int f, boolean r, boolean i, int t, boolean o, boolean b) {
+    this(d, c, f, r, i, t, o, b, Geology.DEFAULT);
+  }
+
   public static final TerrainOptions DEFAULT =
       new TerrainOptions(2, 0, 100, true, true, 256, true, true);
   public static final Codec<TerrainOptions> CODEC =
@@ -46,11 +51,16 @@ public record TerrainOptions(
                           .forGetter(TerrainOptions::ores),
                       Codec.BOOL
                           .optionalFieldOf("modded_biomes", true)
-                          .forGetter(TerrainOptions::biomes))
+                          .forGetter(TerrainOptions::biomes),
+                      Geology.CODEC
+                          .optionalFieldOf("geology")
+                          .forGetter(
+                              t -> t.geology.enabled ? Optional.of(t.geology) : Optional.empty()))
                   .apply(
                       i,
-                      (d, c, f, r, v, n, o, b) ->
-                          new TerrainOptions(d, c, f, r, v, 256 + n * 64, o, b)));
+                      (d, c, f, r, v, n, o, b, g) ->
+                          new TerrainOptions(
+                              d, c, f, r, v, 256 + n * 64, o, b, g.orElse(Geology.LEGACY))));
 
   public TerrainOptions {
     if (depth < 0

@@ -190,6 +190,34 @@ public final class WorldMenuProbe {
     advanced.height = 180;
     advanced.init();
     layout(advanced);
+    for (int tab = 0; tab < 7; tab++) {
+      var relief = new ReliefScreen(advanced);
+      relief.page(tab);
+      field.set(relief, font);
+      relief.width = 320;
+      relief.height = 180;
+      relief.init();
+      layout(relief);
+      require(relief.result().equals(initial));
+      var option =
+          relief.children().stream()
+              .filter(Steps.class::isInstance)
+              .map(Steps.class::cast)
+              .findFirst()
+              .orElseThrow();
+      option.keyPressed(262, 0, 0);
+      require(!relief.result().equals(initial));
+    }
+    var dh = new HorizonScreen(null, descent.HorizonOptions.DEFAULT);
+    field.set(dh, font);
+    dh.width = 320;
+    dh.height = 180;
+    dh.init();
+    layout(dh);
+    require(dh.result().equals(descent.HorizonOptions.DEFAULT));
+    require(
+        ReliefScreen.preset(3).size() == 2 && ReliefScreen.preset(5).options().thickness() == 512);
+    System.out.println("PRESETS seven pages, presets, slider drafts and DH layout passed");
     var sliders =
         advanced.children().stream()
             .filter(Steps.class::isInstance)

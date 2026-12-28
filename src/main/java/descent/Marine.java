@@ -25,36 +25,54 @@ final class Marine {
 
   // One possible cone per 640-block cell. The outer apron is part of the
   // seabed lattice, so a peak never needs a kilometer of extra block writes.
-  private static double radius(Climate.Sampler climate, int x, int z) {
+  private static double radius(Climate.Sampler climate, int x, int z, Strata source) {
     int u = Math.floorDiv(x, 640), v = Math.floorDiv(z, 640);
     long k = Terrain.hash(Strata.climateSalt(climate), u, 817, v);
     int a = u * 640 + 192 + (int) (k & 255), b = v * 640 + 192 + (int) ((k >>> 8) & 255);
     int dx = x - a, dz = z - b;
+    if (source.geo.enabled) {
+      int rate = source.geo.get(Geology.Field.ISLANDS);
+      if ((k >>> 26 & 65535) * 100 >= rate * 65536) return 200;
+      int delta = (k & 65536) == 0 ? 1 : -1;
+      if (Math.abs(dx) > 194 || Math.abs(dz) > 165) return 200;
+      if (HadalOcean.offshore(climate, a, b) < 448) return 200;
+      double r = Math.hypot(dx, dz) * (1 + .065 * Math.sin(dx * .09) + .05 * Math.cos(dz * .12));
+      if ((k >>> 42 & 127) < rate * .64)
+        r = Math.min(r, Math.hypot(dx - 103, dz - 56 * delta) * 1.47);
+      if (rate > 100 && (k >>> 49 & 127) < (rate - 100) * 1.28)
+        r = Math.min(r, Math.hypot(dx + 115, dz + 54 * delta) * 1.68);
+      return r;
+    }
     if (Math.abs(dx) > 132 || Math.abs(dz) > 132 || HadalOcean.offshore(climate, a, b) < 448)
       return 200;
     return Math.sqrt(dx * dx + dz * dz)
         * (1 + .065 * Math.sin(dx * .09) + .05 * Math.cos(dz * .12));
   }
 
-  static int raise(Climate.Sampler climate, int x, int z, int floor) {
-    double r = radius(climate, x, z);
+  static int raise(Climate.Sampler climate, int x, int z, int floor, Strata source) {
+    double r = radius(climate, x, z, source);
     if (r >= 118) return floor;
     double f = Math.clamp((118 - r) / 51, 0, 1);
     return (int) Math.round(floor + (42 - floor) * f * f * (3 - 2 * f));
   }
 
-  static boolean cone(Climate.Sampler climate, int x, int z) {
-    return radius(climate, x, z) < 100;
+  static boolean cone(Climate.Sampler climate, int x, int z, Strata source) {
+    return radius(climate, x, z, source) < 100;
   }
 
-  static void island(ChunkAccess c, Climate.Sampler climate) {
+  static int peak(Climate.Sampler climate, int x, int z, Strata source) {
+    double r = radius(climate, x, z, source);
+    return r > 62 ? -2048 : (int) Math.round(113 - r * 1.16 - 25 * Math.max(0, 1 - r / 10));
+  }
+
+  static void island(ChunkAccess c, Climate.Sampler climate, Strata source) {
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
-    if (!cone(climate, x0 + 8, z0 + 8)) return;
+    if (!cone(climate, x0 + 8, z0 + 8, source)) return;
     var map = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
     var surface = c.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
     for (int z = 0; z < 16; z++)
       for (int x = 0; x < 16; x++) {
-        double r = radius(climate, x0 + x, z0 + z);
+        double r = radius(climate, x0 + x, z0 + z, source);
         if (r > 62 || !c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN))
           continue;
         int old = map.getHighestTaken(x, z);
@@ -116,7 +134,33 @@ final class Marine {
         continue;
       }
       long h = Terrain.hash(salt, wx, 878, wz);
-      if (bed < -180 && (h & 1023) == 0) {
+      if (source.geo.enabled && bed < -120 && bed > source.seaFloor() + 54) {
+        // Flooded lateral passages run the length of a shelf. Mouths reach the seabed at intervals.
+        int lane = (int) Math.round(63 + 15 * Math.sin(wx * .034 + (salt & 255)));
+        int side = Math.abs((wz & 127) - lane);
+
+        if (side < 11
+            && Math.abs(bed - HadalOcean.seabed(climate, wx, wz - (wz & 127) + lane, source))
+                < 30) {
+          int mid = HadalOcean.seabed(climate, wx, wz - (wz & 127) + lane, source) - 23;
+          if (mid - 13 > source.seaFloor() && mid + 10 < bed) {
+            boolean opening = (wx & 127) < 9 && side < 5;
+            for (int n = -12; n <= (opening ? bed - mid : 12); n++)
+              write(
+                  c,
+                  x,
+                  mid + n,
+                  z,
+                  side < 8 && (Math.abs(n) < 8 || opening && n > 0) ? WATER : DEEPSLATE);
+            if (opening) map.update(x, bed, z, WATER.defaultBlockState());
+          }
+        }
+      }
+      boolean field =
+          source.geo.enabled
+              && source.geo.get(Geology.Field.VOLCANISM) > 0
+              && HadalOcean.noise(salt + 321, wx, wz, 83) > .49;
+      if (bed < -180 && (h & (field ? 63 : 1023)) == 0) {
         int chimney = 2 + (int) ((h >>> 11) & 3);
         for (int n = 1; n < chimney; n++) write(c, x, bed + n, z, BASALT);
         write(c, x, bed + chimney, z, MAGMA_BLOCK);

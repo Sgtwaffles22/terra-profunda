@@ -1,5 +1,6 @@
 package descent;
 
+import static descent.Geology.Field.*;
 import static net.minecraft.world.level.block.Blocks.*;
 
 import java.util.Map;
@@ -76,6 +77,12 @@ public final class Terrain {
           FROST,
           "magma_fissures",
           FISSURE);
+  private static final Palette
+      LIME = new Palette(CALCITE, DRIPSTONE_BLOCK, CALCITE, SEA_LANTERN, DRIPSTONE_BLOCK, null),
+      GRANITIC = new Palette(GRANITE, ANDESITE, GRANITE, SHROOMLIGHT, null, null),
+      STRIPED = new Palette(TUFF, DRIPSTONE_BLOCK, CLAY, SEA_LANTERN, null, null),
+      ABYSS = new Palette(DEEPSLATE, BLACKSTONE, BLACKSTONE, PEARLESCENT_FROGLIGHT, BASALT, null),
+      FRACTURE = new Palette(DEEPSLATE, GRANITE, TUFF, SHROOMLIGHT, null, null);
   private final int x0, z0, shift;
   private final long seed;
   private final ChunkAccess c;
@@ -96,6 +103,7 @@ public final class Terrain {
       ChunkAccess c, long seed, StructureManager structures, RegistryAccess access, Strata source) {
     var terrain = new Terrain(c, seed, source);
     terrain.fill(source);
+    Relief.land(c, seed, source, structures);
     if (!structures.shouldGenerateStructures() || !c.hasAnyStructureReferences()) return;
     var registry = access.registryOrThrow(Registries.STRUCTURE);
     var fortress = registry.get(BuiltinStructures.FORTRESS);
@@ -138,10 +146,12 @@ public final class Terrain {
         int low = Math.max(bottom, box.minY() - (bridge ? (int) margin : 0));
         int high = Math.min(ceiling, box.maxY() + (int) (margin * 1.5));
         int localX = x - x0, localZ = z - z0;
-        if (support && dx == 0 && dz == 0) {
+        if ((support || profile.geo.enabled && bridge) && dx == 0 && dz == 0) {
           // A shallow shelf supports template floors suspended over an open cave.
           for (int y = low - 1;
-              y >= Math.max(low - 3, bottom) && get(localX, y, localZ) == AIR;
+              y >= Math.max(low - (profile.geo.enabled ? 56 : 3), bottom)
+                  && (get(localX, y, localZ) == AIR
+                      || profile.geo.enabled && get(localX, y, localZ) == LAVA);
               y--) put(localX, y, localZ, cave ? DEEPSLATE : NETHERRACK);
         }
         for (int y = low; y <= high; y++) put(localX, y, localZ, AIR);
@@ -230,6 +240,20 @@ public final class Terrain {
     double branch = Math.sin(z * .025 + phase) * 20 + Math.cos(x * .021 - phase) * 15;
     double link = Math.sin(x * .034 - phase - z * .013);
     int boundary = profile.top();
+    var g = profile.geo;
+    var region = g.enabled ? Relief.region(seed, x, z, g) : Relief.Region.SEDIMENTARY;
+    double split = g.enabled ? Relief.fault(seed, x, z, g) : 0;
+    boolean regional = g.get(REGIONS) > 0;
+    double links = g.scale(LINKS),
+        verticality = g.scale(VERTICAL),
+        altitude = .52 + .48 * g.scale(HEIGHT);
+    double sea = g.enabled ? g.scale(LAVA_SEAS) : 0,
+        volume = g.scale(VAULTS),
+        volcanic = g.scale(VOLCANISM);
+    double basalt = g.enabled ? Relief.smooth((ridge + .6 * link - .44) * 2) : 0;
+    double oceanAxis = g.enabled ? Relief.noise(seed + 191, x, z, 115) : 0;
+    double tube = g.enabled ? Math.sin(x * .009 + phase) + Math.sin(z * .018 - phase) : 0;
+    double chimney = g.enabled ? Relief.cone(seed, x, z, g) : 0;
     for (int y = -2000; y <= -64; y += 4, index += 25) {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
@@ -246,7 +270,7 @@ public final class Terrain {
         d = Math.max(d, 1 - radial - height * height + .14 * fine);
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
         if (profile.modern && radial < 1.6) {
-          double h = (y - center) / (137. + size * 23);
+          double h = (y - center) / ((137. + size * 23) * altitude);
           d = Math.max(d, 1.1 - radial * (1 - .09 * size) - h * h + .1 * fine);
           double pillar = 6 + 7 * h * h + fine * 1.8;
           double crossing = center - 28 - dx * dx * .006;
@@ -289,6 +313,42 @@ public final class Terrain {
         if (y < -1888) {
           double open = Math.min(1, Math.min((-1888 - y) / 30., (y + 1984) / 20.));
           d = Math.max(d, open - .29 - .95 * ridge * ridge + .12 * hall);
+        }
+      }
+      if (g.enabled) {
+        if (chimney > .87 && profile.integrated && Math.abs(y - boundary) < 130)
+          d = Math.max(d, chimney - .925 + .02 * fine);
+        if (y > boundary || !profile.integrated) {
+          if (regional) {
+            switch (region) {
+              case LIMESTONE -> d = Math.max(d, .43 - .92 * shaft + .27 * hall);
+              case GRANITE -> d -= .16;
+              case ABYSSAL -> {
+                if (y < -850) d += .29;
+              }
+              case CRYSTALLINE -> d += .045;
+              case VOLCANIC ->
+                  d = Math.max(d, .42 - Math.abs(tube) - Math.abs(Math.sin(y * .038 + ridge)));
+              default -> {}
+            }
+          }
+          d += .155 * (links - 1);
+          d = Math.max(d, (.27 * verticality - shaft) * 1.5);
+          if (split > 0)
+            d = Math.max(d, split - .43 + fine * .14 - Math.abs(Math.sin(.006 * y + phase)) * .35);
+          if (chimney > .87 && profile.integrated && y < boundary + 200)
+            d = Math.max(d, chimney - .93 + .04 * hall);
+        } else if (y > -1985 && y < boundary - 6) {
+          d += .29 * (volume - 1);
+          if (y < -1912 && sea > 0) {
+            double ocean = sea * .58 - oceanAxis - Math.abs(y + 1959) * .018;
+            d = Math.max(d, ocean + fine * .09);
+            if (basalt > .22 && y < -1951 + basalt * 41 && y > -1978) d = Math.min(d, .22 - basalt);
+          }
+          if (volcanic > 0) {
+            double ventAxis = Math.abs(tube) * .7 + Math.abs((y - boundary + 74) / 48.);
+            d = Math.max(d, .88 * volcanic - ventAxis + fine * .13);
+          }
         }
       }
       if (y >= -76) d -= 1.6 * (y + 76) / 12.;
@@ -388,6 +448,29 @@ public final class Terrain {
           }
         }
     }
+    if (profile.geo.enabled && profile.geo.get(REGIONS) > 0) {
+      for (int i = 0; i < 16; i++) {
+        int wx = x0 + (i & 3) * 4, wz = z0 + (i >> 2) * 4;
+        var reg = Relief.region(seed, wx, wz, profile.geo);
+        for (int k = 1; k < 483; k++) {
+          int y = k * 4 - 2000;
+          if (y < profile.top() + 90 && profile.integrated) continue;
+          int slot = k * 16 + i;
+          Palette old = underground[slot];
+          if (old != LAYERS[0] && old != LAYERS[1] && old != LAYERS[2]) continue;
+          underground[slot] =
+              switch (reg) {
+                case LIMESTONE -> LIME;
+                case GRANITE -> GRANITIC;
+                case FAULT -> FRACTURE;
+                case VOLCANIC -> FISSURE;
+                case CRYSTALLINE -> JEWEL;
+                case SEDIMENTARY -> STRIPED;
+                case ABYSSAL -> y < -850 ? ABYSS : old;
+              };
+        }
+      }
+    }
     // Preserve existing modded terrain, specialized sections and the fluid layer.
     for (int i = 4; BATCH && i < pending.length; i++) {
       var section = c.getSection(i + shift);
@@ -409,6 +492,7 @@ public final class Terrain {
         int offset = ((x0 + x) >> 3) + ((z0 + z) >> 3);
         if (profile.modern)
           offset = (int) Math.round(7 * Math.sin((x + x0) * .038) + 5 * Math.cos((z + z0) * .054));
+        if (profile.geo.enabled) offset = (int) Math.round(offset * profile.geo.scale(BANDS));
         double top = plane(grid, 484 * 25 + p, u, w);
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
@@ -504,20 +588,25 @@ public final class Terrain {
     }
     if (shift != 0) abyss();
     if (profile.modern) {
-      if (profile.options.rivers()) {
+      if (profile.geo.enabled) hydrology();
+      if (profile.options.rivers() && profile.geo.get(RIVERS) > 0) {
         river(-264, 145, 823);
         river(-762, 208, 827);
         river(-1304, 244, 831);
       }
       cathedral();
-      if (profile.integrated) magma();
+      if (profile.integrated && profile.geo.get(VOLCANISM) > 0) magma();
     } else waterways();
     if (profile.integrated) underworld();
-    for (int i = 0; i < 88; i++) {
+    double abundance =
+        profile.geo.enabled
+            ? profile.geo.scale(ORES) * (1 + .67 * Relief.fault(seed, x0 + 8, z0 + 8, profile.geo))
+            : 1;
+    for (int i = 0; i < Math.round(88 * abundance); i++) {
       int y = rng.nextInt(-1994, -76);
       vein(y, Descent.ore(profile.bandAt(y)), rng.nextInt(3, 7));
     }
-    for (int i = 0; i < 55; i++)
+    for (int i = 0; i < Math.round(55 * abundance); i++)
       vein(
           rng.nextInt(profile.top() + 6, -78),
           switch (rng.nextInt(10)) {
@@ -528,12 +617,12 @@ public final class Terrain {
           },
           5);
     if (profile.integrated) {
-      for (int i = 0; i < (profile.hadal ? 20 : 65); i++)
+      for (int i = 0; i < Math.round((profile.hadal ? 20 : 65) * abundance); i++)
         vein(
             rng.nextInt(-1980, profile.top() - 6),
             rng.nextBoolean() ? NETHER_GOLD_ORE : NETHER_QUARTZ_ORE,
             7);
-      for (int i = 0; i < 3; i++)
+      for (int i = 0; i < Math.round(3 * abundance); i++)
         vein(rng.nextInt(-1960, profile.hadal ? -1902 : -1680), ANCIENT_DEBRIS, 2);
     }
     boolean keep = profile.integrated && rng.nextInt(40) == 0;
@@ -543,7 +632,7 @@ public final class Terrain {
         int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6),
             high = profile.height(rule.high());
         if (low > high) continue;
-        for (int i = 0; i < rule.attempts(); i++) {
+        for (int i = 0; i < Math.round(rule.attempts() * abundance); i++) {
           int y = rng.nextInt(low, high + 1);
           var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
           vein(y, ore, rule.size(), low, high);
@@ -590,6 +679,8 @@ public final class Terrain {
   // A dry bank surrounds every water column. Horizontal paths vary
   // independently of chamber noise and stay continuous across chunk borders.
   private void river(int level, int period, int salt) {
+    if (profile.geo.enabled)
+      period = (int) Math.round(period / Math.max(.4, profile.geo.scale(RIVERS)));
     double phase = (hash(seed, salt, 0, 0) & 65535) * .0001;
     for (int x = 0; x < 16; x++) {
       int wx = x + x0;
@@ -615,6 +706,53 @@ public final class Terrain {
         }
       }
     }
+  }
+
+  // Lined, bounded reservoirs. A cross-stream joins each river plane.
+  private void hydrology() {
+    var g = profile.geo;
+    double phase = (seed & 65535) * .0001;
+    for (int x = 0; x < 16; x++)
+      for (int z = 0; z < 16; z++) {
+        int wx = x + x0, wz = z + z0;
+        double basin = Relief.noise(seed + 444, wx, wz, 196),
+            fracture = Relief.fault(seed, wx, wz, g);
+        int lane = (int) (22 * Math.sin(wz * .017 + phase) + 149);
+        int delta = Math.abs(Math.floorMod(wx, 320) - lane);
+        if (profile.options.rivers() && g.get(RIVERS) > 0 && delta < 10) {
+          for (int y = -264; y >= -1304; y -= (y == -264 ? 498 : 542)) {
+            for (int i = -8; i <= 0; i++) put(x, y + i, z, delta < 6 && i >= -3 ? WATER : TUFF);
+            for (int i = 1; i <= 10 - delta / 2; i++) put(x, y + i, z, AIR);
+          }
+          // A vertical spillway shared by all three levels.
+          if ((wz & 511) < 7 && delta < 4) {
+            for (int y = -1303; y < -264; y++)
+              put(x, y, z, delta < 2 && (wz & 511) >= 2 && (wz & 511) < 5 ? WATER : CALCITE);
+          }
+        }
+        if (g.get(SEAS) > 0 && basin > .74 - .31 * g.scale(SEAS))
+          pool(x, z, -1030, Math.min(1, (basin - .74 + .31 * g.scale(SEAS)) * 5), false);
+        if (g.get(AQUIFERS) > 0) {
+          long h = hash(seed, wx >> 7, 1112, wz >> 7);
+          double d = Math.hypot((wx & 127) - 64, (wz & 127) - 64);
+          if (d < 43 && ((h >>> 17) & 255) < 105 * g.scale(AQUIFERS))
+            pool(x, z, -437 - (int) (h & 63), 1 - d / 43, false);
+        }
+        if (fracture > .48 && g.get(VOLCANISM) > 0)
+          pool(x, z, profile.integrated ? profile.top() + 137 : -1510, fracture - .48, true);
+        if (profile.integrated && g.get(LAVA_SEAS) > 0) {
+          double axis = Math.abs(Math.sin(.009 * wx + phase) + Math.sin(.018 * wz - phase));
+          if (axis < .14 * g.scale(LAVA_SEAS))
+            pool(x, z, -1920, 1 - axis / (.14 * g.scale(LAVA_SEAS)), true);
+        }
+      }
+  }
+
+  private void pool(int x, int z, int level, double depth, boolean lava) {
+    int bed = level - (int) Math.round(depth * (lava ? 6 : 19));
+    for (int y = bed - 4; y <= bed; y++) put(x, y, z, lava ? BLACKSTONE : CLAY);
+    for (int y = bed + 1; y <= level; y++) put(x, y, z, lava ? LAVA : WATER);
+    for (int y = 1; y < 3 + depth * (lava ? 9 : 32); y++) put(x, level + y, z, AIR);
   }
 
   private void cathedral() {
@@ -651,6 +789,7 @@ public final class Terrain {
         double dx = Math.floorMod(wx, 96) - 36 - (h & 15),
             dz = Math.floorMod(wz, 96) - 36 - ((h >>> 4) & 15);
         double r = dx * dx / 484 + dz * dz / 196;
+        if (profile.geo.enabled) r /= profile.geo.scale(VOLCANISM);
         if (r > 1.65) continue;
         int level = profile.top() + 47 + (int) ((h >>> 12) & 15);
         int roof = level + 2 + (int) ((1.65 - r) * 14);

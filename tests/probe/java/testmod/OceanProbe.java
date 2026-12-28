@@ -3,90 +3,9 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import org.joml.Vector3d;
 
-final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean {
-  private final LongOpenHashSet live = new LongOpenHashSet();
-  private int changes;
-  private int version = 1;
-
-  public int revision() {
-    return version;
-  }
-
-  public boolean hidden(int x, int z) {
-    return version % 2 == 1 && Math.abs(x) < 12 && Math.abs(z) < 12;
-  }
-
-  public void onSectionAdded(int x, int y, int z) {
-    require(live.add(SectionPos.asLong(x, y, z)), "duplicate ocean section");
-    changes++;
-  }
-
-  public void onSectionRemoved(int x, int y, int z) {
-    require(live.remove(SectionPos.asLong(x, y, z)), "unknown ocean section");
-    changes++;
-  }
-
-  private void frames(VerticalWindow w, double y) {
-    var pos = new Vector3d(0, y, 0);
-    for (int i = 0; i < 128; i++) w.frame(pos, this);
-    int before = changes;
-    w.frame(pos, this);
-    require(changes == before, "idle section churn");
-  }
-
-  private void window() {
-    var w = new VerticalWindow(-127, 20, 10, 256, 2);
-    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.add(x, z);
-    frames(w, 64);
-    int original = live.size();
-    require(original == 625 * 21 + 18, "normal view");
-    w.ocean(this);
-    frames(w, 64);
-    int surface = live.size();
-    require(
-        surface == original - 529 * 2 - 18
-            && live.contains(SectionPos.asLong(12, -6, 0))
-            && live.contains(SectionPos.asLong(0, -4, 0))
-            && !live.contains(SectionPos.asLong(0, -5, 0)),
-        "ocean border");
-    version++;
-    frames(w, 64);
-    require(live.size() == original, "water column opened");
-    version++;
-    frames(w, 64);
-    require(live.size() == surface, "water column closed");
-    frames(w, 62);
-    require(
-        live.size() == original && live.contains(SectionPos.asLong(0, -9, 0)), "underwater view");
-    System.out.println(
-        "PROBE ocean sections normal="
-            + original
-            + " surface="
-            + surface
-            + " diving="
-            + live.size());
-    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.remove(x, z, this);
-    require(live.isEmpty(), "ocean window leak");
-    w.undergroundRange(12);
-    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.add(x, z);
-    frames(w, -768);
-    require(
-        !live.contains(SectionPos.asLong(12, -48, 12))
-            && live.contains(SectionPos.asLong(12, -48, 0))
-            && live.contains(SectionPos.asLong(0, -60, 0)),
-        "guarded cave visibility");
-    System.out.println("PROBE underground sections before=" + original + " after=" + live.size());
-    frames(w, 62);
-    require(live.size() == original, "surface restored after cave");
-    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.remove(x, z, this);
-    require(live.isEmpty(), "cave window leaked");
-  }
-
+final class OceanProbe {
   static void check(LevelChunk c) {
     require(
         OceanMask.above(64, true) && !OceanMask.above(62, true) && !OceanMask.above(64, false),
@@ -180,6 +99,5 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
             && scans[0] == 7,
         "palette skip");
     System.out.println("PROBE ocean fade 48-96 blocks, every water gap and uniform palette passed");
-    new OceanProbe().window();
   }
 }

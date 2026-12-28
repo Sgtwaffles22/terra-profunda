@@ -12,6 +12,34 @@ import net.minecraft.world.level.block.Blocks;
 final class LandscapeProbe {
   static void check(ServerLevel level, Strata source) {
     var pos = new BlockPos.MutableBlockPos();
+    require(source.geo.enabled, "missing 3.6 terrain");
+    var regions = java.util.EnumSet.noneOf(Relief.Region.class);
+    int highest = 0, falls = 0;
+    for (int x = -4096; x < 4096; x += 32)
+      for (int z = -4096; z < 4096; z += 32) {
+        regions.add(Relief.region(level.getSeed(), x, z, source.geo));
+        int h = Relief.height(level.getSeed(), x, z, 90, source.geo);
+        highest = Math.max(highest, h);
+        if (h < 72) falls++;
+        require(h >= 63 && h <= 301, "surface out of bounds");
+      }
+    require(regions.size() == 7 && highest >= 200 && falls > 100, "landscape distribution");
+    var sampler = level.getChunkSource().randomState().sampler();
+    int rough = Relief.distant(source, sampler, level.getSeed(), -2776, 7353, 42);
+    require(rough > 63, "missing DH island " + rough);
+    require(
+        Relief.distant(source, sampler, level.getSeed(), -3264, 6912, 37) == -33, "DH deep water");
+    int riverX = 149;
+    require(level.getFluidState(pos.set(riverX, -582, 3)).is(FluidTags.WATER), "linked spillway");
+    System.out.println(
+        "PROBE seven geological regions, highest reference "
+            + highest
+            + " valleys "
+            + falls
+            + " DH island "
+            + rough
+            + " spillway "
+            + pos);
     for (int[] point : new int[][] {{25, -264, 48}, {21, -762, 113}, {17, -1304, 121}}) {
       int wet = 0;
       for (int i = 0; i <= 31; i++)

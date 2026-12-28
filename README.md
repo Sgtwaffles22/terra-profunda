@@ -15,7 +15,12 @@
 - **Choose your Nether:** descend into an integrated Nether or keep the separate vanilla dimension in the ocean presets.
 - **Optional expansion modules:** underground societies, creatures and bosses, exploration rewards, industrial machines, lifts and railway systems.
 - **Mod compatibility:** optional Create integration and configurable bridges for modded Nether biomes, structures, mobs, features and ores.
-- **Performance options:** adjust vertical rendering, ocean visibility and darkness for your client.
+- **Geology and terrain previews** — Choose a preset, tune 20 terrain controls and compare seed maps and cross-sections before creating the world.
+- **Ocean visibility and Distant Horizons** — Adjust ocean visibility and darkness, choose a DH generation profile and let the installed renderers control view distance.
+
+## 3.6.0 · The Shifting Earth
+
+Start a new **Hadal Depths** world and open **Advanced Terrain Settings → Terrain presets and seed preview** for mountain ranges, river sinks, geological faults, reservoirs, volcanic islands and connected lava basins. Earlier saves keep their terrain rules. See the [terrain controls](GUIDE.md#terrain-presets-and-seed-preview) and [client settings](GUIDE.md#ocean-and-distant-terrain).
 
 ## World types
 

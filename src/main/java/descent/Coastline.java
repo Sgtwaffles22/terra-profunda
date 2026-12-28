@@ -18,6 +18,26 @@ final class Coastline {
   private final long[] bedKeys = new long[64 * 64];
   private final short[] beds = new short[bedKeys.length];
 
+  private final long[] rockKeys = new long[4096];
+  private final short[] rockHeights = new short[4096];
+  private Geology geology;
+
+  static int rock(Climate.Sampler climate, int x, int z, Geology g) {
+    var map = forSampler(climate);
+    if (g != map.geology) {
+      map.geology = g;
+      java.util.Arrays.fill(map.rockHeights, (short) 0);
+    }
+    int i = ((x >> 2) & 63) | (((z >> 2) & 63) << 6);
+    long key = ((long) x << 32) | (z & 0xffffffffL);
+    if (map.rockHeights[i] == 0 || map.rockKeys[i] != key) {
+      map.rockHeights[i] =
+          (short) (HadalOcean.computeFloor(climate, x, z, g) - HadalOcean.FLOOR + 1);
+      map.rockKeys[i] = key;
+    }
+    return map.rockHeights[i] + HadalOcean.FLOOR - 1;
+  }
+
   static int bed(Climate.Sampler climate, int x, int z) {
     var map = forSampler(climate);
     int i = ((x >> 2) & 63) | (((z >> 2) & 63) << 6);
@@ -102,6 +122,7 @@ final class Coastline {
     if (!map.owner.refersTo(climate)) {
       java.util.Arrays.fill(map.wet, (byte) 0);
       java.util.Arrays.fill(map.beds, (short) 0);
+      map.geology = null;
       map.owner = new WeakReference<>(climate);
     }
     return map;

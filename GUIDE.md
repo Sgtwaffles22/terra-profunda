@@ -2,7 +2,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.5.0 · The Living Depths** adds per-world terrain controls for new Hadal worlds. You can change the ocean view on your client at any time.
+**3.6.0 · The Shifting Earth** adds geological regions, terrain presets and a seed preview to new Hadal worlds. Ocean visibility and optional Distant Horizons settings are client preferences. Minecraft and your installed renderers control view distance.
 
 1. Open **Create New World → World → World Type** and choose **Hadal Depths (Deep Oceans)**.
 2. Check **Large Oceans** for wider seas and scattered islands. Leave it unchecked for normal coastlines.
@@ -49,6 +49,36 @@ With a separate Nether the deepest Hadal floor is Y −1728. All Y coordinates b
 
 **Underground landmarks.** Look for paired pillars and rock bridges crossing tall chambers, crystal spires and undulating bands of rock. Approaching an integrated Nether, basalt and magma become more common. Lava pours from chamber roofs, and crossing galleries connect the vaults around fortresses and bastions.
 
+### Terrain presets and seed preview
+
+Open **Advanced Terrain Settings → Terrain presets and seed preview**. Choose a preset before fine-tuning individual sliders. Each preset replaces the full terrain draft, including the quick checkboxes. Moving a slider selects Custom. **New seed** rolls a seed for this draft. Choose **Done** on each screen, including the outer world type dropdown, to apply. Cancelling the outer dropdown discards the draft.
+
+| Preset | Starting point |
+|---|---|
+| Balanced | Default Hadal terrain with the integrated Nether |
+| Realistic | Gentler ridges, fewer faults, narrower passages and Deep oceans |
+| Extreme | High ridges, rougher rock, larger caves and frequent faults |
+| Ocean World | Massive oceans with a shorter shelf and more volcanic islands |
+| Hollow Earth | Colossal, closely connected caverns and extensive inland seas |
+| Volcanic | More volcanoes and faults, a 512-layer Nether and broad lava basins |
+| Custom | Keeps your current values for editing |
+
+Cycle the preview button through **Map**, **Depth** and **Section**. The map is centered at X 0, Z 0. Hover for coordinates. Darker blues indicate deeper water. The section runs west to east along Z 0. It shows rock types, schematic cave openings and river levels, and the integrated Nether in red. The preview samples the world seed and climate in short batches. Elevations and caves are estimates. Structures, decoration and third-party changes can affect the final landscape.
+
+All 20 sliders have a balanced value of 100% and move in 5% steps. They control generation weights and sizes. Existing Minecraft features can still appear at zero.
+
+| Tab | Controls |
+|---|---|
+| Surface | Mountains, ruggedness and valley depth. Look for long ridges, coastal cliffs and passes. Faults can cut canyons with natural bridges. |
+| Oceans | Trench frequency, volcanic island density and shelf width. Explore spreading ridges, plateaus, seamounts, vent fields and connected flooded passages. |
+| Caves | Cathedral height, connections between passages and vertical openings. The earlier screen still controls overall size and frequency. |
+| Geology | Regional contrast, faults, band folding and ore yield. The ore control adjusts vein attempts made by the core, including imported veins. Near faults there is a local bonus. Other mods retain their independent ore placement. |
+| Water | Aquifers, inland seas and river density. Cross-streams join waterways at three elevations. Look for spillways and surface river sinks. |
+| Nether | Lava basins, vault volume and volcanic activity. The lava setting changes the extent of open basins and channels. The base lava level stays fixed. Volcanism also affects the Overworld. |
+| Performance | Terrain detail. Below 50% the surface skips a fine noise layer. Above 100% it adds a finer one. This choice is saved with the world. |
+
+The seven geological regions are limestone, granite, volcanic, sedimentary, crystalline, fault and abyssal. They shape rock and openings within existing biomes. Imported biomes can keep their own floor materials. Setting rock regions to zero retains the biome palette. Existing biome and structure inclusion rules still apply.
+
 ## Hadal Depths
 
 The table above lists the saved presets. The **Large Oceans** checkbox selects one of the two Large Oceans presets. On a dedicated server, set `level-type` in `server.properties` to the matching ID above before first generation. For example, `level-type=descent:large_oceans_vanilla` uses broad seas and a separate Nether.
@@ -75,13 +105,13 @@ On seed 0 in **Large Oceans**, look for an island at X 3008, Z 2496. For a much 
 
 **Ocean visibility.** Open **Mods → The Long Descent → Config**. Set **Ocean** from 48 to 160 blocks. The tint starts halfway down and increases in nine steps toward a solid sky blocker. At the default 96 blocks, that means a fade from about Y 14 through Y −34. Set **Darkness** from 25% to 150% to change the strength of the tint. Select **Done** to save both sliders locally. Fog, shaders and your render distance can limit visibility.
 
-The view responds to camera height and angle. Diving restores the underwater view as the tint fades out. The client reuses unchanged water geometry and checks uniform sections as a group. With Sodium 0.8.15 and vertical rendering enabled, it keeps a margin below the opaque layer and near openings. Underground, it skips distant corners beyond the horizontal viewing circle and its two-chunk guard. Nearby shaft sections retain priority.
+The view responds to camera height and angle. Diving restores the underwater view as the tint fades out. The client reuses unchanged water geometry and checks uniform sections as a group. The sky blocker only covers continuous ocean columns. Openings remain visible.
 
 **Seabed placement** uses the same four surrounding height samples as the terrain generator. This keeps new wrecks, ruins and monuments aligned with steep slopes between samples. Adjacent chunks can reuse recent seabed calculations. Previously generated structures stay in place.
 
 **Ocean monuments** stand on a level stone terrace at the seabed. **Trial chambers** are buried below the deepest part of their surroundings, with rock over the rooms. Sites that cannot fit above the Nether boundary are skipped.
 
-**Existing Hadal worlds** saved before 3.5.0 retain their previous generator in new chunks. The new terrain features require a new Hadal world. Client visibility settings also work in older Hadal worlds. Already generated structures and terrain stay in place. Expect possible abrupt changes where older chunks meet 3.3.0 terrain. A new world gives continuous coastlines. The two older world types retain their previous oceans.
+**Existing Hadal saves** from 3.5.0 and earlier keep their previous generator in new chunks. The versioned geology field is present only in new 3.6.0 presets. The new terrain features require a new Hadal world. Client visibility settings also work in older Hadal worlds. Already generated structures and terrain stay in place. Expect possible abrupt changes where older chunks meet 3.3.0 terrain. A new world gives continuous coastlines. The two older world types retain their previous oceans.
 
 **Vanilla Nether** keeps the caves, custom ore tiers and reef in the Overworld, with Overworld water and bed rules all the way down. Light an obsidian portal to visit the separate Nether immediately. The core leaves Nether biomes, fortresses, bastions, quartz, ancient debris and Nether-specific mod content to the separate dimension. The Rime Vaults continue into the lower cave layers. The optional Abyss Heart works from Y −1777 down in the Overworld.
 
@@ -104,7 +134,7 @@ When upgrading a 3.x world, back it up first and replace the core and each insta
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.5.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.6.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -244,7 +274,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.5.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.6.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Select [Hadal Depths](#hadal-depths) and use the two checkboxes to choose ocean size and Nether mode. The earlier world types remain available.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -409,55 +439,26 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 The rendering and server optimizations are part of the core. They work independently of the four companions.
 
-### Vertical render distance
+### Ocean and distant terrain
 
-Open **Mods → The Long Descent → Config**. To open the sliders while playing, assign **Open Long Descent view settings** under **Options → Controls → Key Binds → Miscellaneous**. The shortcut starts unbound to avoid conflicts with other mods.
+Open **Mods → The Long Descent → Config** or bind **Open Long Descent view settings**. The two ocean sliders control underwater tint and the sky blocker. Select **Distant Horizons** to stage DH preferences. Choose Done on both screens.
 
-* Drag **Vertical range** to change how far you see above and below. The leftmost position uses the renderer’s normal range.
-* Drag **Extra shaft depth** to see farther below you in the nearest 3 × 3 chunk columns. The far-right position selects **Full depth** and reveals a **Distant terrain** button. This control requires Sodium 0.8.15 and a nonzero vertical range.
-* Use the left and right arrow keys for one-section steps. The readout shows the effective range in blocks or **To the world floor**.
-* **Done** saves both values and refreshes terrain once if the settings changed in a Long Descent Overworld. Terrain may take a moment to reappear. **Cancel** or Escape discards edits. **Defaults** selects 10 and 2, then **Done** applies them.
+3.6.0 removes the custom section window, extended fog and projection distance, lift-specific view changes, full-depth pit meshes and vertical distance sliders. Minecraft, Sodium and DH control visibility. Their normal clipping and fog limits apply even in open shafts. The previous section budget, vertical range, shaft and adaptive depth entries are obsolete. NeoForge may remove them when updating the client configuration. Keep a backup if you plan to downgrade.
 
-A fresh client config renders the camera's current section plus up to **10 sections above and below** it (about 160 blocks each way). With Sodium 0.8.15, the nearest 3 × 3 chunk columns extend **two sections farther down** for a total of up to **12 sections below** (about 192 blocks). Minecraft's horizontal render distance caps both ranges. Fog and terrain can still shorten the visible distance.
+The release includes an optional adapter for **Distant Horizons 3.5.0 on NeoForge 1.21.1**. DH remains optional. Other versions may expose different hooks. The adapter uses temporary overrides while a Long Descent Overworld is active. It leaves the renderer distance, simulation distance, chunk tickets and server settings alone.
 
-**Deep pits with Sodium 0.8.15** — Select **Full depth**, choose the distant terrain mode, press **Done** and look steeply down. The mod extends the camera clipping plane and fades terrain fog back between 25° and 55° of downward tilt. Water, lava, powder snow, Blindness and Darkness retain their fog.
+| Profile | Detailed generation radius | Other preferences |
+|---|---:|---|
+| Maximum FPS | Surface only | Low horizontal detail, flat colors and no biome blending |
+| Balanced | 25% | Current horizontal detail, flat colors and up to 1 step of biome blending |
+| Quality | 50% | High horizontal detail and the user’s texture settings |
+| Cinematic | 100% | Extreme horizontal detail and the user’s texture settings |
 
-* **Adaptive** is the default, including for existing Full depth users. Sodium keeps the nearest 3 × 3 chunk columns detailed down to the floor. Elsewhere it handles about 192–256 blocks below the camera. Farther down, cached tiles approximate exposed pit floors and walls using loaded surface heights and block map colors. Each cell covers 4 × 4 blocks. Changes can take a few seconds to appear as tiles refresh. Only changed tiles need a fresh GPU upload.
-* **Full detail** restores the 2.3.3 behavior. It registers all loaded columns to the world floor. Use this if distant caves, overhangs, bridges, or thin structures are important. Adaptive can simplify or omit these features and shows approximate lighting.
-
-In a headless Beyond Bedrock test at Y 109 with a 32-chunk radius, the same 65 × 65 square registered 119,371 Sodium sections in Adaptive and 621,075 in Full detail. At the default budget the initial fill took 423 and 2,109 simulated frames respectively. These counts exclude the simplified surface pass. Actual FPS depends on the GPU, installed mods and terrain.
-
-These settings apply only to the Long Descent Overworld, including the integrated Nether. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
-
-**Existing client configs keep their saved values.** For manual configuration, close Minecraft before editing `config/long-descent-client.toml`. The default entries are shown below.
-
-```toml
-verticalSections = 10
-shaftSections = 2
-adaptiveDepth = true
-sectionBudget = 256
-```
-
-* **verticalSections** accepts 0–32. Zero restores the renderer’s usual behavior and disables the shaft extension.
-* **shaftSections** accepts 0–16. Values 1–15 add sections to nearby Sodium columns up to the horizontal cap. Since 2.3.3, **16 selects Full depth**, including for existing configs saved at 16. Zero disables the extension. Other renderers ignore this option.
-* **adaptiveDepth** controls distant geometry in Full depth. Set it to `false` for Full detail.
-* **sectionBudget** accepts 64–4096. This is a soft target for Sodium section additions and removals per frame. Lower it to spread out distant work, or increase it if terrain takes too long to appear after a teleport. Each column finishes together, the closest 3 × 3 ready columns take priority, and unloads run immediately.
-
-While riding, Sodium prioritizes two extra sections ahead of the car in the nearest 3 × 3 chunk columns and halves the normal background update budget. The standard renderer allows one extra vertical section within the view distance. These adjustments expire shortly after motion stops.
-
-| Renderer | Behavior |
-|---|---|
-| Minecraft standard | Limits the vertical distance searched by the terrain visibility graph. Minecraft still keeps its full section grid. |
-| Sodium 0.8.15 for NeoForge | Registers a moving range of terrain sections. A one-section climb keeps the overlapping layers and replaces only the two edges. A fresh range is built from current chunk data when you return. |
-| Other renderer versions | Unverified. The Sodium integration targets 0.8.15. Renderers that replace Minecraft’s visibility graph can bypass the standard limit. |
-
-The client log reports **Long Descent Sodium vertical range** when the Sodium integration activates. Long vertical sightlines may end abruptly. Farther sections can take several frames to catch up after a large move. Increase the range or use 0 when you need an unobstructed view or encounter a rendering conflict.
-
-#### Headless registration test
-
-With 625 ready columns in a 25 × 25 square away from height boundaries, the new defaults register **13,143 sections**. Each column has 21 sections and the nearest nine have two extra sections each. The previous six-section setting registered 8,125 sections. The larger range can increase memory use and terrain work, especially after teleporting. For the previous workload set `verticalSections = 6` and `shaftSections = 0`.
-
-The automated checks cover moving across a chunk boundary, the world floor, horizontal distance caps, teleports, unloads and 1,200 rapid camera moves at four radii. They exercise Minecraft distance checks and Sodium column loops with substitutes for GPU resources. Live FPS and GPU memory use depend on the hardware and modpack.
+- **Detail radius** applies to DH’s second generation pass in single-player with Surface then chunks. At 256 chunks, 25% requests a 64-chunk detail radius. The horizon stays at 256. A lower existing cap takes priority. Zero requests surface generation alone, so distant trees and structures can be missing until you approach. Disabled generation, chunks-only plans and remote servers keep their own policy.
+- **Adaptive work** lowers the DH thread runtime allowance when FPS falls well below the target, local server ticks exceed 43 ms or movement exceeds three blocks per tick. It allows a recovery period before restoring the profile allowance. The target is a hint, not an FPS cap. **Statistics** shows FPS, local tick time, the last render decision and the active generation policy.
+- **Cave culling** samples skylight and 50 sight lines in loaded chunks before skipping distant passes. The check is conservative around openings, but small windows can escape sampling. Disable it if distant terrain disappears. **Ocean culling** can skip the distant pass when submerged deeper than the mask setting or looking nearly straight down over deep open water. Spectator mode bypasses these skips.
+- **Simplify textures** allows flat colors in the two lighter profiles. The optional rough surface hook estimates ridges, islands and shallow water using shared terrain fields. Deep seabeds are simplified in DH’s rough pass. Full world generation and existing chunks retain their real depth. Rough generation is approximate, particularly near structures and cliff edges.
+- **Enable integration** controls the optional client adapter. Leaving the world releases its temporary settings. The regeneration cap and rough-height hooks target the DH 3.5 implementation. If unavailable, DH keeps its native behavior for those features.
 
 ### Lighting while traveling
 
@@ -846,12 +847,13 @@ Use a JDK with Java 21 support, Python 3.10+, and the [NeoForge 21.1.269 install
 
 ```sh
 java -jar neoforge-21.1.269-installer.jar --installServer build/deps
+export DESCENT_DH="/path/to/DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar"
 export DESCENT_CREATE="/path/to/create-1.21.1-6.0.10.jar"
 export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar"
 python3 build.py build/deps/libraries --test-models
 ```
 
-The five JARs are under `build/`. Use `--core-only` to compile the terrain JAR without Create. The full build compiles each companion against core and its own dependencies. The shared asset source stays under `src/main/resources` for the model generators. `modules.py` partitions it by owner, generates conditional recipes and checks asset references. Only the three animated companions compile the shared rig code.
+The five JARs are under `build/`. Set `DESCENT_DH` or use `--dh-api` to compile the DH client adapter and run its headless API checks with `--test-models`. Without the JAR the build omits this adapter. Minecraft does not require DH to load the release. Use `--core-only` to compile the terrain JAR without Create. The full build compiles each companion against core and its own dependencies. The shared asset source stays under `src/main/resources` for the model generators. `modules.py` partitions it by owner, generates conditional recipes and checks asset references. Only the three animated companions compile the shared rig code.
 
 ```sh
 python3 build.py build/deps/libraries --core-only
@@ -876,7 +878,7 @@ python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod 
 
 For the lighting and server benchmarks, use `--runtime-benchmark --create /path/to/create.jar` in place of `--test`. Add `--render-client /path/to/mapped-client.jar` for the CPU snapshot test. It requires a local 1.21.1 client development JAR in Mojang mappings. The test isolates the renderer class in a temporary package to avoid a split Java module. Add `--disable-runtime` for the comparison run. The dedicated server runs without the client JAR.
 
-The optional renderer test also checks the standard visibility graph. To exercise Sodium, add `--sodium-renderer /path/to/sodium-implementation.jar` alongside `--render-client`. Use the local 0.8.15 implementation JAR containing `net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.class`. In the NeoForge distribution this JAR can be nested inside the mod. The temporary probe keeps the chunk loops and replaces GPU operations with section counters. It does not open a graphical client.
+The optional renderer test covers snapshot reuse and Nether visual rules. Run `--terrain-test living` to check 3.5 generator compatibility and `--terrain-test legacy` for earlier Hadal worlds. Other cases include `massive`, `deep` and `vanilla`.
 
 The launcher creates a temporary GameTest world. Open `build/probe-*.log` for results. The release JAR excludes the launcher and test mod.
 
@@ -884,8 +886,6 @@ The launcher creates a temporary GameTest world. Open `build/probe-*.log` for re
 * **Nether mechanics** — Compare bed use, spawn validity, anchor charging and consumption, buckets, ice, sponges, machine placements and fluid delays at Y −999 and −1000. Measure lava reach and check falling water at the boundary. With Create installed, test open pipes and hose pulleys. The optional renderer test checks fog, brightness, clock and compass targets, and music selection without a display or audio device.
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
-
-In the 2.0.0 expanded preset, the headless renderer test registered 8,125 sections across 625 columns at the six-section radius, out of 91,875 at full height. The test covered 1,200 rapid camera moves and checked the Sodium hook at the new floor. These counts measure renderer work.
 
 In the third-party test set, Dungeons and Taverns supplies two advancement files that Minecraft could not load, `minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`. Structure generation and the Long Descent progression tests still ran. The checks use disposable test worlds. Full modpack play, GPU frame times and live multiplayer need separate testing.
 

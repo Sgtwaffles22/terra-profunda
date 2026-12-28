@@ -81,7 +81,8 @@ public final class HadalStructures {
     if ((seabed || monument)
         && source.modern
         && source.options.islands()
-        && Marine.cone(ctx.randomState().sampler(), stub.position().getX(), stub.position().getZ()))
+        && Marine.cone(
+            ctx.randomState().sampler(), stub.position().getX(), stub.position().getZ(), source))
       return Optional.empty();
     if (source.options.depth() == 0 && (seabed || monument)) return Optional.of(stub);
     var builder = stub.getPiecesBuilder();

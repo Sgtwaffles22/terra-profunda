@@ -1,8 +1,8 @@
 package descent.client;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
-import descent.VerticalRender;
-import descent.VerticalRender.Range;
+import descent.ClientPreferences;
+import descent.HorizonOptions;
 import java.lang.reflect.Proxy;
 import java.util.concurrent.locks.ReentrantLock;
 import net.neoforged.fml.ModContainer;
@@ -16,7 +16,7 @@ public final class ViewProbe {
   }
 
   public static void main(String[] args) throws Exception {
-    var field = VerticalRender.class.getDeclaredField("SPEC");
+    var field = ClientPreferences.class.getDeclaredField("SPEC");
     field.setAccessible(true);
     var spec = (ModConfigSpec) field.get(null);
     var cfg = CommentedConfig.inMemory();
@@ -52,53 +52,33 @@ public final class ViewProbe {
     loaded.setAccessible(true);
     var storage = (IConfigSpec.ILoadedConfig) loaded.newInstance(cfg, null, config);
     spec.acceptConfig(storage);
-    require(VerticalRender.current().equals(new Range(10, 2)));
-    int[] values = {10, 2};
-    for (int i = 0; i < 2; i++) {
-      int slot = i, max = i == 0 ? 32 : 16;
-      var slider = new ViewScreen.Slider(5, 10, i == 1, values[i], n -> values[slot] = n);
-      for (int n = 0; n <= max; n++) {
-        slider.onClick(9 + 252.0 * n / max, 15);
-        require(values[i] == n);
-      }
-      slider.keyPressed(263, 0, 0);
-      require(values[i] == max - 1);
-      slider.keyPressed(262, 0, 0);
-      require(values[i] == max);
-      require(slider.mouseDragged(135, 15, 0, -126, 0));
-      require(values[i] == max / 2);
-    }
-    require(VerticalRender.current().equals(VerticalRender.DEFAULTS));
-    var changed = new Range(values[0], values[1]);
-    require(VerticalRender.save(changed) && !VerticalRender.save(changed));
     require(
-        cfg.getInt("sectionBudget") == 256
-            && cfg.getInt("verticalSections") == 16
-            && cfg.getInt("shaftSections") == 8);
-    spec.acceptConfig(storage);
-    require(VerticalRender.current().equals(changed));
+        !cfg.contains("shaftSections")
+            && !cfg.contains("verticalSections")
+            && !cfg.contains("sectionBudget"));
+    require(HorizonOptions.current().equals(HorizonOptions.DEFAULT));
+    var changed = new HorizonOptions(true, 2, true, false, false, true, true, 90, 50);
+    changed.save();
+    require(HorizonOptions.current().equals(changed));
+    require(Horizons.policy(changed, true, false, false, -350, 0, 96).equals("cave"));
+    require(Horizons.policy(changed, false, false, false, -300, 90, 96).equals("open"));
     require(
-        changed.above(18) == 16 && changed.below(18, true) == 18 && changed.below(18, false) == 16);
-    require(new Range(0, 12).below(12, true) == 12);
-    require(!new Range(0, 16).fullDepth() && !new Range(32, 15).fullDepth());
-    require(VerticalRender.save(new Range(32, 16)));
-    spec.acceptConfig(storage);
-    require(VerticalRender.current().fullDepth() && VerticalRender.current().adaptive());
-    require(VerticalRender.save(new Range(32, 16, false)));
-    spec.acceptConfig(storage);
-    require(VerticalRender.current().fullDepth() && !VerticalRender.current().adaptive());
-    require(VerticalRender.save(VerticalRender.DEFAULTS));
+        Horizons.policy(HorizonOptions.DEFAULT, false, true, false, -130, 10, 96)
+            .equals("submerged"));
+    require(
+        Horizons.policy(HorizonOptions.DEFAULT, false, false, true, 65, 90, 96).equals("ocean"));
+    require(
+        Horizons.busy(60, 35, 10, 0)
+            && Horizons.busy(60, 90, 50, 0)
+            && !Horizons.busy(60, 85, 20, 0));
     var water = new descent.OceanMask.Visibility(144, 75);
-    require(VerticalRender.save(VerticalRender.DEFAULTS, water));
+    require(ClientPreferences.save(water));
     spec.acceptConfig(storage);
-    require(
-        VerticalRender.visibility().equals(water)
-            && !VerticalRender.save(VerticalRender.DEFAULTS, water));
+    require(ClientPreferences.visibility().equals(water) && !ClientPreferences.save(water));
     require(
         water.strength(59, 75) == 0
             && water.strength(62, 75) > 0
             && water.strength(64, 75) > water.strength(62, 75));
-    System.out.println(
-        "VIEW both sliders, keyboard, staged edits, persistence, limits and defaults passed");
+    System.out.println("VIEW native distance, DH policy, config persistence and water fade passed");
   }
 }

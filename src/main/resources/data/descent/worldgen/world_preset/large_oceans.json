@@ -19,7 +19,7 @@
             "descent:cinder_sea"
           ],
           "large_oceans": "descent:wide_seas",
-          "terrain": {},
+          "terrain": {"geology": {}},
           "hadal": true
         },
         "settings": "minecraft:overworld"

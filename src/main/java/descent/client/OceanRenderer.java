@@ -17,7 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
 /** Depth-tested sky blocker followed by a single back-to-front tint batch. */
-public final class OceanRenderer implements VerticalWindow.Ocean {
+public final class OceanRenderer {
   private record Cell(WeakReference<LevelChunk> chunk, OceanMask mask, long stamp) {}
 
   private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
@@ -26,12 +26,10 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
   private VertexBuffer solid, tint;
   private OceanMask.Visibility view = OceanMask.Visibility.DEFAULT;
 
-  public int keepFrom() {
-    return view.keep();
-  }
-
-  private int originX, originZ, cursor, version, cx, cz, radius;
+  static OceanRenderer instance;
+  private int originX, originZ, cursor, cx, cz, radius;
   private boolean dirty, active;
+  private long lastLead;
   private long lastScan = Long.MIN_VALUE;
   // Every prefix ending at (2r+1)^2 covers exactly the square of radius r.
   private static final long[] ORDER = new long[65 * 65];
@@ -49,7 +47,7 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
 
   static void register() {
     var renderer = new OceanRenderer();
-    VerticalRender.ocean = renderer;
+    instance = renderer;
     NeoForge.EVENT_BUS.addListener(renderer::draw);
     NeoForge.EVENT_BUS.addListener(renderer::logout);
   }
@@ -68,11 +66,6 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     lastScan = Long.MIN_VALUE;
     radius = cursor = 0;
     dirty = active = false;
-    version++;
-  }
-
-  public int revision() {
-    return version;
   }
 
   private boolean full(int x, int z) {
@@ -98,7 +91,6 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       if (old != null) {
         cells.remove(key);
         dirty |= old.mask != OceanMask.EMPTY;
-        if (old.mask == OceanMask.FULL) version++;
       }
       return;
     }
@@ -108,7 +100,6 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     var previous = old == null ? OceanMask.EMPTY : old.mask;
     if (!next.same(previous)) {
       dirty = true;
-      if (previous == OceanMask.FULL || next == OceanMask.FULL) version++;
     }
     cells.put(key, new Cell(new WeakReference<>(chunk), next, stamp));
   }
@@ -175,13 +166,10 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     boolean enabled =
         level != null
             && Depth.hadal(level)
-            && VerticalRender.applies(level)
+            && ClientPreferences.applies(level)
             && OceanMask.above(pos.y, camera.getFluidInCamera() == FogType.NONE);
-    if (active != enabled) {
-      active = enabled;
-      version++;
-    }
-    // Begin restoring geometry as soon as the camera enters water. A small
+    active = enabled;
+    // A small
     // residual tint fades across the first four blocks of a dive.
     if (!enabled) {
       if (level != null && tint != null && camera.getFluidInCamera() == FogType.WATER && pos.y > 59)
@@ -189,7 +177,7 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       return;
     }
     if (lastScan != level.getGameTime()) {
-      var next = VerticalRender.visibility();
+      var next = ClientPreferences.visibility();
       if (!next.equals(view)) {
         clear();
         world = new WeakReference<>(level);
@@ -210,7 +198,6 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
         long k = e.getLongKey();
         if (Math.abs(ChunkPos.getX(k) - x) > r || Math.abs(ChunkPos.getZ(k) - z) > r) {
           dirty |= e.getValue().mask != OceanMask.EMPTY;
-          if (e.getValue().mask == OceanMask.FULL) version++;
           it.remove();
         }
       }
@@ -226,6 +213,16 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     // Favor looking down. Limit updates while moving across the surface,
     // without changing the 3x3 immediately beneath the camera.
     int budget = camera.getXRot() > 42 ? 18 : camera.getXRot() < -10 ? 4 : 10;
+    // Refresh a small patch ahead of a moving camera before sweeping the remaining ring.
+    if (tick != lastLead && camera.getEntity() != null) {
+      lastLead = tick;
+      var motion = camera.getEntity().getDeltaMovement();
+      if (motion.horizontalDistanceSqr() > .04) {
+        int leadX = x + (int) Math.round(motion.x * 3 / Math.sqrt(motion.horizontalDistanceSqr()));
+        int leadZ = z + (int) Math.round(motion.z * 3 / Math.sqrt(motion.horizontalDistanceSqr()));
+        if (r >= 3) update(level, leadX, leadZ, tick);
+      }
+    }
     for (int i = 0; i < Math.min(total, budget); i++) {
       long k = ORDER[cursor];
       cursor = (cursor + 1) % total;

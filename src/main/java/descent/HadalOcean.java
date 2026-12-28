@@ -22,7 +22,7 @@ public final class HadalOcean {
     return t * t * (3 - 2 * t);
   }
 
-  private static double noise(long seed, int x, int z, int scale) {
+  static double noise(long seed, int x, int z, int scale) {
     int u = Math.floorDiv(x, scale), v = Math.floorDiv(z, scale);
     double dx = smooth(Math.floorMod(x, scale) / (double) scale);
     double dz = smooth(Math.floorMod(z, scale) / (double) scale);
@@ -47,6 +47,10 @@ public final class HadalOcean {
   }
 
   static int computeFloor(Climate.Sampler climate, int x, int z) {
+    return computeFloor(climate, x, z, Geology.LEGACY);
+  }
+
+  static int computeFloor(Climate.Sampler climate, int x, int z, Geology g) {
     double distance = offshore(climate, x, z);
     if (distance <= 100) return SEA;
     long seed = Strata.climateSalt(climate);
@@ -54,6 +58,7 @@ public final class HadalOcean {
     double ridge = noise(seed, x, z, 104);
     double width = distance < 384 ? Coastline.width(climate, x, z) : 1;
     double start = 166 + 32 * width + 10 * ridge + 4 * detail;
+    if (g.enabled) start = 100 + (start - 100) * (.5 + .5 * g.scale(Geology.Field.SHELF));
     double shelf = 20 + 35 * smooth((distance - 100) / (start - 100)) + 4 * detail;
     if (distance <= start) return 62 - (int) Math.round(shelf);
     // Alternating steep faces and shelves, with smaller incisions across the slope.
@@ -76,6 +81,26 @@ public final class HadalOcean {
     basin = Math.max(basin, 95 + 40 * detail);
     double fault = Math.abs(noise(seed + 5, x, z, 380) + .08 * ridge);
     double trench = smooth((distance - 448) / 80.) * smooth((.16 - fault) / .11);
+    if (g.enabled) {
+      double t = g.scale(Geology.Field.TRENCHES);
+      trench = t == 0 ? 0 : smooth((distance - 448) / 80.) * smooth((.16 * t - fault) / (.11 * t));
+      // Long spreading ridges, a terraced platform and scattered seamounts.
+      double spread = smooth((distance - 309) / 129.);
+      double mesa = smooth((noise(seed + 326, x, z, 210) - .21) * 6);
+      double spine = smooth(1 - Math.abs(chain + .31) / .11);
+      double vent = smooth((noise(seed + 321, x, z, 83) - .48) * 3.4);
+      double pit = smooth((noise(seed + 325, x, z, 37) - .66) * 5);
+      basin =
+          Math.clamp(
+              basin
+                  + spread
+                      * (240 * pit
+                          - 400 * spine
+                          - 380 * mesa
+                          - 485 * vent * g.scale(Geology.Field.VOLCANISM)),
+              100,
+              1660);
+    }
     double depth = shelf + (basin - shelf) * drop;
     depth += trench * (62 - FLOOR - depth);
     return Math.max(FLOOR, 62 - (int) Math.round(depth));
@@ -98,14 +123,14 @@ public final class HadalOcean {
   static int node(Climate.Sampler climate, int x, int z, Strata source) {
     if (source == null || !source.modern) return floor(climate, x, z);
     if (source.options.depth() == 0) return SEA;
-    int h = floor(climate, x, z);
+    int h = source.geo.enabled ? Coastline.rock(climate, x, z, source.geo) : floor(climate, x, z);
     if (h >= 0) return h;
     // Cut narrow winding canyons across the continental slope, leaving shallow shores alone.
     long salt = Strata.climateSalt(climate);
     double canyon = smooth(1 - Math.abs(noise(salt + 39, x, z, 155)) / .085);
     h = Math.max(FLOOR, h - (int) Math.round(140 * canyon * smooth(-h / 180.)));
     h = (int) Math.round(h * (source.seaFloor() / (double) FLOOR));
-    if (source.options.islands()) h = Marine.raise(climate, x, z, h);
+    if (source.options.islands()) h = Marine.raise(climate, x, z, h, source);
     return h;
   }
 
@@ -140,6 +165,9 @@ public final class HadalOcean {
     return sample(grid, x, z);
   }
 
+  private static final ThreadLocal<int[]> GRID = ThreadLocal.withInitial(() -> new int[49]),
+      BEDS = ThreadLocal.withInitial(() -> new int[256]);
+
   public static void carve(ChunkAccess c, Climate.Sampler climate, Strata source) {
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
     boolean ocean = false;
@@ -158,7 +186,7 @@ public final class HadalOcean {
               || source.getNoiseBiome(qx + 4, 15, qz + i, climate).is(BiomeTags.IS_OCEAN);
     }
     if (!ocean) return;
-    int[] grid = new int[49];
+    int[] grid = GRID.get();
     boolean submerged = false;
     for (int i = 0; i < 49; i++) {
       grid[i] = node(climate, x0 + 4 * (i % 7 - 1), z0 + 4 * (i / 7 - 1), source);
@@ -166,10 +194,10 @@ public final class HadalOcean {
     }
     if (!submerged) {
       if (source.modern && source.options.islands() && source.options.depth() == 0)
-        Marine.island(c, climate);
+        Marine.island(c, climate, source);
       return;
     }
-    int[] beds = new int[256];
+    int[] beds = BEDS.get();
     Arrays.fill(beds, SEA);
     var pos = new BlockPos.MutableBlockPos();
     int lowest = SEA, highest = FLOOR;
@@ -257,7 +285,7 @@ public final class HadalOcean {
     }
     if (source.modern) {
       Marine.decorate(c, climate, source, beds);
-      if (source.options.islands()) Marine.island(c, climate);
+      if (source.options.islands()) Marine.island(c, climate, source);
     }
   }
 }

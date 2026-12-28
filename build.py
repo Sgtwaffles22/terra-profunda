@@ -192,6 +192,8 @@ def probe(args, libs, cp, neo):
             strata = stem['generator']['biome_source']
             if args.terrain_test == 'legacy':
                 del strata['terrain']
+            elif args.terrain_test == 'living':
+                del strata['terrain']['geology']
             elif args.terrain_test == 'massive':
                 stem['type'] = 'descent:hadal_512'
                 strata['large_oceans'] = 'descent:massive_seas'
@@ -203,7 +205,7 @@ def probe(args, libs, cp, neo):
                                          modded_ores=False, modded_biomes=False)
             else:
                 stem['type'] = 'descent:hadal_vanilla'
-                strata.update(integrated_nether=False,terrain=dict(ocean_depth=0,volcanic_islands=False))
+                strata.update(integrated_nether=False,terrain=dict(ocean_depth=0,volcanic_islands=False,geology={}))
             path = isolated/'data/descentprobe/worldgen/world_preset/custom.json'
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(json.dumps(preset))
@@ -223,9 +225,6 @@ def probe(args, libs, cp, neo):
                             '-d', work, test / 'renderer/RenderFixture.java'], check=True)
             cmd = [args.java, '-cp', os.pathsep.join(map(str, [work] + asm)),
                    'RenderFixture', fixture, args.render_client]
-            if args.sodium_renderer:
-                cmd.append(args.sodium_renderer)
-                launch = '-Ddescentprobe.sodium=true\n' + launch
             subprocess.run(cmd, check=True)
             name = 'net/minecraft/client/renderer/chunk/RenderChunk.class'
             with zipfile.ZipFile(args.render_client) as client, zipfile.ZipFile(
@@ -241,16 +240,9 @@ def probe(args, libs, cp, neo):
                     work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
                 for path in source.namelist():
                     data = source.read(path)
-                    if path.startswith('descent/mixin/') and path != 'descent/mixin/SodiumWindowMixin.class':
+                    if path.startswith('descent/mixin/'):
                         data = data.replace(old.encode(), new.encode())
                         data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
-                    if path == 'descent/mixin/SodiumWindowMixin.class' and args.sodium_renderer:
-                        # The fixture receives a real server Level in place of ClientLevel.
-                        pos = data.index(b'<init>(Lnet/minecraft/client/multiplayer/ClientLevel;')
-                        size = int.from_bytes(data[pos-2:pos], 'big')
-                        desc = data[pos:pos+size].replace(b'net/minecraft/client/multiplayer/ClientLevel',
-                                                         b'net/minecraft/world/level/Level')
-                        data = data[:pos-2] + len(desc).to_bytes(2, 'big') + desc + data[pos+size:]
                     if path == 'descent.mixins.json':
                         config = json.loads(data)
                         config['mixins'].extend(config.pop('client'))
@@ -344,6 +336,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries', type=Path, help='NeoForge server libraries directory')
     parser.add_argument('--client', type=Path, help='Mapped 1.21.1 client JAR for compilation (or set DESCENT_CLIENT)')
+    parser.add_argument('--dh-api', type=Path, default=os.environ.get('DESCENT_DH'), help='Include the optional DH adapter using the installed DH 3.5 JAR')
     parser.add_argument('--test-models', action='store_true', help='Bake and animate the creature meshes headlessly')
     parser.add_argument('--test', action='store_true', help='Run the Linux integration test')
     parser.add_argument('--benchmark', action='store_true', help='Time biome and terrain generation instead of running the integration checks')
@@ -355,7 +348,7 @@ def main():
     parser.add_argument('--vanilla-nether', action='store_true', help='Test Hadal with the separate vanilla Nether')
     parser.add_argument('--ocean-survey', action='store_true', help='Sample five seeded climate maps without generating the sampled chunks')
     parser.add_argument('--large-oceans', action='store_true', help='Test the Large Oceans preset')
-    parser.add_argument('--terrain-test',choices=['massive','deep','vanilla','legacy'],help='Exercise an isolated custom Hadal preset')
+    parser.add_argument('--terrain-test',choices=['massive','deep','vanilla','legacy','living'],help='Exercise an isolated custom Hadal preset')
     parser.add_argument('--hadal', action='store_true', help='Test the Hadal Depths preset')
     parser.add_argument('--beyond', action='store_true', help='Run probes in the expanded Overworld')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
@@ -363,7 +356,6 @@ def main():
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')
     parser.add_argument('--runtime-benchmark', action='store_true', help='Time server ticks and repeated chunk reads')
     parser.add_argument('--render-client', type=Path, help='Mapped Minecraft 1.21.1 client JAR for the optional CPU snapshot benchmark')
-    parser.add_argument('--sodium-renderer', type=Path, help='Optional Sodium implementation JAR for the headless renderer test')
     parser.add_argument('--disable-runtime', action='store_true', help='Run with the runtime caches disabled')
     parser.add_argument('--modules', nargs='*', choices=ADDONS, default=ADDONS,
                         help='Companions to load in the test world, empty for just core')
@@ -377,8 +369,6 @@ def main():
             parser.error('Migration requires all four companions and an unmodified server fixture')
     if args.core_only and (args.test or args.test_models or args.runtime_benchmark or args.benchmark):
         parser.error("Use --test --modules for terrain-only integration tests")
-    if args.sodium_renderer and not args.render_client:
-        parser.error('--sodium-renderer requires --render-client')
     if args.terrain_test:
         args.test = args.hadal = True
     if args.ocean_survey:
@@ -412,7 +402,14 @@ def main():
         with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
             data = Path(tmp)
             partition(ROOT, data)
-            compile_jar(MOD, ROOT / 'src/main/java', cp + [client], data / 'core')
+            source = ROOT / 'src/main/java'
+            optional = []
+            if args.dh_api:
+                optional.append(args.dh_api)
+                shutil.copytree(source, data / 'java')
+                source = data / 'java'
+                shutil.copytree(ROOT / 'src/dh/java', source, dirs_exist_ok=True)
+            compile_jar(MOD, source, cp + [client, *optional], data / 'core')
             print(MOD, flush=True)
             if args.core_only:
                 return
@@ -444,9 +441,14 @@ def main():
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.WorldMenuProbe'], cwd=ROOT, check=True)
-            subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
-                            os.pathsep.join(map(str, [test, *model_cp])),
-                            'descent.client.PitMeshProbe'], cwd=ROOT, check=True)
+        if args.dh_api:
+            with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+                test = Path(tmp) / 'dh-test.jar'
+                cp_dh = [args.dh_api, *model_cp]
+                compile_jar(test, ROOT / 'tests/dh', cp_dh)
+                subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
+                                os.pathsep.join(map(str, [test, *cp_dh])),
+                                'descent.client.HorizonProbe'], cwd=ROOT, check=True)
     if args.test or args.benchmark or args.runtime_benchmark:
         probe(args, libs, cp, neo)
 

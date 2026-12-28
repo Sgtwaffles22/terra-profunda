@@ -48,6 +48,7 @@ public final class Strata extends BiomeSource {
           "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
   public final boolean hadal, integrated, modern;
   public final TerrainOptions options;
+  public final Geology geo;
 
   Strata configured(
       TerrainOptions draft,
@@ -144,6 +145,7 @@ public final class Strata extends BiomeSource {
       HolderGetter<Biome> registry) {
     this.modern = hadal && options.isPresent();
     this.options = modern ? options.get() : TerrainOptions.DEFAULT;
+    this.geo = modern ? this.options.geology() : Geology.LEGACY;
     this.surface = surface;
     this.oceanShape = oceanShape;
     this.hadal = hadal;

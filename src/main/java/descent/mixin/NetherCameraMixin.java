@@ -26,7 +26,6 @@ abstract class NetherCameraMixin {
 
   @Inject(method = "reset", at = @At("HEAD"))
   private void descent$reset(CallbackInfo ci) {
-    descent.ShaftSight.reset();
     NetherView.reset();
   }
 }

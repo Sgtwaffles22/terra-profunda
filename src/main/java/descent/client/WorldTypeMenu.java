@@ -31,6 +31,23 @@ final class WorldTypeMenu extends Screen {
   private Button previous, next, done, cancel, advanced;
   private TerrainOptions options = TerrainOptions.DEFAULT;
   private int size;
+  private Long seed;
+
+  long previewSeed() {
+    return seed != null
+        ? seed
+        : parent instanceof CreateWorldScreen c ? c.getUiState().getSettings().options().seed() : 0;
+  }
+
+  net.minecraft.core.RegistryAccess registries() {
+    return parent instanceof CreateWorldScreen c
+        ? c.getUiState().getSettings().worldgenLoadContext()
+        : null;
+  }
+
+  void seed(Long value) {
+    seed = value;
+  }
 
   void accept(TerrainScreen.Draft draft) {
     options = draft.options();
@@ -379,6 +396,7 @@ final class WorldTypeMenu extends Screen {
     if (value != null && !value.equals(current)) select.accept(value);
     if (choices.hadal(choices.selected()) && parent instanceof CreateWorldScreen create) {
       var ui = create.getUiState();
+      if (seed != null) ui.setSeed(Long.toString(seed));
       // Start from the preset again when returning from Massive to Large.
       if (ui.getSettings().selectedDimensions().overworld().getBiomeSource() instanceof Strata s
           && s.hadal) {

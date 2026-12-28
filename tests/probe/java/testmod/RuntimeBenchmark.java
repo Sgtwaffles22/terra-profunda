@@ -24,7 +24,6 @@ final class RuntimeBenchmark {
       if (Boolean.getBoolean("descentprobe.render")) render(level);
       if (Boolean.getBoolean("descentprobe.render")) EnvironmentProbe.check(level);
       LightProbe.run(level);
-      VerticalProbe.run(level);
       server(level);
     } catch (ReflectiveOperationException ex) {
       throw new AssertionError(ex);

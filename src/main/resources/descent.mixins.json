@@ -5,17 +5,12 @@
   "client": [
     "PaletteSnapshotMixin",
     "RenderChunkMixin",
-    "ViewAreaMixin",
-    "VerticalGraphMixin",
     "NetherCameraMixin",
     "NetherFogMixin",
     "NetherLightMixin",
     "NetherMusicMixin",
     "NetherClockMixin",
-    "NetherCompassMixin",
-    "ShaftProjectionMixin",
-    "SodiumDepthMixin",
-    "SodiumWindowMixin"
+    "NetherCompassMixin"
   ],
   "mixins": [
     "BedMixin",
@@ -32,6 +27,7 @@
     "OpenPipeMixin",
     "HosePulleyMixin",
     "TerrainMixin",
+    "HorizonSurfaceMixin",
     "LargeOceanMixin",
     "MonumentBuildingMixin",
     "MonumentSaveMixin",

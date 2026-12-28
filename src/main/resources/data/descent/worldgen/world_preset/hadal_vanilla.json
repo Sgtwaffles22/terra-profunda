@@ -18,7 +18,7 @@
             "descent:soul_catacombs",
             "descent:cinder_sea"
           ],
-          "terrain": {},
+          "terrain": {"geology": {}},
           "hadal": true,
           "integrated_nether": false
         },

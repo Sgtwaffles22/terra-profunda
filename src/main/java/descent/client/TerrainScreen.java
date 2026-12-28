@@ -16,6 +16,21 @@ final class TerrainScreen extends Screen {
   private boolean integrated, rivers, islands, ores, biomes;
   private Steps layers;
   private int x, y;
+  private descent.Geology geology;
+  private Long seed;
+
+  long previewSeed() {
+    return seed != null ? seed : parent == null ? 0 : parent.previewSeed();
+  }
+
+  net.minecraft.core.RegistryAccess registries() {
+    return parent == null ? null : parent.registries();
+  }
+
+  void applyRelief(Draft d, Long value) {
+    load(d);
+    if (value != null) seed = value;
+  }
 
   static Component text(String key, Object... values) {
     return Component.translatable("descent.view.terrain." + key, values);
@@ -31,6 +46,7 @@ final class TerrainScreen extends Screen {
     size = d.size;
     integrated = d.integrated;
     var t = d.options;
+    geology = t.geology().enabled ? t.geology() : descent.Geology.DEFAULT;
     depth = t.depth();
     caves = t.caves();
     frequency = t.frequency();
@@ -43,7 +59,8 @@ final class TerrainScreen extends Screen {
 
   Draft draft() {
     return new Draft(
-        new TerrainOptions(depth, caves, frequency, rivers, islands, thickness, ores, biomes),
+        new TerrainOptions(
+            depth, caves, frequency, rivers, islands, thickness, ores, biomes, geology),
         size,
         integrated);
   }
@@ -112,6 +129,10 @@ final class TerrainScreen extends Screen {
     check("ores", 0, 4, ores, (b, v) -> ores = v);
     check("biomes", 1, 4, biomes, (b, v) -> biomes = v);
     addRenderableWidget(
+        Button.builder(text("relief"), b -> minecraft.setScreen(new ReliefScreen(this)))
+            .bounds(x, y + 114, 296, 17)
+            .build());
+    addRenderableWidget(
         Button.builder(
                 text("reset"),
                 b -> {
@@ -128,6 +149,7 @@ final class TerrainScreen extends Screen {
         Button.builder(
                 CommonComponents.GUI_DONE,
                 b -> {
+                  if (seed != null) parent.seed(seed);
                   parent.accept(draft());
                   onClose();
                 })
@@ -143,12 +165,12 @@ final class TerrainScreen extends Screen {
     super.renderBackground(g, mx, my, delta);
     g.fill(x - 6, y - 20, x + 302, y + 156, 0xff121a22);
     g.renderOutline(x - 6, y - 20, 308, 176, 0xffc3ae83);
-    g.drawCenteredString(font, title, x + 148, y - 14, 0xffdc87);
+
     var options = draft().options;
     var nether = integrated ? text("start", Integer.toString(options.top())) : text("separate");
     var bed =
         depth == 0 ? text("vanilla") : text("floor", Integer.toString(options.floor(integrated)));
-    g.drawCenteredString(font, bed, x + 73, y + 117, 0x96dfdb);
-    g.drawCenteredString(font, nether, x + 223, y + 117, 0x96dfdb);
+    g.drawCenteredString(font, bed, x + 73, y - 14, 0x96dfdb);
+    g.drawCenteredString(font, nether, x + 223, y - 14, 0x96dfdb);
   }
 }

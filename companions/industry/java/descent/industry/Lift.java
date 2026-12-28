@@ -128,7 +128,6 @@ public final class Lift extends Display.BlockDisplay {
   private boolean arrived, powered;
   private int wait, stalled;
   private double velocity;
-  private double lastRideHeight = Double.NaN;
   private Action action = Action.RIDE;
   private ItemStack shipment = ItemStack.EMPTY;
 
@@ -599,12 +598,6 @@ public final class Lift extends Display.BlockDisplay {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel l)) {
-      if (running()
-          && !Double.isNaN(lastRideHeight)
-          && hasPassenger(
-              e -> e instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()))
-        VerticalRender.riding(getY() - lastRideHeight);
-      lastRideHeight = getY();
       previous = travel;
       travel = Math.clamp(travel + (open() ? .17f : -.17f), 0, 1);
       return;

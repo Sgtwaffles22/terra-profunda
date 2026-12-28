@@ -51,7 +51,7 @@ public final class Descent {
 
   public Descent(IEventBus bus, ModContainer container) {
     if (FMLEnvironment.dist == Dist.CLIENT) {
-      VerticalRender.register(container);
+      ClientPreferences.register(container);
       descent.client.ViewScreen.register(bus, container);
     }
     if (Boolean.getBoolean("descent.performanceLog")) PerformanceLog.register();

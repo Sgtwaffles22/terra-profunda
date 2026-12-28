@@ -26,6 +26,25 @@ final class AdvancedProbe {
             && copy.size() == source.size(),
         "settings lost");
     require(source.modern != mode.equals("legacy"), "old world compatibility");
+    require(
+        source.geo.enabled == !(mode.equals("legacy") || mode.equals("living")),
+        "3.5 generation compatibility");
+    var custom = Geology.DEFAULT;
+    for (var option : Geology.Field.values())
+      custom = custom.with(option, (option.ordinal() * 15) % 205);
+    require(
+        custom.equals(
+            Geology.CODEC
+                .parse(ops, Geology.CODEC.encodeStart(ops, custom).getOrThrow())
+                .getOrThrow()),
+        "geology codec");
+    require(
+        !Geology.CODEC
+            .parse(ops, com.google.gson.JsonParser.parseString("{\"faults\":201}"))
+            .isSuccess(),
+        "invalid geology");
+    if (!source.geo.enabled)
+      require(Relief.height(l.getSeed(), 241, 751, 92, source.geo) == 92, "legacy surface shifted");
     var preset = access.registryOrThrow(Registries.WORLD_PRESET);
     int count = 0;
     for (boolean integrated : new boolean[] {true, false})
@@ -40,7 +59,8 @@ final class AdvancedProbe {
                 .createWorldDimensions();
         for (int n = 256; n <= 512; n += 64)
           for (int d = 0; d <= 2; d++) {
-            var t = new TerrainOptions(d, 2 - d, 50 + 50 * d, d > 0, d != 1, n, false, false);
+            var t =
+                new TerrainOptions(d, 2 - d, 50 + 50 * d, d > 0, d != 1, n, false, false, custom);
             var dims = t.apply(access, base, size, integrated);
             var selected = (Strata) dims.overworld().getBiomeSource();
             require(
