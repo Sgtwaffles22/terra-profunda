@@ -48,11 +48,12 @@ public final class HadalOcean {
     long seed = Strata.climateSalt(climate);
     double detail = noise(seed, x, z, 36);
     double ridge = noise(seed, x, z, 104);
-    double start = 500 + 21 * ridge + 7 * detail;
+    double width = distance < 384 ? Coastline.width(climate, x, z) : 1;
+    double start = 166 + 32 * width + 10 * ridge + 4 * detail;
     double shelf = 20 + 35 * smooth((distance - 100) / (start - 100)) + 4 * detail;
     if (distance <= start) return 62 - (int) Math.round(shelf);
     // Alternating steep faces and shelves, with smaller incisions across the slope.
-    double slope = (distance - start) / 150.;
+    double slope = (distance - start) / (104 + 20 * width);
     double drop =
         .37 * smooth(slope / .33)
             + .35 * smooth((slope - .38) / .29)
@@ -62,7 +63,15 @@ public final class HadalOcean {
     double basin =
         Math.clamp(1090 + 240 * noise(seed + 2, x, z, 224) + 72 * detail + 175 * ravine, 800, 1400);
     basin -= mount * (420 + 100 * detail);
-    double trench = smooth((distance - 650 + 14 * detail) / 72);
+    // Long, branching crests on the open seabed. Gate the narrow trench
+    // axes separately, so a broad ocean never flattens into a single pit.
+    double chain = noise(seed + 3, x, z, 440) + .13 * ridge;
+    double crest = smooth(1 - Math.abs(chain) / .19);
+    double range = smooth((distance - 336) / 112.) * crest;
+    basin -= range * (610 + 180 * noise(seed + 4, x, z, 96));
+    basin = Math.max(basin, 95 + 40 * detail);
+    double fault = Math.abs(noise(seed + 5, x, z, 380) + .08 * ridge);
+    double trench = smooth((distance - 448) / 80.) * smooth((.16 - fault) / .11);
     double depth = shelf + (basin - shelf) * drop;
     depth += trench * (62 - FLOOR - depth);
     return Math.max(FLOOR, 62 - (int) Math.round(depth));

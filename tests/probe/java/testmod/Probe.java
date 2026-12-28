@@ -91,7 +91,8 @@ public class Probe {
       return;
     }
     if (Boolean.getBoolean("descentprobe.hadal")) {
-      HadalProbe.check(l);
+      if (Boolean.getBoolean("descentprobe.survey")) OceanSurvey.run(l);
+      else HadalProbe.check(l);
       return;
     }
     ModulesProbe.check(l);

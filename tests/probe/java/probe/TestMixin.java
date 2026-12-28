@@ -30,6 +30,13 @@ abstract class TestMixin {
               target =
                   "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
   private static ResourceKey<WorldPreset> preset() {
+    if (Boolean.getBoolean("descentprobe.large"))
+      return ResourceKey.create(
+          Registries.WORLD_PRESET,
+          ResourceLocation.parse(
+              Boolean.getBoolean("descentprobe.separate")
+                  ? "descent:large_oceans_vanilla"
+                  : "descent:large_oceans"));
     return ResourceKey.create(
         Registries.WORLD_PRESET,
         ResourceLocation.parse(

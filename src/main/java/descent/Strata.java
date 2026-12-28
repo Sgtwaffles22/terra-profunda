@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
@@ -14,7 +15,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class Strata extends BiomeSource {
@@ -32,6 +33,9 @@ public final class Strata extends BiomeSource {
                       com.mojang.serialization.Codec.BOOL
                           .optionalFieldOf("integrated_nether", true)
                           .forGetter(s -> s.integrated),
+                      DensityFunction.CODEC
+                          .optionalFieldOf("large_oceans")
+                          .forGetter(s -> s.oceanShape),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -40,6 +44,32 @@ public final class Strata extends BiomeSource {
           "descent:soul_catacombs", List.of("minecraft:soul_sand_valley"),
           "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
   public final boolean hadal, integrated;
+  public final Optional<Holder<DensityFunction>> oceanShape;
+
+  // Replace the shared continentalness field in both the climate sampler and
+  // terrain splines. mapAll resolves registry holders to direct holders, so
+  // normalize the comparison tree the same way. No global registry edits.
+  public NoiseGeneratorSettings oceanSettings(NoiseGeneratorSettings settings) {
+    if (!hadal || oceanShape.isEmpty()) return settings;
+    var original = settings.noiseRouter();
+    var continents = original.continents();
+    if (continents instanceof DensityFunctions.HolderHolder h) continents = h.function().value();
+    var match = continents.mapAll(f -> f);
+    var field = oceanShape.get().value();
+    var router = original.mapAll(f -> f.equals(match) ? field : f);
+    return new NoiseGeneratorSettings(
+        settings.noiseSettings(),
+        settings.defaultBlock(),
+        settings.defaultFluid(),
+        router,
+        settings.surfaceRule(),
+        settings.spawnTarget(),
+        settings.seaLevel(),
+        settings.disableMobGeneration(),
+        settings.aquifersEnabled(),
+        settings.oreVeinsEnabled(),
+        settings.useLegacyRandomSource());
+  }
 
   public int top() {
     return hadal ? Depth.HADAL_TOP : -1000;
@@ -76,8 +106,10 @@ public final class Strata extends BiomeSource {
       List<Holder<Biome>> layers,
       boolean hadal,
       boolean integrated,
+      Optional<Holder<DensityFunction>> oceanShape,
       HolderGetter<Biome> registry) {
     this.surface = surface;
+    this.oceanShape = oceanShape;
     this.hadal = hadal;
     this.integrated = integrated;
     this.layers = List.copyOf(layers);

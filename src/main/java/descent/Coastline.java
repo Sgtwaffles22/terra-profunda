@@ -10,6 +10,7 @@ final class Coastline {
   private WeakReference<Climate.Sampler> owner = new WeakReference<>(null);
   private final long[] keys = new long[128 * 128];
   private final byte[] wet = new byte[keys.length];
+  private final byte[] openness = new byte[keys.length];
   private final float[] distances = new float[keys.length];
 
   private int cell(Climate.Sampler climate, int x, int z) {
@@ -23,6 +24,7 @@ final class Coastline {
               .compute(new DensityFunction.SinglePointContext(x * 32, 60, z * 32));
       wet[i] = (byte) (c < -.19 && c >= -1.05 ? 1 : -1);
       distances[i] = -1;
+      openness[i] = -1;
       keys[i] = key;
     }
     return i;
@@ -48,12 +50,47 @@ final class Coastline {
     return distances[i] = (float) (32 * Math.sqrt(best) - 16);
   }
 
-  static double distance(Climate.Sampler climate, int x, int z) {
+  // Sample the surrounding sea on two rings. A channel enclosed on both
+  // sides gets a shorter shelf than a point facing open ocean. Interpolate
+  // between world-space nodes so adjacent chunks agree at the seam.
+  private int exposure(Climate.Sampler climate, int x, int z) {
+    int i = cell(climate, x, z);
+    if (openness[i] >= 0) return openness[i];
+    int open = 0;
+    for (int r = 8; r <= 12; r += 4) {
+      int m = r * 3 / 4;
+      for (int sign = -1; sign <= 1; sign += 2) {
+        if (wet[cell(climate, x + sign * r, z)] > 0) open++;
+        if (wet[cell(climate, x, z + sign * r)] > 0) open++;
+        if (wet[cell(climate, x + sign * m, z + m)] > 0) open++;
+        if (wet[cell(climate, x + sign * m, z - m)] > 0) open++;
+      }
+    }
+    return openness[i] = (byte) open;
+  }
+
+  static double width(Climate.Sampler climate, int x, int z) {
+    var map = forSampler(climate);
+    int u = x >> 5, v = z >> 5;
+    double a = (x & 31) / 32., b = (z & 31) / 32.;
+    double n =
+        (map.exposure(climate, u, v) * (1 - a) + map.exposure(climate, u + 1, v) * a) * (1 - b)
+            + (map.exposure(climate, u, v + 1) * (1 - a) + map.exposure(climate, u + 1, v + 1) * a)
+                * b;
+    return Math.clamp((n - 7) / 7., 0, 1);
+  }
+
+  private static Coastline forSampler(Climate.Sampler climate) {
     var map = LOCAL.get();
     if (!map.owner.refersTo(climate)) {
       java.util.Arrays.fill(map.wet, (byte) 0);
       map.owner = new WeakReference<>(climate);
     }
+    return map;
+  }
+
+  static double distance(Climate.Sampler climate, int x, int z) {
+    var map = forSampler(climate);
     int u = x >> 5, v = z >> 5;
     double a = (x & 31) / 32., b = (z & 31) / 32.;
     return (map.node(climate, u, v) * (1 - a) + map.node(climate, u + 1, v) * a) * (1 - b)

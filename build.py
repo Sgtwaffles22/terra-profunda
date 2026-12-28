@@ -236,6 +236,10 @@ def probe(args, libs, cp, neo):
             launch = '-Ddescent.lightSnapshots=false\n-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
+        if args.ocean_survey:
+            launch = "-Ddescentprobe.survey=true\n" + launch
+        if args.large_oceans:
+            launch = "-Ddescentprobe.large=true\n" + launch
         if args.vanilla_nether:
             launch = "-Ddescentprobe.separate=true\n" + launch
         if args.hadal:
@@ -322,6 +326,8 @@ def main():
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
     parser.add_argument('--vanilla-nether', action='store_true', help='Test Hadal with the separate vanilla Nether')
+    parser.add_argument('--ocean-survey', action='store_true', help='Sample five seeded climate maps without generating the sampled chunks')
+    parser.add_argument('--large-oceans', action='store_true', help='Test the Large Oceans preset')
     parser.add_argument('--hadal', action='store_true', help='Test the Hadal Depths preset')
     parser.add_argument('--beyond', action='store_true', help='Run probes in the expanded Overworld')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
@@ -345,7 +351,10 @@ def main():
         parser.error("Use --test --modules for terrain-only integration tests")
     if args.sodium_renderer and not args.render_client:
         parser.error('--sodium-renderer requires --render-client')
-    if args.vanilla_nether:
+    if args.ocean_survey:
+        args.test = True
+        args.hadal = True
+    if args.large_oceans or args.vanilla_nether:
         args.hadal = True
     if args.hadal:
         args.beyond = True

@@ -2,7 +2,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.3.0 · Seabed Structures** anchors submerged shipwrecks and ocean ruins to the seabed and blocks the view of the sky through deep water in both Hadal world types. Choose a preset when you create a new world.
+**3.3.0 · Large Oceans** brings the continental drop closer to shore, adds two optional Large Oceans world types and anchors shipwrecks and ruins on the ocean floor. Deep water hides the sky when viewed from above.
 
 | World type | Dedicated server level type | Nether begins | Bottom |
 |---|---|---:|---:|
@@ -10,32 +10,38 @@
 | Beyond Bedrock | `descent:beyond` | −1000 | −2032 |
 | Hadal Depths – Integrated Nether | `descent:hadal` | −1777 | −2032 |
 | Hadal Depths – Vanilla Nether | `descent:hadal_vanilla` | Separate dimension | −2032 |
+| Large Oceans – Integrated Nether | `descent:large_oceans` | −1777 | −2032 |
+| Large Oceans – Vanilla Nether | `descent:large_oceans_vanilla` | Separate dimension | −2032 |
 
 ## Hadal Depths
 
-Go to **Create New World → World → World Type**. Choose **Hadal Depths – Integrated Nether** or **Hadal Depths – Vanilla Nether** for each new world. On a dedicated server, use `level-type=descent:hadal` or `level-type=descent:hadal_vanilla` in `server.properties` before first generation. The selection is stored with the world. Existing worlds retain their original generation rules. Changing the level type on an existing server will not convert a save.
+Go to **Create New World → World → World Type**. Choose **Hadal Depths** for regular Minecraft coastlines or **Large Oceans** for longer voyages, broad seas and scattered islands. Both offer a choice of Integrated Nether or Vanilla Nether. On a dedicated server, set `level-type` in `server.properties` to the matching ID above before first generation. For example, `level-type=descent:large_oceans_vanilla` uses broad seas and a separate Nether.
 
-Sail away from the nearest coast to reach the drop. The generator estimates distance from the Overworld climate map on a 32-block grid. Islands and the opposite shore can keep a narrow sea shallow. Distances and depths are approximate.
+**Large Oceans** changes the distribution of continents and adds islands using a second, smaller pattern. The land surface and biome map use the same coastline. The choice is saved with the world. Choose it when creating a world. Changing the server level type later does not convert an existing save.
 
-| Region | Offshore distance | Water depth |
+In all four ocean presets, the first 100 blocks from shore retain their original seabed. The generator samples surrounding land and water on a 32-block grid. It shortens the shelf in medium seas and gives broad oceans a longer transition. A small bay can stay shallow throughout. Islands count as land. Distances are approximate.
+
+| Region | Distance from nearest land | Water depth |
 |---|---|---|
-| Coast | First 100 blocks | Original Minecraft coast and seabed |
-| Continental shelf | 100–500 blocks | Usually 20–60 blocks |
-| Shelf edge | Around 500–650 blocks | Steep faces and ledges descend into the basin |
-| Open basin | Beyond about 650 blocks | Typically 800–1,400 blocks, with ravines and occasional seamounts |
-| Trenches | Rare, far from land | Up to 1,790 blocks, with the floor at Y −1728 |
+| Coast | First 100 blocks | Original Minecraft shoreline |
+| Continental shelf | 100–192 blocks | Usually 20–60 blocks |
+| Shelf edge | Around 192–320 blocks | Steep faces and ledges descend to about 1,000 blocks |
+| Open basin | Beyond about 320 blocks | Usually 800–1,400 blocks, broken up by submerged mountain ranges and ravines |
+| Trenches | Along narrow bands beyond 448 blocks | Up to 1,790 blocks, with the floor at Y −1728 |
 
-In a seed 0 test world, travel south along X −3072 from Z 6212 to Z 7008. Bring Water Breathing and Night Vision. The deepest trench leaves 48 layers above the integrated Nether, including any caves.
+On seed 0 in **Hadal Depths**, follow X −3072 south from Z 6212 to Z 6528. The seafloor drops from Y 48 to Y −953 along this route. Bring Water Breathing and Night Vision. The deepest trench leaves 48 layers above the integrated Nether, including any caves.
 
-**Shipwrecks and ocean ruins** settle onto solid foundations in newly generated Hadal chunks. Separate buildings in a cluster follow the slope, while overlapping layers of a cold ruin share an elevation. Chests and archaeological blocks remain part of the structures. Beached wrecks keep their original placement.
+On seed 0 in **Large Oceans**, look for an island at X 3008, Z 2496. For a much deeper dive, follow Z 3968 from X −4096 to X −4032. The seabed drops from a submerged peak at Y −337 to a trench at Y −1728 over just 64 blocks.
 
-**Deep ocean visibility** works automatically from above the surface, including in previously explored Hadal chunks. A dark blue layer behind the water hides the sky where ocean water runs continuously from Y 62 through Y 32. Shallows and dry openings stay clear. Dive below the surface to see into deeper water. This visual layer changes no blocks, lighting or water physics.
+**Shipwrecks and ocean ruins** settle onto solid foundations in newly generated Hadal Depths and Large Oceans chunks. Separate buildings in a cluster follow the slope, while overlapping layers of a cold ruin share an elevation. Chests and archaeological blocks remain part of the structures. Beached wrecks keep their original placement.
+
+**Deep ocean visibility** works automatically from above the surface, including in previously explored Hadal Depths and Large Oceans chunks. A dark blue layer behind the water hides the sky where ocean water runs continuously from Y 62 through Y 32. Shallows and dry openings stay clear. Dive below the surface to see into deeper water. This visual layer changes no blocks, lighting or water physics.
 
 With Sodium 0.8.15 and vertical rendering enabled, the client also skips terrain sections below Y 0 inside continuous stretches of deep water. It keeps a border near land and gaps. Diving restores the usual vertical range, with the closest sections loaded first.
 
 **Ocean monuments** stand on a level stone terrace at the seabed. **Trial chambers** are buried below the deepest part of their surroundings, with rock over the rooms. Sites that cannot fit above the Nether boundary are skipped.
 
-**Existing Hadal worlds** use the updated ocean shapes in newly generated terrain. Already generated structures and terrain stay in place. Expect possible abrupt changes where 3.1.0 and 3.2.0 chunks meet. A new world gives continuous coastlines. The two older world types retain their previous oceans.
+**Existing Hadal worlds** use the updated ocean shapes in newly generated terrain. Already generated structures and terrain stay in place. Expect possible abrupt changes where older chunks meet 3.3.0 terrain. A new world gives continuous coastlines. The two older world types retain their previous oceans.
 
 **Vanilla Nether** keeps the caves, custom ore tiers and reef in the Overworld, with Overworld water and bed rules all the way down. Light an obsidian portal to visit the separate Nether immediately. The core leaves Nether biomes, fortresses, bastions, quartz, ancient debris and Nether-specific mod content to the separate dimension. The Rime Vaults continue into the lower cave layers. The optional Abyss Heart works from Y −1777 down in the Overworld.
 
@@ -50,7 +56,7 @@ With Sodium 0.8.15 and vertical rendering enabled, the client also skips terrain
 | Soul Catacombs | −1836 through −1897 |
 | Cinder Sea and the reef | −1898 through −2032 |
 
-Depth examples in the remaining sections use the original and Beyond Bedrock coordinates. For Hadal Depths use the table above and the in-game Field Guide if installed. Keep existing integration configuration heights in original coordinates. The core maps those ranges into the new bands. Third-party mods with their own fixed height checks may still need adjustments. Integrations can query `NetherRegion.top(level)` for the local threshold. In Vanilla Nether mode this returns one block below the build floor. For a position check use `NetherRegion.isNether(level, pos)`.
+Depth examples in the remaining sections use the original and Beyond Bedrock coordinates. For Hadal Depths and Large Oceans use the table above and the in-game Field Guide if installed. Keep existing integration configuration heights in original coordinates. The core maps those ranges into the new bands. Third-party mods with their own fixed height checks may still need adjustments. Integrations can query `NetherRegion.top(level)` for the local threshold. In Vanilla Nether mode this returns one block below the build floor. For a position check use `NetherRegion.isNether(level, pos)`.
 
 When upgrading a 3.x world, back it up first and replace the core and each installed companion together. Use the same selection of companions on both sides.
 
@@ -199,7 +205,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
 2. Put `the-long-descent-1.21.1-3.3.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
-3. Select [Hadal Depths](#hadal-depths) for deep oceans, or select one of the earlier world types listed above.
+3. Select [Hadal Depths](#hadal-depths) for deep oceans or Large Oceans for wider seas. The earlier world types remain available.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
@@ -415,7 +421,7 @@ The automated checks cover moving across a chunk boundary, the world floor, hori
 
 ### Lighting while traveling
 
-Each chunk has 145 sections in the original preset and 147 in Beyond Bedrock and Hadal Depths. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
+Each chunk has 145 sections in the original preset and 147 in Beyond Bedrock, Hadal Depths and Large Oceans. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
 
 A headless test with Create 6.0.10 changed one full column in a 25 × 25 area with 90,625 sections. It timed publication of the block light snapshot after the edits. The test used 40 warm-ups and 160 measurements per setting.
 
@@ -818,7 +824,7 @@ python3 build.py build/deps/libraries --upgrade-from /path/to/the-long-descent-1
 
 The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
-Run the optional integration tests on Linux with Java 21. Use `--test --hadal` for the trench, chunk serialization, structure and Nether boundary tests. Use `--test --vanilla-nether` to check the separate dimension and immediate portal access. Use `--test --beyond` for Beyond Bedrock. The default is the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
+Run the optional integration tests on Linux with Java 21. Use `--test --hadal` for the trench, chunk serialization, structure and Nether boundary tests. Use `--test --vanilla-nether` to check the separate dimension and immediate portal access. Use `--test --large-oceans` with or without `--vanilla-nether` to check the wide seas, island, mountain, iceberg and seabed structures. For a five-seed comparison of predicted ocean depths, run `--ocean-survey` and then `--ocean-survey --large-oceans`. Use `--test --beyond` for Beyond Bedrock. The default is the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 
 ```sh
 python3 build.py build/deps/libraries --test

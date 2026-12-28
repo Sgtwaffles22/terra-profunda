@@ -26,10 +26,18 @@ final class HadalProbe {
     var saved = codec.encodeStart(ops, source).getOrThrow();
     var loaded = (Strata) codec.parse(ops, saved).getOrThrow();
     require(loaded.hadal && loaded.integrated == source.integrated, "mode lost in saved generator");
-    int best = HadalOcean.floor(climate, -3072, 7008);
-    BlockPos target = new BlockPos(-3072, best, 7008);
-    WreckSurvey.scan(l);
-    CoastSurvey.scan(l, climate);
+    boolean large = Boolean.getBoolean("descentprobe.large");
+    require(
+        loaded.oceanShape.equals(source.oceanShape) && source.oceanShape.isPresent() == large,
+        "ocean shape lost");
+    BlockPos target;
+    if (large) target = CoastSurvey.large(l, climate, source);
+    else {
+      target = new BlockPos(-3264, HadalOcean.floor(climate, -3264, 6912), 6912);
+      WreckSurvey.scan(l);
+      CoastSurvey.scan(l, climate);
+    }
+    int best = target.getY();
     System.out.println("PROBE predicted trench " + target);
     require(best == HadalOcean.FLOOR, "deepest trench");
     var c = l.getChunkAt(target);
