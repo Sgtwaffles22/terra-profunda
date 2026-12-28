@@ -16,6 +16,7 @@ final class HadalProbe {
     var gen = l.getChunkSource().getGenerator();
     var climate = l.getChunkSource().randomState().sampler();
     var source = (Strata) gen.getBiomeSource();
+
     require(
         source.hadal && Depth.hadal(l) && l.getMinBuildHeight() == -2032 && source.top() == -1777,
         "saved preset");
@@ -25,23 +26,11 @@ final class HadalProbe {
     var saved = codec.encodeStart(ops, source).getOrThrow();
     var loaded = (Strata) codec.parse(ops, saved).getOrThrow();
     require(loaded.hadal && loaded.integrated == source.integrated, "mode lost in saved generator");
-    BlockPos target = null;
-    int best = 63;
-    for (int r = 1; r < 140 && best > HadalOcean.FLOOR; r++) {
-      for (int k = -r; k <= r; k++)
-        for (int edge = 0; edge < 4; edge++) {
-          int x = 32 * (edge < 2 ? k : edge == 2 ? r : -r) + 8,
-              z = 32 * (edge >= 2 ? k : edge == 0 ? r : -r) + 8;
-          int bottom = HadalOcean.floor(climate, x, z);
-          if (bottom < best
-              && source.getNoiseBiome(x >> 2, 15, z >> 2, climate).is(BiomeTags.IS_OCEAN)) {
-            target = new BlockPos(x, bottom, z);
-            best = bottom;
-          }
-        }
-    }
+    int best = HadalOcean.floor(climate, -3072, 7008);
+    BlockPos target = new BlockPos(-3072, best, 7008);
+    CoastSurvey.scan(l, climate);
     System.out.println("PROBE predicted trench " + target);
-    require(target != null && best <= -1700, "shallowest trench");
+    require(best == HadalOcean.FLOOR, "deepest trench");
     var c = l.getChunkAt(target);
 
     int found = 0;
@@ -75,10 +64,12 @@ final class HadalProbe {
     System.out.println(
         "PROBE "
             + found
-            + " deep ocean columns, measured center "
-            + c.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8));
+            + " deep ocean columns, measured floor "
+            + c.getHeight(Heightmap.Types.OCEAN_FLOOR, target.getX() & 15, target.getZ() & 15));
     require(dry == 0 && found > 0, "trench lost or dry");
-    require(c.getHeight(Heightmap.Types.OCEAN_FLOOR, 8, 8) == best, "center depth");
+    require(
+        c.getHeight(Heightmap.Types.OCEAN_FLOOR, target.getX() & 15, target.getZ() & 15) == best,
+        "trench depth");
     // Find an actual slope. The center of a trench may be flat across multiple chunks.
     int steepest = 0, sx = 0, sz = 0;
     for (int dx = -4; dx <= 4; dx++)

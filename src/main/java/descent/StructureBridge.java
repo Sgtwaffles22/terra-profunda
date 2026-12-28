@@ -171,26 +171,32 @@ public final class StructureBridge {
               box.maxX(),
               box.maxZ(),
               box.maxY() + dy)) continue;
-      builder.offsetPiecesVertically(dy);
-      // PoolElementStructurePiece.move updates the template position but leaves the
-      // absolute junction heights used by terrain blending at the original altitude.
-      for (var piece : builder.build().pieces()) {
+      shift(builder, dy);
+      for (var piece : builder.build().pieces())
         if (piece.getBoundingBox().minY() < rule.minY || piece.getBoundingBox().maxY() > rule.maxY)
           return Optional.empty();
-        if (piece instanceof PoolElementStructurePiece pool && !pool.getJunctions().isEmpty())
-          pool.getJunctions()
-              .replaceAll(
-                  j ->
-                      new JigsawJunction(
-                          j.getSourceX(),
-                          j.getSourceGroundY() + dy,
-                          j.getSourceZ(),
-                          j.getDeltaY(),
-                          j.getDestProjection()));
-      }
       return Optional.of(new GenerationStub(pos.offset(0, dy, 0), Either.right(builder)));
     }
     return Optional.empty();
+  }
+
+  static void shift(
+      net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder builder, int dy) {
+    builder.offsetPiecesVertically(dy);
+    // PoolElementStructurePiece.move updates the template position but leaves the
+    // absolute junction heights used by terrain blending at the original altitude.
+    for (var piece : builder.build().pieces()) {
+      if (piece instanceof PoolElementStructurePiece pool && !pool.getJunctions().isEmpty())
+        pool.getJunctions()
+            .replaceAll(
+                j ->
+                    new JigsawJunction(
+                        j.getSourceX(),
+                        j.getSourceGroundY() + dy,
+                        j.getSourceZ(),
+                        j.getDeltaY(),
+                        j.getDestProjection()));
+    }
   }
 
   private StructureBridge() {}

@@ -42,4 +42,15 @@ abstract class ImportedStructureMixin {
         findGenerationPoint(assembly)
             .flatMap(stub -> StructureBridge.move((Structure) (Object) this, ctx, rule, stub)));
   }
+
+  @Inject(method = "findValidGenerationPoint", at = @At("RETURN"), cancellable = true)
+  private void descent$bed(
+      GenerationContext ctx, CallbackInfoReturnable<Optional<GenerationStub>> result) {
+    if (ctx.biomeSource() instanceof Strata source
+        && source.hadal
+        && ctx.heightAccessor().getMinBuildHeight() == Depth.BEYOND
+        && result.getReturnValue().isPresent())
+      result.setReturnValue(
+          HadalStructures.place((Structure) (Object) this, ctx, result.getReturnValue().get()));
+  }
 }

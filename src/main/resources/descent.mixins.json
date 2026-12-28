@@ -32,6 +32,8 @@
     "OpenPipeMixin",
     "HosePulleyMixin",
     "TerrainMixin",
+    "MonumentBuildingMixin",
+    "MonumentSaveMixin",
     "ChunkLookupMixin",
     "LightStorageMixin",
     "LightCopyMixin",

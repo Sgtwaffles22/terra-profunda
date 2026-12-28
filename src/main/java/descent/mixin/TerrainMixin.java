@@ -40,6 +40,9 @@ abstract class TerrainMixin {
     if (step == GenerationStep.Carving.AIR
         && c.getMinBuildHeight() == Depth.BEYOND
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source
-        && source.hadal) HadalOcean.carve(c, random.sampler(), source);
+        && source.hadal) {
+      HadalOcean.carve(c, random.sampler(), source);
+      HadalStructures.finish(c, structures, random.sampler());
+    }
   }
 }

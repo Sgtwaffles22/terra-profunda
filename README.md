@@ -2,7 +2,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.1.0 · Hadal Depths** brings deep oceans and a lower Nether to one continuous Overworld. Choose a preset when you create a new world.
+**3.2.0 · Continental Shelves** adds a shallow sea, an offshore drop and deep basins to both Hadal world types. Choose a preset when you create a new world.
 
 | World type | Dedicated server level type | Nether begins | Bottom |
 |---|---|---:|---:|
@@ -15,7 +15,21 @@
 
 Go to **Create New World → World → World Type**. Choose **Hadal Depths – Integrated Nether** or **Hadal Depths – Vanilla Nether** for each new world. On a dedicated server, use `level-type=descent:hadal` or `level-type=descent:hadal_vanilla` in `server.properties` before first generation. The selection is stored with the world. Existing worlds retain their original generation rules. Changing the level type on an existing server will not convert a save.
 
-Shallow coasts give way to shelves, basins and narrow trenches offshore. The deepest seabed lies at Y −1728, about 1,790 blocks under the water surface. In Integrated Nether mode, there are 48 intervening layers between that floor and the Nether. Those layers can include caves. Bring Water Breathing and Night Vision. In a seed 0 test world, try X −824, Z −472 from the surface.
+Sail away from the nearest coast to reach the drop. The generator estimates distance from the Overworld climate map on a 32-block grid. Islands and the opposite shore can keep a narrow sea shallow. Distances and depths are approximate.
+
+| Region | Offshore distance | Water depth |
+|---|---|---|
+| Coast | First 100 blocks | Original Minecraft coast and seabed |
+| Continental shelf | 100–500 blocks | Usually 20–60 blocks |
+| Shelf edge | Around 500–650 blocks | Steep faces and ledges descend into the basin |
+| Open basin | Beyond about 650 blocks | Typically 800–1,400 blocks, with ravines and occasional seamounts |
+| Trenches | Rare, far from land | Up to 1,790 blocks, with the floor at Y −1728 |
+
+In a seed 0 test world, travel south along X −3072 from Z 6212 to Z 7008. Bring Water Breathing and Night Vision. The deepest trench leaves 48 layers above the integrated Nether, including any caves.
+
+**Ocean monuments** stand on a level stone terrace at the seabed. **Trial chambers** are buried below the deepest part of their surroundings, with rock over the rooms. Sites that cannot fit above the Nether boundary are skipped.
+
+**Existing Hadal worlds** use the updated ocean shapes in newly generated terrain. Already generated structures and terrain stay in place. Expect possible abrupt changes where 3.1.0 and 3.2.0 chunks meet. A new world gives continuous coastlines. The two older world types retain their previous oceans.
 
 **Vanilla Nether** keeps the caves, custom ore tiers and reef in the Overworld, with Overworld water and bed rules all the way down. Light an obsidian portal to visit the separate Nether immediately. The core leaves Nether biomes, fortresses, bastions, quartz, ancient debris and Nether-specific mod content to the separate dimension. The Rime Vaults continue into the lower cave layers. The optional Abyss Heart works from Y −1777 down in the Overworld.
 
@@ -32,13 +46,13 @@ Shallow coasts give way to shelves, basins and narrow trenches offshore. The dee
 
 Depth examples in the remaining sections use the original and Beyond Bedrock coordinates. For Hadal Depths use the table above and the in-game Field Guide if installed. Keep existing integration configuration heights in original coordinates. The core maps those ranges into the new bands. Third-party mods with their own fixed height checks may still need adjustments. Integrations can query `NetherRegion.top(level)` for the local threshold. In Vanilla Nether mode this returns one block below the build floor. For a position check use `NetherRegion.isNether(level, pos)`.
 
-When upgrading a 3.0.0 world, back it up first and replace the core and each installed companion together. Use the same selection of companions on both sides.
+When upgrading a 3.x world, back it up first and replace the core and each installed companion together. Use the same selection of companions on both sides.
 
 [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.1.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.2.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -178,7 +192,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.1.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.2.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Select [Hadal Depths](#hadal-depths) for deep oceans, or select one of the earlier world types listed above.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 

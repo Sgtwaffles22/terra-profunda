@@ -8,7 +8,6 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.*;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Continuous bathymetry sampled on the same four-block lattice as the surface climate. */
@@ -23,20 +22,50 @@ public final class HadalOcean {
     return t * t * (3 - 2 * t);
   }
 
-  // The contour of the continental shelf determines the extent of the basin.
-  // Use a separate climate contour for long, narrow trenches within that basin.
+  private static double noise(long seed, int x, int z, int scale) {
+    int u = Math.floorDiv(x, scale), v = Math.floorDiv(z, scale);
+    double dx = smooth(Math.floorMod(x, scale) / (double) scale);
+    double dz = smooth(Math.floorMod(z, scale) / (double) scale);
+    double value = 0;
+    for (int i = 0; i < 2; i++)
+      for (int j = 0; j < 2; j++)
+        value +=
+            (Terrain.hash(seed, u + i, scale, v + j) >>> 11)
+                * 0x1.0p-53
+                * (i == 0 ? 1 - dx : dx)
+                * (j == 0 ? 1 - dz : dz);
+    return 2 * value - 1;
+  }
+
+  public static double offshore(Climate.Sampler climate, int x, int z) {
+    return Coastline.distance(climate, x, z);
+  }
+
+  // SEA is a sentinel: leave the vanilla column intact along the coast.
   public static int floor(Climate.Sampler climate, int x, int z) {
-    var pos = new DensityFunction.SinglePointContext(x, 60, z);
-    double ocean = -climate.continentalness().compute(pos);
-    if (ocean <= .235) return SEA;
-    double shelf = smooth((ocean - .235) / .385);
-    double deep = smooth((ocean - .465) / .19);
-    double erosion = climate.erosion().compute(pos);
-    double axis = climate.weirdness().compute(pos) + .16 * erosion;
-    double trench = smooth(1.08 - Math.abs(axis) / .165);
-    double basin = 540 + 145 * erosion;
-    double depth = 28 + shelf * basin + deep * (90 + trench * (SEA - FLOOR - 118 - basin));
-    return Math.max(FLOOR, SEA - (int) Math.round(depth));
+    double distance = offshore(climate, x, z);
+    if (distance <= 100) return SEA;
+    long seed = Strata.climateSalt(climate);
+    double detail = noise(seed, x, z, 36);
+    double ridge = noise(seed, x, z, 104);
+    double start = 500 + 21 * ridge + 7 * detail;
+    double shelf = 20 + 35 * smooth((distance - 100) / (start - 100)) + 4 * detail;
+    if (distance <= start) return 62 - (int) Math.round(shelf);
+    // Alternating steep faces and shelves, with smaller incisions across the slope.
+    double slope = (distance - start) / 150.;
+    double drop =
+        .37 * smooth(slope / .33)
+            + .35 * smooth((slope - .38) / .29)
+            + .28 * smooth((slope - .72) / .28);
+    double ravine = smooth(1 - Math.abs(ridge + .13 * detail) / .14);
+    double mount = smooth((noise(seed + 1, x, z, 128) - .45) / .45);
+    double basin =
+        Math.clamp(1090 + 240 * noise(seed + 2, x, z, 224) + 72 * detail + 175 * ravine, 800, 1400);
+    basin -= mount * (420 + 100 * detail);
+    double trench = smooth((distance - 650 + 14 * detail) / 72);
+    double depth = shelf + (basin - shelf) * drop;
+    depth += trench * (62 - FLOOR - depth);
+    return Math.max(FLOOR, 62 - (int) Math.round(depth));
   }
 
   private static int sample(int[] grid, int x, int z) {
@@ -85,7 +114,7 @@ public final class HadalOcean {
     int[] grid = new int[49];
     for (int i = 0; i < 49; i++)
       grid[i] = floor(climate, x0 + 4 * (i % 7 - 1), z0 + 4 * (i / 7 - 1));
-    if (Arrays.stream(grid).min().orElse(SEA) >= 30) return;
+    if (Arrays.stream(grid).min().orElse(SEA) >= SEA) return;
     int[] beds = new int[256];
     Arrays.fill(beds, SEA);
     var pos = new BlockPos.MutableBlockPos();
@@ -93,7 +122,7 @@ public final class HadalOcean {
     for (int i = 0; i < 256; i++) {
       int x = i & 15, z = i >> 4;
       int y = sample(grid, x, z);
-      if (y < 30
+      if (y < SEA
           && c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN)
           && c.getFluidState(pos.set(x0 + x, 56, z0 + z)).is(FluidTags.WATER)
           && c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) < 56
@@ -153,8 +182,9 @@ public final class HadalOcean {
           Math.min(
               Math.min(neighbor(beds, grid, x + 1, z), neighbor(beds, grid, x - 1, z)),
               Math.min(neighbor(beds, grid, x, z - 1), neighbor(beds, grid, x, z + 1)));
-      if (bed == SEA && toe >= 30) continue;
-      int top = bed == SEA ? Math.min(30, oceanFloor.getHighestTaken(x, z)) : bed;
+      if (bed == SEA && toe >= SEA) continue;
+      int top = bed == SEA ? Math.min(49, oceanFloor.getHighestTaken(x, z)) : bed;
+      if (bed == SEA && toe >= top) continue;
       int bottom = Math.min(top, Math.min(toe, bed)) - 6;
       for (int y = top; y >= bottom; y--) {
         var block =

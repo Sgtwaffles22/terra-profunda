@@ -159,7 +159,7 @@ public final class Strata extends BiomeSource {
 
   private static final ThreadLocal<Salt> LAST = new ThreadLocal<>();
 
-  private static long climateSalt(Climate.Sampler sampler) {
+  static long climateSalt(Climate.Sampler sampler) {
     Salt cached = LAST.get();
     if (cached != null && cached.sampler.refersTo(sampler)) return cached.value;
     long a = Math.round(sampler.temperature().compute(ORIGIN) * 1000000);
