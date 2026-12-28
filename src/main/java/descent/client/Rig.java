@@ -54,6 +54,11 @@ final class Rig {
     parts.put("", root);
     for (var node : spec.parts) parts.put(node.name, get(node.parent).getChild(node.name));
     joints = parts.values().toArray(ModelPart[]::new);
+    if (id.equals("tunnel_crawler")) for (int i = 0; i < 8; i++) a[i] = get("foot" + i);
+    if (id.equals("cage3") || id.equals("cage5")) {
+      a[0] = get("door-1");
+      a[1] = get("door1");
+    }
     if (id.equals("frost_weaver"))
       for (int i = 0; i < 8; i++) {
         String name = (i < 4 ? "r" : "l") + (i % 4);
@@ -119,6 +124,18 @@ final class Rig {
     float breathe = sin(time * .12f),
         hit = sin(clamp(swing) * 3.14159f),
         nod = sin(greeting * .1428f);
+    if (id.equals("tunnel_crawler")) {
+      get("hull").y -= Math.abs(step) * 1.2f;
+      get("jaw").xRot = .25f * breathe + .86f * hit;
+      get("jaw").yRot = .5f * yaw;
+      for (int i = 0; i < 8; i++) {
+        var leg = a[i];
+        float beat = sin(stride * .8f + (i / 2) * 1.7f + (i % 2) * 3.14f);
+        leg.xRot = .52f * beat * speed;
+        leg.zRot = (i % 2 == 0 ? 1 : -1) * (.08f + .17f * hit + .08f * breathe);
+      }
+      return;
+    }
     var face = get("face");
     var body = get("body");
     var arm = get("armr");
@@ -162,6 +179,52 @@ final class Rig {
         token.z = -3.1f;
         face.xRot += .33f + .18f * breathe;
       }
+      case "train_conductor" -> {
+        off.xRot = -.9f - .9f * nod;
+        token.xRot = -off.xRot + .18f;
+        arm.xRot = -.9f + .08f * breathe;
+        tool.xRot = .8f;
+      }
+      case "station_master" -> {
+        off.xRot = -1f - .4f * sin(time * .19f);
+        token.xRot = -off.xRot;
+        arm.xRot = -.82f - .25f * nod;
+        tool.xRot = .8f;
+      }
+      case "quartermaster" -> {
+        off.xRot = -1.2f + .12f * step;
+        token.xRot = 1.4f;
+        arm.xRot = -.96f - .24f * nod;
+        tool.xRot = 1;
+        face.xRot += .2f;
+      }
+      case "construction_worker" -> {
+        carryTool(.74f - .13f * step + .3f * hit, .92f + .2f * hit);
+        off.xRot = -.78f + .12f * step;
+        token.xRot = .5f;
+      }
+      case "industrial_engineer" -> {
+        carryTool(.84f + .1f * breathe, .76f);
+        off.xRot = -.86f - .3f * nod;
+        token.zRot = .19f * time;
+      }
+      case "railway_guard" -> {
+        carryTool(.7f + .37f * hit, .73f + .35f * hit);
+        off.xRot = -.8f - .36f * hit;
+        token.xRot = 1f;
+      }
+      case "scrap_golem" -> {
+        body.zRot = .12f * step;
+        arm.xRot -= .5f * hit;
+        off.xRot -= 1.3f * hit;
+        token.xRot += .25f * breathe;
+      }
+      case "rail_stalker" -> {
+        body.xRot = .22f + .18f * speed;
+        arm.xRot -= .9f;
+        off.xRot -= .85f;
+        token.zRot = .33f * hit;
+      }
       case "engineer" -> {
         tool.zRot = .36f * sin(time * .19f) + nod;
         off.xRot -= .36f;
@@ -189,7 +252,8 @@ final class Rig {
         tool.zRot = .12f * breathe;
         arm.xRot -= .38f * nod;
       }
-      case "iron_sovereign" -> {
+      case "iron_colossus", "iron_sovereign" -> {
+        if (id.equals("iron_colossus")) get("turbine").zRot = time * (.07f + phase * .04f);
         float charge = ease(steam / 18) * (1 - ease((steam - 21) / 5));
         body.xRot = .13f + .24f * hit - .23f * charge;
         for (int i = 0; i < 3; i++)
@@ -202,6 +266,20 @@ final class Rig {
         tool.yRot = time * (.16f + .16f * phase);
         token.yRot = -tool.yRot;
       }
+    }
+  }
+
+  void motor(float travel) {
+    get("axle10").xRot = travel;
+    get("axle-11").xRot = travel;
+  }
+
+  void cage(float doors, boolean loaded) {
+    get("pallets").visible = loaded;
+    for (int s = -1; s <= 1; s += 2) {
+      var door = a[(s + 1) / 2];
+      door.x = s * 6.9f * ease(doors);
+      door.xScale = 1 - .87f * ease(doors);
     }
   }
 

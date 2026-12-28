@@ -59,7 +59,7 @@ public final class Citizen extends AbstractVillager {
     goalSelector.addGoal(0, new FloatGoal(this));
     goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
     goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
-    if (job() == 4) {
+    if (job() == 4 || job() == 13) {
       goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.08, true));
       targetSelector.addGoal(
           1,
@@ -109,8 +109,9 @@ public final class Citizen extends AbstractVillager {
 
   @Override
   public void aiStep() {
-    if (!level().isClientSide && (tickCount + getId()) % 40 == 0)
-      distant = level().getNearestPlayer(getX(), getY(), getZ(), 64, false) == null;
+    if (!level().isClientSide && (tickCount + getId()) % 60 == 0)
+      distant =
+          level().getNearestPlayer(getX(), getY(), getZ(), job() == 13 ? 64 : 40, false) == null;
     super.aiStep();
     if (greeting > 0) greeting--;
   }
@@ -183,6 +184,37 @@ public final class Citizen extends AbstractVillager {
       return InteractionResult.PASS;
     if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
     if (home == null) settle(blockPosition());
+    if (job() >= 8 && p.getItemInHand(hand).is(Guild.item("rail_pass"))) {
+      var l = p.serverLevel();
+      var at = home().north(16).above(3);
+      if (p.isShiftKeyDown()
+          && l.hasChunkAt(at.east())
+          && l.getBlockState(at.east()).is(Industry.block(Industry.Kind.DEPOT))) at = at.east();
+      var station = Transit.store(l, at, Industry.Kind.DEPOT);
+      if (job() == 8
+          && station != null
+          && p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(at)) < 49)
+        Transit.dispatch(station, p);
+      else if (job() == 10 && station != null) {
+        Transit.dispatch(station, null);
+        Industry.say(p, station.status);
+      } else if (job() == 11) {
+        var yard = Transit.store(l, home().offset(5, 0, -1), Industry.Kind.BUILDERS_YARD);
+        if (yard != null) {
+          Town.claim(yard, p);
+          yard.wake(1);
+          Industry.say(p, yard.status);
+        }
+      } else
+        Industry.say(
+            p,
+            "Depot "
+                + at.toShortString()
+                + " • Freight in "
+                + ((600 - l.getGameTime() % 600 + 19) / 20)
+                + " s");
+      return InteractionResult.CONSUME;
+    }
     if (p.isShiftKeyDown()) {
       contract(p, hand);
       return InteractionResult.CONSUME;
@@ -194,6 +226,7 @@ public final class Citizen extends AbstractVillager {
       restock = now + 24000;
     }
     int trust = reputation(p), tier = trust >= 12 ? 3 : trust >= 5 ? 2 : 1;
+    Town.price(p.serverLevel(), home(), all);
     visible = new MerchantOffers();
     visible.addAll(all.subList(0, Math.min(all.size(), 3 + tier)));
     setTradingPlayer(p);
@@ -207,7 +240,7 @@ public final class Citizen extends AbstractVillager {
   private void contract(ServerPlayer p, InteractionHand hand) {
     var l = p.serverLevel();
     var data = record(p);
-    if (job() == 4) {
+    if (job() == 4 || job() == 13) {
       if (l.getDifficulty() == Difficulty.PEACEFUL
           || l.getGameTime() < lastDefense
           || !l.getEntitiesOfClass(
@@ -257,9 +290,14 @@ public final class Citizen extends AbstractVillager {
           case 3 -> PAPER;
           case 6 -> REDSTONE;
           case 7 -> COAL;
+          case 8 -> PAPER;
+          case 9 -> RAIL;
+          case 10 -> BREAD;
+          case 11 -> STONE_BRICKS;
+          case 12 -> COPPER_INGOT;
           default -> Guild.item("rime_shard");
         };
-    int count = new int[] {8, 1, 12, 16, 0, 4, 16, 16}[j];
+    int count = new int[] {8, 1, 12, 16, 0, 4, 16, 16, 12, 8, 6, 16, 12, 0}[j];
     if (l.getGameTime() < data.getLong("Ready" + j)) {
       p.displayClientMessage(Component.translatable("descent.contract.wait"), true);
       return;
@@ -361,6 +399,34 @@ public final class Citizen extends AbstractVillager {
         sell(8, Guild.item("ore_scanner"), 1);
         sell(12, Guild.item("machine_plate"), 1);
         sell(36, Guild.item("tunnel_borer"), 1);
+      }
+      case 8, 9, 10, 11, 12, 13 -> {
+        int n = job() - 8;
+        deal(
+            new Item[] {PAPER, RAIL, BREAD, STONE_BRICKS, COPPER_INGOT, FLINT}[n],
+            8,
+            EMERALD,
+            1,
+            12);
+        String[][] stock = {
+          {"rail_pass", "minecraft:rail", "call_button", "depot", "rail_switch"},
+          {"rail_signal", "rail_switch", "depot", "track_layer", "gearbox_upgrade"},
+          {"roller_belt", "waybill", "warehouse", "freight_dock", "freight_platform"},
+          {"shaft_brace", "tunnel_lamp", "landing_gate", "builders_yard", "lift_panel"},
+          {"machine_plate", "crusher", "industrial_smelter", "gearbox_upgrade", "horizontal_borer"},
+          {
+            "minecraft:arrow",
+            "minecraft:shield",
+            "minecraft:iron_sword",
+            "minecraft:crossbow",
+            "minecraft:golden_apple"
+          }
+        };
+        for (int i = 0; i < 5; i++)
+          sell(
+              new int[] {2, 5, 8, 14, 28}[i],
+              Guild.item(stock[n][i]),
+              n == 0 && i == 1 || n == 3 && i == 0 ? 8 : 1);
       }
       case 5 -> {
         deal(QUARTZ, 10, EMERALD, 2, 12);

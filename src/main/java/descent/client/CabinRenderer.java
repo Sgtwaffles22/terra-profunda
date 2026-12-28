@@ -15,7 +15,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 public final class CabinRenderer extends EntityRenderer<Lift> {
-  private final Mesh cabin;
+  private final Mesh cabin, cage3, cage5;
 
   private record Mesh(Rig rig, ResourceLocation skin, RenderType base, RenderType glow) {
     static Mesh load(ResourceManager resources, String id) {
@@ -52,6 +52,7 @@ public final class CabinRenderer extends EntityRenderer<Lift> {
 
   private static void registerModels(EntityRenderersEvent.RegisterRenderers event) {
     event.registerEntityRenderer(Descent.LIFT.get(), CabinRenderer::new);
+    event.registerEntityRenderer(Transit.TYPE.get(), RailRenderer::new);
     event.registerBlockEntityRenderer(
         LiftWorks.SIGNS.get(),
         ctx -> {
@@ -101,9 +102,20 @@ public final class CabinRenderer extends EntityRenderer<Lift> {
             boolean on = be.getBlockState().getValue(Industry.ON);
             if (!head
                 && (!on
-                    || be.kind != Industry.Kind.DRILL_RIG && be.kind != Industry.Kind.TUNNEL_BORER))
-              return;
-            int r = head && on ? 2 : 0;
+                    || be.kind != Industry.Kind.DRILL_RIG
+                        && be.kind != Industry.Kind.TUNNEL_BORER
+                        && be.kind != Industry.Kind.HORIZONTAL_BORER
+                        && be.kind != Industry.Kind.TRACK_LAYER
+                        && be.kind != Industry.Kind.CRUSHER
+                        && be.kind != Industry.Kind.INDUSTRIAL_SMELTER)) return;
+            double distance =
+                net.minecraft.client.Minecraft.getInstance()
+                    .gameRenderer
+                    .getMainCamera()
+                    .getPosition()
+                    .distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()));
+            if (distance > 48 * 48) return;
+            int r = head && on && distance < 28 * 28 ? 2 : 0;
             var mesh = head ? cutter : flywheel;
             float turn = ((be.getLevel().getGameTime() % 1200) + partial) * (float) Math.PI / 8;
             for (int x = -r; x <= r; x++)
@@ -117,6 +129,60 @@ public final class CabinRenderer extends EntityRenderer<Lift> {
           };
         });
     if (ModList.get().isLoaded("create")) Spindle.register(event);
+  }
+
+  public static final class RailRenderer extends EntityRenderer<Transit> {
+    private final Mesh passenger, cargo, wheel;
+
+    RailRenderer(EntityRendererProvider.Context ctx) {
+      super(ctx);
+      passenger = Mesh.load(ctx.getResourceManager(), "passenger_motor");
+      cargo = Mesh.load(ctx.getResourceManager(), "freight_motor");
+      wheel = Mesh.load(ctx.getResourceManager(), "roadheader");
+    }
+
+    private Mesh mesh(Transit car) {
+      return car.mode() == 0 ? passenger : car.mode() == 1 ? cargo : wheel;
+    }
+
+    public ResourceLocation getTextureLocation(Transit car) {
+      return mesh(car).skin;
+    }
+
+    public void render(
+        Transit car,
+        float yaw,
+        float partial,
+        PoseStack pose,
+        MultiBufferSource buffers,
+        int light) {
+      pose.pushPose();
+      pose.mulPose(Axis.YP.rotationDegrees(180 - car.heading().toYRot()));
+      var m = mesh(car);
+      if (car.mode() < 2) {
+        double travel =
+            ((car.getX() - car.xo) * partial + car.xo + (car.getZ() - car.zo) * partial + car.zo);
+        m.rig.motor((float) (travel % (2 * Math.PI / 4.7)) * 4.7f);
+        m.draw(pose, buffers, light);
+      } else {
+        int n = car.mode() - 2;
+        float size = n == 0 ? 2.35f : 3.28f;
+        var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        float t = (car.tickCount + partial) * .48f;
+        int radius = camera.getPosition().distanceToSqr(car.position()) > 900 ? 0 : 1;
+        for (int x = -radius; x <= radius; x++) {
+          pose.pushPose();
+          pose.translate(x * (n == 0 ? 1.55 : 2.18), .36, 0);
+          float span = x == 0 ? size : size * .61f;
+          pose.scale(span, span, 1);
+          m.rig.get("disc").zRot = x == 0 ? t : -t;
+          m.draw(pose, buffers, light);
+          pose.popPose();
+        }
+      }
+      pose.popPose();
+      super.render(car, yaw, partial, pose, buffers, light);
+    }
   }
 
   private static final class Spindle {
@@ -160,6 +226,8 @@ public final class CabinRenderer extends EntityRenderer<Lift> {
   private CabinRenderer(EntityRendererProvider.Context ctx) {
     super(ctx);
     cabin = Mesh.load(ctx.getResourceManager(), "cabin");
+    cage3 = Mesh.load(ctx.getResourceManager(), "cage3");
+    cage5 = Mesh.load(ctx.getResourceManager(), "cage5");
   }
 
   @Override
@@ -173,14 +241,21 @@ public final class CabinRenderer extends EntityRenderer<Lift> {
     pose.pushPose();
     pose.mulPose(Axis.YP.rotationDegrees(180 - car.facing().toYRot()));
     float height = (float) (car.yo + partial * (car.getY() - car.yo));
-    for (int i = 0; i < car.lanes(); i++) {
-      cabin.rig.cabin(car.doors(partial), height, car.freight(), i + 1 < car.lanes());
-      cabin.rig.get("wallL").visible = i == 0;
-      cabin.rig.get("wallR").visible = i + 1 == car.lanes();
-      if (car.braked()) cabin.rig.get("brake").y += 1.5f;
-      cabin.draw(pose, buffers, light, car.paint() | 0xff000000);
-      pose.translate(1, 0, 0);
-    }
+    if (car.span() > 1) {
+      var rig = car.span() == 3 ? cage3 : cage5;
+      pose.translate(0, 0, -(car.span() - 1) / 2.);
+      pose.scale(car.span(), 1, car.span());
+      rig.rig.cage(car.doors(partial), car.freight());
+      rig.draw(pose, buffers, light, car.paint() | 0xff000000);
+    } else
+      for (int i = 0; i < car.lanes(); i++) {
+        cabin.rig.cabin(car.doors(partial), height, car.freight(), i + 1 < car.lanes());
+        cabin.rig.get("wallL").visible = i == 0;
+        cabin.rig.get("wallR").visible = i + 1 == car.lanes();
+        if (car.braked()) cabin.rig.get("brake").y += 1.5f;
+        cabin.draw(pose, buffers, light, car.paint() | 0xff000000);
+        pose.translate(1, 0, 0);
+      }
     pose.popPose();
     super.render(car, yaw, partial, pose, buffers, light);
   }

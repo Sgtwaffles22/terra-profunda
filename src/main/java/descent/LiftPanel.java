@@ -89,6 +89,24 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
       Player user,
       InteractionHand hand,
       BlockHitResult hit) {
+    if (stack.is(Items.REDSTONE) || stack.is(Items.SLIME_BALL)) {
+      if (user instanceof ServerPlayer p
+          && p.mayBuild()
+          && l.mayInteract(p, pos)
+          && l.getBlockEntity(pos) instanceof Sign sign) {
+        if (stack.is(Items.REDSTONE)) sign.pace = (sign.pace + 1) % 3;
+        else sign.ramp = (sign.ramp + 1) % 3;
+        sign.rename(sign.label);
+        Industry.say(
+            p,
+            "Speed "
+                + new String[] {"Normal", "Quick", "Slow"}[sign.pace]
+                + " • Acceleration "
+                + new String[] {"Normal", "Firm", "Gentle"}[sign.ramp]);
+        flash(p.serverLevel(), pos);
+      }
+      return ItemInteractionResult.sidedSuccess(l.isClientSide);
+    }
     if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
       if (user instanceof ServerPlayer p
           && user.mayBuild()
@@ -131,6 +149,7 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
 
   public static final class Sign extends BlockEntity {
     private int tint = -1;
+    int pace, ramp;
 
     public int tint() {
       return tint;
@@ -162,6 +181,8 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
       super.saveAdditional(tag, lookup);
       tag.putString("Label", label);
       tag.putInt("Tint", tint);
+      tag.putInt("Pace", pace);
+      tag.putInt("Ramp", ramp);
     }
 
     @Override
@@ -169,6 +190,8 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
       super.loadAdditional(tag, lookup);
       label = tag.getString("Label");
       tint = tag.contains("Tint") ? tag.getInt("Tint") : -1;
+      pace = Math.clamp(tag.getInt("Pace"), 0, 2);
+      ramp = Math.clamp(tag.getInt("Ramp"), 0, 2);
     }
 
     @Override

@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:adventure/root",
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "descent:rail_pass"
+    },
+    "title": "All Aboard",
+    "description": "Reach another depot by train",
+    "frame": "goal"
+  }
+}

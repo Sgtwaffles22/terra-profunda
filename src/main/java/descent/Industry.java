@@ -31,7 +31,18 @@ public final class Industry {
     TUNNEL_BORER,
     ROLLER_BELT,
     WORKSHOP,
-    ROTARY_HEAD
+    ROTARY_HEAD,
+    HORIZONTAL_BORER,
+    TRACK_LAYER,
+    CRUSHER,
+    INDUSTRIAL_SMELTER,
+    DEPOT,
+    BUILDERS_YARD,
+    RAIL_SIGNAL,
+    RAIL_SWITCH,
+    CALL_BUTTON,
+    WAREHOUSE,
+    FREIGHT_PLATFORM
   }
 
   public static final Map<Kind, DeferredBlock<Machine>> blocks = new EnumMap<>(Kind.class);
@@ -162,6 +173,13 @@ public final class Industry {
         BlockGetter l,
         BlockPos p,
         net.minecraft.world.phys.shapes.CollisionContext c) {
+      if (kind == Kind.CALL_BUTTON)
+        return switch (s.getValue(FACE)) {
+          case NORTH -> box(2, 0, 6, 14, 16, 16);
+          case EAST -> box(0, 0, 2, 10, 16, 14);
+          case SOUTH -> box(2, 0, 0, 14, 16, 10);
+          default -> box(6, 0, 2, 16, 16, 14);
+        };
       return kind == Kind.ROLLER_BELT ? box(0, 0, 0, 16, 7, 16) : super.getShape(s, l, p, c);
     }
 
@@ -204,6 +222,7 @@ public final class Industry {
       if (p instanceof ServerPlayer user
           && l.getBlockEntity(pos) instanceof Works w
           && w.claim(user)) {
+        if (Railway.offer(w, user, held)) return ItemInteractionResult.SUCCESS;
         if (kind == Kind.WORKSHOP && held.is(BILL.get())) Orders.bind(user, w, held);
         else {
           var rest = ItemHandlerHelper.insertItemStacked(w.port, held.copy(), false);
@@ -220,6 +239,7 @@ public final class Industry {
           && kind != Kind.ROTARY_HEAD
           && l.getBlockEntity(pos) instanceof Works w
           && w.claim(user)) {
+        if (Railway.use(w, user)) return InteractionResult.SUCCESS;
         if (p.isShiftKeyDown()) {
           if (w.miner() && s.getValue(ON)) w.stop(user.serverLevel(), "Stopped");
           else {
@@ -247,7 +267,10 @@ public final class Industry {
     int depth, heat;
     String status = "Ready";
     private boolean internal;
-    private final ItemStackHandler stock;
+    final ItemStackHandler stock;
+    int profile;
+    boolean received;
+    Transit cutter;
     public final IItemHandler port;
 
     Works(BlockPos pos, BlockState s) {
@@ -257,10 +280,18 @@ public final class Industry {
           new ItemStackHandler(
               kind == Kind.ROLLER_BELT
                   ? 1
-                  : kind == Kind.ROTARY_HEAD ? 0 : kind == Kind.WORKSHOP ? 6 : 30) {
+                  : kind == Kind.ROTARY_HEAD
+                      ? 0
+                      : kind == Kind.WORKSHOP
+                          ? 6
+                          : kind == Kind.WAREHOUSE || kind == Kind.FREIGHT_PLATFORM ? 9 : 30) {
             protected void onContentsChanged(int slot) {
               setChanged();
-              if (!internal && !isRemoved() && !miner()) wake(6);
+              if (!internal
+                  && !isRemoved()
+                  && !miner()
+                  && kind != Kind.WAREHOUSE
+                  && kind != Kind.FREIGHT_PLATFORM) wake(6);
             }
           };
       port =
@@ -278,7 +309,10 @@ public final class Industry {
             }
 
             public boolean isItemValid(int slot, ItemStack s) {
-              if (kind == Kind.ROLLER_BELT) return true;
+              if (kind == Kind.ROLLER_BELT
+                  || kind == Kind.WAREHOUSE
+                  || kind == Kind.FREIGHT_PLATFORM) return true;
+              if (Railway.special(kind)) return Railway.accepts(kind, slot, s);
               return switch (slot) {
                 case 0 ->
                     (kind != Kind.TUNNEL_BORER || !Guild.create)
@@ -296,7 +330,11 @@ public final class Industry {
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-              return isItemValid(slot, stack) ? stock.insertItem(slot, stack, simulate) : stack;
+              if (!isItemValid(slot, stack)) return stack;
+              var rest = stock.insertItem(slot, stack, simulate);
+              if (!simulate && kind == Kind.WAREHOUSE && rest.getCount() < stack.getCount())
+                received = false;
+              return rest;
             }
 
             public ItemStack extractItem(int slot, int count, boolean simulate) {
@@ -307,26 +345,42 @@ public final class Industry {
 
     public void onLoad() {
       super.onLoad();
+      if (kind == Kind.DEPOT
+          || kind == Kind.BUILDERS_YARD
+          || kind == Kind.RAIL_SWITCH
+          || kind == Kind.RAIL_SIGNAL
+          || Railway.processor(kind)) wake(40);
       if (kind == Kind.WORKSHOP
           || kind == Kind.ROLLER_BELT && !stock.getStackInSlot(0).isEmpty()
           || miner() && getBlockState().getValue(ON)) wake(20);
     }
 
     boolean miner() {
-      return kind == Kind.DRILL_RIG || kind == Kind.TUNNEL_BORER;
+      return kind == Kind.DRILL_RIG || kind == Kind.TUNNEL_BORER || Railway.borer(kind);
     }
 
     int first() {
-      return kind == Kind.ROLLER_BELT ? 0 : 3;
+      return kind == Kind.ROLLER_BELT || kind == Kind.WAREHOUSE || kind == Kind.FREIGHT_PLATFORM
+          ? 0
+          : Railway.borer(kind) ? 4 : 3;
     }
 
     boolean claim(ServerPlayer p) {
+      if (kind == Kind.DEPOT
+          || kind == Kind.RAIL_SIGNAL
+          || kind == Kind.RAIL_SWITCH
+          || kind == Kind.CALL_BUTTON
+          || kind == Kind.WAREHOUSE
+          || kind == Kind.FREIGHT_PLATFORM
+          || kind == Kind.BUILDERS_YARD)
+        return !p.isSpectator() && p.serverLevel().mayInteract(p, worldPosition);
       if (!p.mayBuild() || p.isSpectator() || !p.serverLevel().mayInteract(p, worldPosition))
         return false;
       if (owner != null && !owner.equals(p.getUUID())) {
         say(p, "Owned by another miner");
         return false;
       }
+
       if (owner == null) {
         owner = p.getUUID();
         setChanged();
@@ -339,6 +393,7 @@ public final class Industry {
     }
 
     String report() {
+      if (Railway.borer(kind)) return Railway.report(this);
       return status
           + "  |  "
           + (miner() ? "Y " + (worldPosition.getY() - depth) + "  " : "")
@@ -364,12 +419,12 @@ public final class Industry {
         level.setBlock(worldPosition, s.setValue(ON, yes), 2);
     }
 
-    private float speed(ServerLevel l) {
+    float speed(ServerLevel l) {
       float rpm =
           l.getBlockEntity(worldPosition.above()) instanceof LiftWorks.Drive top
               ? Math.abs(top.rpm())
               : -1;
-      if (kind == Kind.TUNNEL_BORER) return rpm;
+      if (kind == Kind.TUNNEL_BORER || Railway.borer(kind)) return rpm;
       for (Direction d : Direction.Plane.HORIZONTAL) {
         var b = worldPosition.relative(d);
         if (l.hasChunkAt(b) && l.getBlockEntity(b) instanceof LiftWorks.Drive drive)
@@ -379,7 +434,11 @@ public final class Industry {
     }
 
     void retract(ServerLevel l) {
-      if (!miner() || depth == 0) return;
+      if (cutter != null) {
+        cutter.discard();
+        cutter = null;
+      }
+      if (!miner() || depth == 0 || Railway.borer(kind)) return;
       var head = worldPosition.below(depth);
       if (l.getBlockState(head).is(block(Kind.ROTARY_HEAD))
           && l.getBlockEntity(head) instanceof Works w
@@ -394,7 +453,7 @@ public final class Industry {
       if (owner != null && l.getPlayerByUUID(owner) instanceof ServerPlayer p) say(p, report());
     }
 
-    private static Item ingot(ItemStack in) {
+    static Item ingot(ItemStack in) {
       return in.is(Items.RAW_IRON)
           ? Items.IRON_INGOT
           : in.is(Items.RAW_GOLD)
@@ -405,6 +464,10 @@ public final class Industry {
     void work(ServerLevel l) {
       internal = true;
       try {
+        if (Railway.special(kind) && !Railway.borer(kind)) {
+          Railway.tick(l, this);
+          return;
+        }
         if (kind == Kind.ROLLER_BELT) {
           belt(l);
           return;
@@ -424,7 +487,8 @@ public final class Industry {
           return;
         }
         float rpm = speed(l);
-        if (rpm == 0 || kind == Kind.TUNNEL_BORER && Guild.create && rpm < 1) {
+        if (rpm == 0
+            || (kind == Kind.TUNNEL_BORER || Railway.borer(kind)) && Guild.create && rpm < 1) {
           stop(l, "Power a Crown Drive on top");
           return;
         }
@@ -432,7 +496,7 @@ public final class Industry {
           stop(l, "Load coal");
           return;
         }
-        var failure = cut(l, p);
+        var failure = Railway.borer(kind) ? Railway.cut(l, p, this) : cut(l, p);
         if (failure != null) {
           stop(l, failure);
           return;
@@ -440,13 +504,17 @@ public final class Industry {
         if (rpm < 0) {
           if (heat == 0) {
             stock.extractItem(0, 1, false);
-            heat = kind == Kind.TUNNEL_BORER ? 2 : 12;
+            heat = kind == Kind.TUNNEL_BORER || Railway.borer(kind) ? 2 : 12;
           }
           heat--;
         }
-        status = "Drilling";
+        status = Railway.borer(kind) ? "Advancing" : "Drilling";
         setChanged();
-        wake(rpm < 0 ? 30 : Math.clamp(Math.round(480 / rpm), 6, 60));
+        int delay = rpm < 0 ? 30 : Math.clamp(Math.round(480 / rpm), 6, 60);
+        if (Railway.borer(kind))
+          delay = Math.max(6, delay / (stock.getStackInSlot(3).isEmpty() ? 1 : 2));
+        if (kind == Kind.HORIZONTAL_BORER) Transit.cut(l, this, delay);
+        wake(delay);
       } finally {
         internal = false;
       }
@@ -592,7 +660,7 @@ public final class Industry {
       return null;
     }
 
-    private boolean rock(BlockState s) {
+    boolean rock(BlockState s) {
       return ore(s)
           || s.is(Tags.Blocks.STONES)
           || s.is(BlockTags.BASE_STONE_OVERWORLD)
@@ -618,6 +686,8 @@ public final class Industry {
       if (town != null) t.putLong("Town", town.asLong());
       if (route != null) t.putLong("Route", route.asLong());
       t.putInt("Depth", depth);
+      t.putInt("Profile", profile);
+      t.putBoolean("Received", received);
       t.putInt("Heat", heat);
       t.putString("Status", status);
     }
@@ -628,7 +698,9 @@ public final class Industry {
       owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
       town = t.contains("Town") ? BlockPos.of(t.getLong("Town")) : null;
       route = t.contains("Route") ? BlockPos.of(t.getLong("Route")) : null;
+      received = t.getBoolean("Received");
       depth = t.getInt("Depth");
+      profile = Math.clamp(t.getInt("Profile"), 0, 2);
       heat = t.getInt("Heat");
       status = t.getString("Status");
     }

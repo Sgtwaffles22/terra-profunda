@@ -65,6 +65,7 @@ final class GuildProbe {
         break;
       }
       require(center != null, "missing " + name);
+      RailProbe.district(l, player, center, i, create);
       require(
           l.getBlockState(center.offset(-2, 1, -11)).is(Industry.block(Industry.Kind.WORKSHOP)),
           "factory " + name);
@@ -137,7 +138,7 @@ final class GuildProbe {
     }
     var home = new BlockPos(53, -900, 53);
     player.setPos(53, -900, 53);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 14; i++) {
       var c = Guild.person(i).create(l);
       c.settle(home);
       c.moveTo(home, 0, 0);
@@ -181,6 +182,6 @@ final class GuildProbe {
     }
     require(chief.phase() == 3, "phase");
     System.out.println(
-        "PROBE 48 trades, payments, restorable stock, trust, contracts, three boss phases");
+        "PROBE 84 trades, payments, restorable stock, trust, contracts, three boss phases");
   }
 }

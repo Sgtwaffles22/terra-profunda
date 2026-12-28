@@ -61,6 +61,26 @@ public final class CreateWinch extends KineticBlock implements EntityBlock {
         .setValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.EXTRACTING, true);
   }
 
+  static void station(WorldGenLevel l, BlockPos b, boolean dir) {
+    if (l.getBlockEntity(b)
+        instanceof com.simibubi.create.content.trains.station.StationBlockEntity be) {
+      var tag = new net.minecraft.nbt.CompoundTag();
+      tag.put("TargetTrack", net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(0, 0, -3)));
+      tag.putBoolean("TargetDirection", dir);
+      tag.putBoolean("Ortho", true);
+      be.edgePoint.read(tag, l.registryAccess(), false);
+      be.setChanged();
+    }
+  }
+
+  static BlockState straight(BlockState s, boolean x) {
+    return x
+        ? track(s)
+        : s.setValue(
+            com.simibubi.create.content.trains.track.TrackBlock.SHAPE,
+            com.simibubi.create.content.trains.track.TrackShape.ZO);
+  }
+
   static BlockState track(BlockState state) {
     return state.setValue(
         com.simibubi.create.content.trains.track.TrackBlock.SHAPE,

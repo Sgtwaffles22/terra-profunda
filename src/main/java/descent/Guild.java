@@ -35,9 +35,23 @@ public final class Guild {
           "settlement_guard",
           "deep_merchant",
           "machinist",
-          "mining_foreman");
+          "mining_foreman",
+          "train_conductor",
+          "station_master",
+          "quartermaster",
+          "construction_worker",
+          "industrial_engineer",
+          "railway_guard");
   public static final List<String> FOES =
-      List.of("hollowed", "ironbound_raider", "ashen_legion", "iron_sovereign");
+      List.of(
+          "hollowed",
+          "ironbound_raider",
+          "ashen_legion",
+          "iron_sovereign",
+          "tunnel_crawler",
+          "scrap_golem",
+          "rail_stalker",
+          "iron_colossus");
   static final Map<String, DeferredHolder<EntityType<?>, EntityType<Citizen>>> PEOPLE =
       new LinkedHashMap<>();
   static final Map<String, DeferredHolder<EntityType<?>, EntityType<Invader>>> ENEMIES =
@@ -63,13 +77,13 @@ public final class Guild {
           () -> new DeferredSpawnEggItem(type, 0xffffff, 0xffffff, new Item.Properties()));
     }
     for (String id : FOES) {
-      boolean boss = id.equals("iron_sovereign");
+      boolean boss = id.equals("iron_sovereign") || id.equals("iron_colossus");
       var type =
           Descent.ENTITIES.register(
               id,
               () ->
                   EntityType.Builder.<Invader>of(Invader::new, MobCategory.MONSTER)
-                      .sized(boss ? 1f : .68f, 1.96f)
+                      .sized(boss ? 1f : .68f, id.equals("tunnel_crawler") ? .95f : 1.96f)
                       .fireImmune()
                       .build("descent:" + id));
       ENEMIES.put(id, type);
@@ -139,7 +153,7 @@ public final class Guild {
             e.put(
                 t.get(),
                 Villager.createAttributes()
-                    .add(Attributes.MAX_HEALTH, id.equals("settlement_guard") ? 58 : 30)
+                    .add(Attributes.MAX_HEALTH, id.endsWith("guard") ? 58 : 30)
                     .add(Attributes.ATTACK_DAMAGE, 7)
                     .add(Attributes.MOVEMENT_SPEED, .29)
                     .add(Attributes.FOLLOW_RANGE, 18)
@@ -147,15 +161,15 @@ public final class Guild {
     ENEMIES.forEach(
         (id, t) -> {
           int i = FOES.indexOf(id);
-          boolean boss = i == 3;
+          boolean boss = i == 3 || i == 7;
           e.put(
               t.get(),
               Monster.createMonsterAttributes()
-                  .add(Attributes.SCALE, boss ? 1.65 : 1)
-                  .add(Attributes.MAX_HEALTH, boss ? 270 : 24 + i * 6)
-                  .add(Attributes.ATTACK_DAMAGE, boss ? 10 : 4 + i)
+                  .add(Attributes.SCALE, i == 7 ? 2.1 : boss ? 1.65 : 1)
+                  .add(Attributes.MAX_HEALTH, i == 7 ? 360 : boss ? 270 : 24 + i * 6)
+                  .add(Attributes.ATTACK_DAMAGE, boss ? 10 : 4 + i % 4)
                   .add(Attributes.ARMOR, boss ? 16 : i * 3)
-                  .add(Attributes.MOVEMENT_SPEED, boss ? .21 : .255)
+                  .add(Attributes.MOVEMENT_SPEED, i == 6 ? .34 : i == 5 ? .17 : boss ? .21 : .255)
                   .add(Attributes.KNOCKBACK_RESISTANCE, boss ? .9 : .1)
                   .build());
         });

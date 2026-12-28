@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WTW",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "T": {
+      "item": "minecraft:rail"
+    },
+    "W": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "descent:rail_pass",
+    "count": 1
+  }
+}

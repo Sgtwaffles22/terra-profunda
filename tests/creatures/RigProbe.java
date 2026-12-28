@@ -96,6 +96,17 @@ public class RigProbe implements VertexConsumer {
     var sink = new RigProbe();
     sink.lifts();
     WorkerGrip.verify();
+    for (String id : List.of("cage3", "cage5", "passenger_motor", "freight_motor", "roadheader")) {
+      var model = load(id);
+      var still = sink.mesh(model);
+      for (int n = 1; n < 81; n++) {
+        if (id.startsWith("cage")) model.cage(n / 80f, false);
+        else if (id.equals("roadheader")) model.get("disc").zRot = .15f * n;
+        else model.motor(.08f * n);
+        if (still.equals(sink.mesh(model))) throw new AssertionError(id + " static");
+      }
+      System.out.println("RIG " + id + " passed");
+    }
     for (var part : List.of("cutter", "flywheel", "crown")) {
       var rig = load(part);
       var rest = sink.mesh(rig);
@@ -123,6 +134,16 @@ public class RigProbe implements VertexConsumer {
             "engineer",
             "machinist",
             "mining_foreman",
+            "train_conductor",
+            "station_master",
+            "quartermaster",
+            "construction_worker",
+            "industrial_engineer",
+            "railway_guard",
+            "tunnel_crawler",
+            "scrap_golem",
+            "rail_stalker",
+            "iron_colossus",
             "blacksmith",
             "cartographer",
             "settlement_guard",
@@ -142,7 +163,7 @@ public class RigProbe implements VertexConsumer {
       rig.market(0, 0, 0, 0, 0, 0, 0, -1, 3, 1);
       if (!sink.mesh(rig).equals(idle)) throw new AssertionError(job + " leaked pose");
     }
-    System.out.println("RIG all 12 settlement characters, 960 animation samples");
+    System.out.println("RIG all 22 settlement characters, 1760 animation samples");
     for (String id : IDS) {
       var rig = load(id);
       var idle = sink.sample(rig, 0, 0, 0, -1, false);

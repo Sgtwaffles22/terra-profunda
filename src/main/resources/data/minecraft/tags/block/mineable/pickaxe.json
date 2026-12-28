@@ -26,6 +26,19 @@
       "id": "descent:crown_drive",
       "required": false
     },
-    "descent:rotary_head"
+    "descent:rotary_head",
+    "descent:horizontal_borer",
+    "descent:track_layer",
+    "descent:crusher",
+    "descent:industrial_smelter",
+    "descent:depot",
+    "descent:builders_yard",
+    "descent:rail_signal",
+    "descent:rail_switch",
+    "descent:call_button",
+    "descent:warehouse",
+    "descent:freight_platform",
+    "descent:tunnel_lining",
+    "descent:tunnel_lamp"
   ]
 }

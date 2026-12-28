@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:adventure/root",
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "descent:gearbox_upgrade"
+    },
+    "title": "Last Shift",
+    "description": "Defeat the Iron Colossus",
+    "frame": "challenge"
+  }
+}

@@ -26,6 +26,80 @@ public final class Lift extends Display.BlockDisplay {
       SynchedEntityData.defineId(Lift.class, EntityDataSerializers.INT);
   private static final int TRIPLE = 64, FAST = 128, BRAKED = 256;
 
+  private List<ItemStack> pallets;
+  private int pace, ramp;
+
+  private static int span(Action a) {
+    return switch (a) {
+      case CABIN3, BULK3 -> 3;
+      case CABIN5, BULK5 -> 5;
+      default -> 1;
+    };
+  }
+
+  public int span() {
+    return flag(1024) ? 5 : flag(512) ? 3 : 1;
+  }
+
+  private boolean covers(BlockPos pos) {
+    var offset = pos.subtract(blockPosition());
+    var d = facing();
+    int ahead = offset.getX() * d.getStepX() + offset.getZ() * d.getStepZ();
+    int across = offset.getX() * right().getStepX() + offset.getZ() * right().getStepZ();
+    return ahead >= 0 && ahead < span() && Math.abs(across) <= span() / 2;
+  }
+
+  private static boolean square(
+      Level l, BlockPos front, Direction d, int span, int low, int high, boolean checkCars) {
+    if (low < l.getMinBuildHeight() || high >= l.getMaxBuildHeight()) return false;
+    // One shaft-wide lookup instead of a full-height entity query per column.
+    if (checkCars) {
+      var area =
+          room(
+              new AABB(front.atY(l.getMinBuildHeight())).expandTowards(0, l.getHeight(), 0),
+              d,
+              span);
+      if (!l.getEntitiesOfClass(
+              Lift.class,
+              area.inflate(5, 0, 5),
+              car -> {
+                if (!car.isAlive()
+                    || car.arrived
+                        && car.action == Action.CALL
+                        && sameLane(front, car.blockPosition())) return false;
+                var footprint = room(new AABB(car.blockPosition()), car.facing(), car.span());
+                return area.intersects(
+                    footprint.expandTowards(
+                        (car.lanes() - 1) * car.right().getStepX(),
+                        0,
+                        (car.lanes() - 1) * car.right().getStepZ()));
+              })
+          .isEmpty()) return false;
+    }
+    for (int i = -span / 2; i <= span / 2; i++)
+      for (int j = 0; j < span; j++) {
+        var column = front.relative(d, j).relative(d.getClockWise(), i);
+        if (!l.hasChunkAt(column) || !l.getWorldBorder().isWithinBounds(column)) return false;
+        var pos = column.mutable();
+        var chunk = l.getChunkAt(pos);
+        for (int y = low; y <= high; y++) {
+          pos.setY(y);
+          var state = chunk.getBlockState(pos);
+          if (!state.isAir() && !(i == 0 && j == 0 && state.getBlock() instanceof LandingGate))
+            return false;
+          if (chunk.getSection(l.getSectionIndex(y)).hasOnlyAir()) y |= 15;
+        }
+      }
+    return true;
+  }
+
+  private static AABB room(AABB box, Direction facing, int n) {
+    var right = facing.getClockWise();
+    return box.inflate(
+            Math.abs(right.getStepX()) * (n / 2), 0, Math.abs(right.getStepZ()) * (n / 2))
+        .expandTowards(facing.getStepX() * (n - 1), 0, facing.getStepZ() * (n - 1));
+  }
+
   public boolean braked() {
     return flag(BRAKED);
   }
@@ -103,7 +177,7 @@ public final class Lift extends Display.BlockDisplay {
 
   @Override
   public AABB getBoundingBoxForCulling() {
-    return getBoundingBox().inflate(2, 0, 2).expandTowards(0, 2.2, 0);
+    return room(getBoundingBox(), facing(), span()).inflate(2, 0, 2).expandTowards(0, 2.2, 0);
   }
 
   private static boolean clear(Level l, BlockPos p) {
@@ -167,10 +241,11 @@ public final class Lift extends Display.BlockDisplay {
         Lift.class,
         new AABB(shaft.atY(l.getMinBuildHeight()))
             .expandTowards(0, l.getHeight(), 0)
-            .inflate(2, 0, 2),
+            .inflate(5, 0, 5),
         car ->
             car.isAlive()
-                && (sameLane(car.blockPosition(), shaft)
+                && (car.covers(shaft)
+                    || sameLane(car.blockPosition(), shaft)
                     || car.wide() && sameLane(car.blockPosition().relative(car.right()), shaft)
                     || car.lanes() == 3
                         && sameLane(car.blockPosition().relative(car.right(), 2), shaft)));
@@ -230,7 +305,15 @@ public final class Lift extends Display.BlockDisplay {
   public static String dispatch(
       ServerLevel l, BlockPos from, BlockPos to, ServerPlayer p, Action mode) {
     int size = width(mode);
-    boolean pair = size > 1, ride = pair || mode == Action.RIDE || mode == Action.EXPRESS;
+    boolean pair = size > 1,
+        ride =
+            pair
+                || mode == Action.RIDE
+                || mode == Action.EXPRESS
+                || mode == Action.CABIN3
+                || mode == Action.CABIN5;
+    int n = span(mode);
+    boolean bulk = mode == Action.BULK3 || mode == Action.BULK5;
     AbstractMinecart cart = null;
     if (mode == Action.CART) {
       if (p == null || !l.hasChunkAt(from) || !l.hasChunkAt(to) || !Gates.active(l))
@@ -279,7 +362,15 @@ public final class Lift extends Display.BlockDisplay {
         parked.add(car);
       }
     }
+    if (n > 1
+        && (!square(l, shaft, dir, n, low, high + 2, true)
+            || !l.getEntitiesOfClass(
+                    LivingEntity.class,
+                    room(new AABB(shaft.atY(low)).expandTowards(0, high - low + 2, 0), dir, n),
+                    Entity::isAlive)
+                .isEmpty())) return "blocked";
     float rpm = LiftWorks.rpm(l, from);
+    if (bulk && Guild.create && rpm <= 0) return "power";
     if (rpm == 0) return "power";
     var car = new Lift(Descent.LIFT.get(), l);
     if (mode == Action.FREIGHT) {
@@ -291,21 +382,33 @@ public final class Lift extends Display.BlockDisplay {
       if (!b.items.insertItem(0, stack, true).isEmpty()) return "full";
       car.shipment = stack.copy();
     }
+    if (bulk) {
+      var source =
+          Transit.store(l, from.relative(dir.getOpposite()), Industry.Kind.FREIGHT_PLATFORM);
+      var dest = Transit.store(l, to.relative(dir.getOpposite()), Industry.Kind.FREIGHT_PLATFORM);
+      if (source == null || dest == null) return "platform";
+      car.pallets = Transit.snapshot(source);
+      if (!Transit.transfer(source, dest, car.pallets, false)) return "platform";
+    }
     car.action = mode;
     car.start = from.immutable();
     car.end = to.immutable();
     car.powered = rpm > 0;
     car.wait = pair ? 100 : 0;
     var panel = from.relative(dir.getOpposite()).above();
-    if (l.hasChunkAt(panel) && l.getBlockEntity(panel) instanceof LiftPanel.Sign sign)
+    if (l.hasChunkAt(panel) && l.getBlockEntity(panel) instanceof LiftPanel.Sign sign) {
       car.entityData.set(PAINT, sign.tint());
+      car.pace = sign.pace;
+      car.ramp = sign.ramp;
+    }
     car.entityData.set(
         FLAGS,
-        (size == 3 ? TRIPLE : 0)
+        (n == 5 ? 1024 : n == 3 ? 512 : 0)
+            | (size == 3 ? TRIPLE : 0)
             | (mode == Action.EXPRESS ? FAST : 0)
             | dir.get2DDataValue()
             | (pair ? WIDE | OPEN : RUN)
-            | (mode == Action.FREIGHT ? LOAD : 0));
+            | (mode == Action.FREIGHT || bulk ? LOAD : 0));
     car.setPos(shaft.getX() + .5, from.getY() + 1 - HEIGHT, shaft.getZ() + .5);
     var tag = new CompoundTag();
     tag.put("block_state", NbtUtils.writeBlockState(state));
@@ -341,6 +444,13 @@ public final class Lift extends Display.BlockDisplay {
   protected void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     if (start == null || end == null) return;
+    tag.putInt("Pace", pace);
+    tag.putInt("Ramp", ramp);
+    if (pallets != null) {
+      var cargo = new ListTag();
+      for (var s : pallets) cargo.add(s.saveOptional(registryAccess()));
+      tag.put("Pallets", cargo);
+    }
     tag.putLong("From", start.asLong());
     tag.putLong("To", end.asLong());
     tag.putString("Trip", action.name());
@@ -358,6 +468,13 @@ public final class Lift extends Display.BlockDisplay {
   protected void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
     if (!tag.contains("From") || !tag.contains("To")) return;
+    pace = tag.getInt("Pace");
+    ramp = tag.getInt("Ramp");
+    if (tag.contains("Pallets")) {
+      pallets = new ArrayList<>();
+      for (var e : tag.getList("Pallets", Tag.TAG_COMPOUND))
+        pallets.add(ItemStack.parseOptional(registryAccess(), (CompoundTag) e));
+    }
     start = BlockPos.of(tag.getLong("From"));
     end = BlockPos.of(tag.getLong("To"));
     if (tag.contains("Trip")) action = Action.valueOf(tag.getString("Trip"));
@@ -415,6 +532,15 @@ public final class Lift extends Display.BlockDisplay {
   }
 
   private boolean blocked(double next) {
+    if (span() > 1
+        && !square(
+            level(),
+            start.relative(facing()),
+            facing(),
+            span(),
+            (int) Math.floor(Math.min(next, getY())),
+            (int) Math.ceil(Math.max(next, getY()) + HEIGHT + 2) - 1,
+            false)) return true;
     for (int i = 0; i < lanes(); i++) {
       var a = start.relative(right(), i);
       var b = a.atY(end.getY());
@@ -438,6 +564,12 @@ public final class Lift extends Display.BlockDisplay {
 
   // Only the source owns items during transit. Commit a matching stack in one server tick.
   private boolean deliver() {
+    if (span() > 1 && level() instanceof ServerLevel l)
+      return Transit.transfer(
+          Transit.store(l, start.relative(facing().getOpposite()), Industry.Kind.FREIGHT_PLATFORM),
+          Transit.store(l, end.relative(facing().getOpposite()), Industry.Kind.FREIGHT_PLATFORM),
+          pallets,
+          true);
     var a = dock(level(), start, facing());
     var b = dock(level(), end, facing());
     if (a == null
@@ -480,7 +612,9 @@ public final class Lift extends Display.BlockDisplay {
             || action == Action.PAIR
             || action == Action.CREW
             || action == Action.EXPRESS
-            || action == Action.CART;
+            || action == Action.CART
+            || action == Action.CABIN3
+            || action == Action.CABIN5;
     if (start == null || end == null || (passenger && !isVehicle())) {
       discard();
       return;
@@ -527,12 +661,15 @@ public final class Lift extends Display.BlockDisplay {
     if (!running() && !atStop) state(RUN);
     double limit =
         powered ? Math.clamp(rpm / 128., .08, express() ? 1.6 : 1.) : express() ? 1.35 : .6;
-    velocity = Math.min(limit, velocity == 0 ? .16 : velocity + .04);
+    limit = Math.min(1.6, limit * (pace == 1 ? 1.35 : pace == 2 ? .55 : 1));
+    velocity =
+        Math.min(
+            limit, velocity == 0 ? .16 : velocity + (ramp == 1 ? .08 : ramp == 2 ? .018 : .04));
     double speed = Math.min(velocity, .12 + Math.abs(remaining) * .2);
     double next = getY() + Math.clamp(remaining, -speed, speed);
     boolean abort = hold || blocked(next);
     boolean finish = Math.abs(remaining) <= speed;
-    if (!abort && (express() || tickCount % 3 == 0)) {
+    if (!abort && (span() > 1 || pace == 1 || express() || tickCount % 3 == 0)) {
       var area =
           new AABB(
               getX() - .48,
@@ -541,6 +678,7 @@ public final class Lift extends Display.BlockDisplay {
               getX() + .48,
               Math.max(getY(), next) + 2.25,
               getZ() + .48);
+      area = room(area, facing(), span());
       if (wide())
         area =
             area.expandTowards(
@@ -595,7 +733,16 @@ public final class Lift extends Display.BlockDisplay {
         if (dest != null) vehicle.moveTo(Vec3.atBottomCenterOf(dest.above()));
         vehicle.fallDistance = 0;
       } else if (e instanceof ServerPlayer rider) {
-        if (!abort) Journal.note(rider, "rode");
+        if (!abort) {
+          Journal.note(rider, "rode");
+          var panelPos = end.relative(facing().getOpposite()).above();
+          var label =
+              l.hasChunkAt(panelPos) && l.getBlockEntity(panelPos) instanceof LiftPanel.Sign sign
+                  ? sign.label()
+                  : "";
+          rider.displayClientMessage(
+              Component.literal("Arrived  •  " + label + "   Y " + end.getY()), true);
+        }
         if (abort) tell(rider, "blocked");
         rider.stopRiding();
         if (!rider.isPassenger())

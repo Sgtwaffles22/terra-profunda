@@ -10,7 +10,18 @@ public final class GuidePages {
     {"pack", "dig", "minerals", "wild", "towns", "charts", "jobs", "mill", "ironforge"},
     {"station", "clear", "shaft", "panel", "freight", "power", "steel", "bell", "duel"},
     {"cross", "hazards", "portal", "deep", "vault", "seals", "heart", "reef", "upgrade"},
-    {"survey", "drill", "borer", "brace", "cut", "crew", "transport", "factory", "contract"}
+    {"survey", "drill", "borer", "brace", "cut", "crew", "transport", "factory", "contract"},
+    {
+      "railworks",
+      "hcut",
+      "tracklay",
+      "motors",
+      "traffic",
+      "linehaul",
+      "pallet",
+      "projects",
+      "ruins"
+    }
   };
 
   private static MutableComponent text(String key, Object... args) {

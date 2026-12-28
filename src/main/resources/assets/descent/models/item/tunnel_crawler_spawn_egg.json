@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "descent:item/tunnel_crawler_spawn_egg"
+  }
+}

@@ -29,6 +29,10 @@ public final class Journal {
     NeoForge.EVENT_BUS.addListener(Journal::kill);
   }
 
+  static void sync(ServerPlayer p) {
+    p.syncData(DATA.get());
+  }
+
   public static CompoundTag read(Player p) {
     return p.getData(DATA);
   }
@@ -37,6 +41,17 @@ public final class Journal {
     var t = read(p);
     if (!t.getBoolean(key)) {
       t.putBoolean(key, true);
+      if (key.equals("railway")
+          || key.equals("train")
+          || key.equals("iron_colossus")
+          || key.equals("builder")) {
+        var goal =
+            p.serverLevel()
+                .getServer()
+                .getAdvancements()
+                .get(net.minecraft.resources.ResourceLocation.parse("descent:" + key));
+        if (goal != null) p.getAdvancements().award(goal, "complete");
+      }
       p.syncData(DATA.get());
     }
   }
@@ -54,7 +69,14 @@ public final class Journal {
         l.structureManager().getStructureWithPieceAt(at, h -> h.value() instanceof Settlement);
     if (!start.isValid()) return null;
     var box = start.getBoundingBox();
-    return box.getCenter().atY(box.minY() + 16);
+    var center = box.getCenter().atY(box.minY() + 16);
+    if (box.getXSpan() > 100) {
+      int dx = at.getX() - center.getX();
+      if (Math.abs(dx) >= 48 && at.getZ() <= center.getZ() + 9)
+        return center.east(Integer.signum(dx) * 64);
+      if (Math.abs(dx) > 18 || Math.abs(at.getZ() - center.getZ()) > 18) return null;
+    }
+    return center;
   }
 
   static void track(ServerPlayer p) {

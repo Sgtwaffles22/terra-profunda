@@ -14,7 +14,7 @@ public final class LiftScreen extends Screen {
       ResourceLocation.parse("descent:textures/gui/dispatch.png");
   private final Directory directory;
   private int page, selected = -1;
-  private static final int ROWS = 5;
+  private static final int ROWS = 4;
   private final Button[] floors = new Button[ROWS];
   private final Button[] commands = new Button[Action.values().length];
   private Button prev, next;
@@ -81,7 +81,7 @@ public final class LiftScreen extends Screen {
     prev =
         key(
             13,
-            143,
+            123,
             28,
             "◀",
             b -> {
@@ -91,7 +91,7 @@ public final class LiftScreen extends Screen {
     next =
         key(
             207,
-            143,
+            123,
             28,
             "▶",
             b -> {
@@ -102,9 +102,9 @@ public final class LiftScreen extends Screen {
       int i = mode.ordinal();
       commands[i] =
           key(
-              12 + 32 * i,
-              166,
-              31,
+              i < 7 ? 12 + 32 * i : 12 + 56 * (i - 7),
+              i < 7 ? 145 : 166,
+              i < 7 ? 31 : 54,
               "",
               b -> {
                 PacketDistributor.sendToServer(
@@ -114,7 +114,20 @@ public final class LiftScreen extends Screen {
       String key = "descent.lift." + mode.name().toLowerCase(java.util.Locale.ROOT);
       commands[i].setMessage(
           Component.literal(
-              new String[] {"Ride", "Pair", "Load", "Call", "Crew", "Fast", "Cart"}[i]));
+              new String[] {
+                    "Ride",
+                    "Pair",
+                    "Load",
+                    "Call",
+                    "Crew",
+                    "Fast",
+                    "Cart",
+                    "3x3",
+                    "5x5",
+                    "3x3 Load",
+                    "5x5 Load"
+                  }
+                  [i]));
       commands[i].setTooltip(Tooltip.create(Component.translatable(key + ".hint")));
     }
     refresh();
@@ -165,7 +178,7 @@ public final class LiftScreen extends Screen {
         font,
         (page + 1) + " / " + ((directory.stops().size() + ROWS - 1) / ROWS),
         left + 124,
-        top + 148,
+        top + 128,
         0xff79c7bf);
     int pulse = (int) ((System.currentTimeMillis() / 38) % 209);
     g.fill(left + 14 + pulse, top + 31, left + 24 + pulse, top + 33, 0xff84fbe4);

@@ -61,7 +61,17 @@ final class CreativeProbe {
                   "hollowed",
                   "ironbound_raider",
                   "ashen_legion",
-                  "iron_sovereign")),
+                  "iron_sovereign",
+                  "train_conductor",
+                  "station_master",
+                  "quartermaster",
+                  "construction_worker",
+                  "industrial_engineer",
+                  "railway_guard",
+                  "tunnel_crawler",
+                  "scrap_golem",
+                  "rail_stalker",
+                  "iron_colossus")),
           "missing eggs");
       require(expected.equals(actual), "wrong tab entries " + actual);
       var rows = actual.stream().map(i -> registry.getKey(i).getPath()).toList();

@@ -161,21 +161,25 @@ public final class Settlement extends Structure {
 
   private static final class Market extends StructurePiece {
     private final int city;
+    private final boolean rails;
 
     Market(BlockPos p, int i) {
-      super(COURT.get(), 0, BoundingBox.fromCorners(p.offset(-18, -15, -18), p.offset(18, 14, 18)));
+      super(COURT.get(), 0, BoundingBox.fromCorners(p.offset(-80, -15, -24), p.offset(80, 14, 24)));
       city = i;
+      rails = true;
       setOrientation(Direction.SOUTH);
     }
 
     Market(CompoundTag t) {
       super(COURT.get(), t);
       city = t.getInt("City");
+      rails = t.getBoolean("RailLine");
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext c, CompoundTag t) {
       t.putInt("City", city);
+      t.putBoolean("RailLine", rails);
     }
 
     @Override
@@ -347,6 +351,7 @@ public final class Settlement extends Structure {
         spawn(3, 7, 1, 6, false);
         spawn(4, 3, 1, 0, false);
         spawn(5, -3, 1, 0, false);
+        if (rails) railLine();
         spawn(6, -2, 1, -8, false);
         spawn(7, 2, 1, -8, false);
         put(-2, 1, -11, Industry.block(Industry.Kind.WORKSHOP));
@@ -369,10 +374,123 @@ public final class Settlement extends Structure {
             level,
             area,
             rng,
-            18 - 12,
+            (rails ? 80 : 18) - 12,
             16,
-            18 + 10,
+            (rails ? 24 : 18) + 10,
             city == 5 ? BuiltInLootTables.ANCIENT_CITY : BuiltInLootTables.VILLAGE_TOOLSMITH);
+      }
+
+      void machine(int x, int y, int z, Industry.Kind kind, Direction d) {
+        put(x, y, z, Industry.block(kind).defaultBlockState().setValue(Industry.FACE, d));
+      }
+
+      void railLine() {
+        // Structure references cover the whole district, edits remain local to the generating
+        // chunk.
+        int lo = Math.max(-80, area.minX() - center.getX()),
+            hi = Math.min(80, area.maxX() - center.getX());
+        for (int x = lo; x <= hi; x++) {
+          int u = Math.abs(x), a = Math.abs(u - 64);
+          int z0 = area.minZ() - center.getZ(), z1 = area.maxZ() - center.getZ();
+          if (a <= 16)
+            for (int z = Math.max(-20, z0); z <= Math.min(9, z1); z++) {
+              boolean edge = a == 16 || z == -20 || z == 9;
+              put(x, 0, z, k.base);
+              column(x, z, 1, 8, edge ? k.wall : AIR);
+              put(x, 9, z, k.roof);
+              if (!edge && x % 5 == 0 && z % 5 == 0) put(x, 9, z, lantern);
+              if (z == 6 && a % 4 == 0) column(x, z, 1, 6, k.trim);
+              if (z == 7 && a < 15) put(x, 1, z, x > 0 ? IRON_BARS : SPRUCE_PLANKS);
+            }
+          if (u > 70 || z0 > -13 || z1 < -19) continue;
+          if (u >= 14)
+            for (int z = -19; z <= -13; z++) {
+              boolean tunnel = u > 18 && u < 50;
+              if (!tunnel && z >= -14 && u < 18) continue;
+              put(x, 0, z, k.base);
+              if (tunnel && (z == -19 || z == -13))
+                column(x, z, 1, 6, x % 5 == 0 ? k.trim : k.wall);
+              else if (z <= -15 || tunnel) column(x, z, 1, 6, AIR);
+              if (tunnel || z <= -15)
+                put(x, 7, z, x % 5 == 0 ? (z == -16 ? lantern : k.trim) : k.base);
+            }
+          if (u <= 13) {
+            column(x, -16, 2, 6, AIR);
+            column(x, -15, 2, 6, AIR);
+            column(x, -17, 1, 5, AIR);
+            column(x, -18, 1, 5, k.wall);
+          }
+          if (u >= 14) {
+            put(x, 0, -16, k.base);
+            put(
+                x,
+                1,
+                -16,
+                RAIL.defaultBlockState()
+                    .setValue(
+                        RAIL_SHAPE,
+                        net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST));
+            if (Guild.create) {
+              put(x, 1, -15, CreateWinch.track(create("track").defaultBlockState()));
+              var pos = center.offset(x, 1, -15);
+              if (area.isInside(pos)) {
+                level.getChunk(pos).removeBlockEntity(pos);
+                level.scheduleTick(pos, create("track"), 4);
+              }
+            }
+          }
+          if (u == 25) machine(x, 0, -16, Industry.Kind.RAIL_SIGNAL, Direction.EAST);
+          if (x >= 36 && x <= 38) {
+            put(x, 1, -16, CRACKED_DEEPSLATE_BRICKS);
+            put(x, 1, -15, GRAVEL);
+            put(x, 2, -15, GRAVEL);
+            put(x, 1, -17, COBBLESTONE);
+          }
+        }
+        for (int x : new int[] {-64, 0, 1, 64}) {
+          var d = x == -64 || x == 1 ? Direction.EAST : Direction.WEST;
+          machine(x, 4, -16, Industry.Kind.DEPOT, d);
+          machine(x, 4, -17, Industry.Kind.WAREHOUSE, d);
+          put(x, 5, -16, lantern);
+        }
+        for (int x : new int[] {-64, 0, 64}) {
+          machine(x + 5, 1, -1, Industry.Kind.BUILDERS_YARD, Direction.EAST);
+          if (x != 0) {
+            for (int sign : new int[] {-1, 1}) {
+              column(x + sign * 5, -12, 1, 5, k.trim);
+              column(x + sign * 5, -6, 1, 5, k.trim);
+              put(x + sign * 5, 5, -9, lantern);
+              column(x + sign * 7, 3, 1, 6, k.trim);
+              put(x + sign * 6, 1, 3, x > 0 ? BLAST_FURNACE : BARREL);
+            }
+            for (int dx = -5; dx <= 5; dx++)
+              for (int z = -12; z <= -6; z++)
+                if (x < 0 || Math.floorMod(dx + z, 4) != 0) put(x + dx, 6, z, k.roof);
+            machine(x - 4, 1, -8, Industry.Kind.CRUSHER, Direction.EAST);
+            machine(x + 4, 1, -8, Industry.Kind.INDUSTRIAL_SMELTER, Direction.WEST);
+            machine(x - 3, 1, -8, Industry.Kind.WORKSHOP, Direction.EAST);
+            machine(x + 3, 1, -8, Industry.Kind.WAREHOUSE, Direction.WEST);
+            if (x < 0) {
+              spawn(8, x, 1, -12, false);
+              spawn(11, x + 4, 1, 0, false);
+              spawn(10, x - 3, 1, -4, false);
+              spawn(13, x + 2, 1, -5, false);
+            } else {
+              spawn(7, x, 1, 0, true);
+              spawn(5, x - 6, 1, -6, true);
+              spawn(5, x + 6, 1, -6, true);
+            }
+          }
+          if (Guild.create) {
+            int sx = x + 3;
+            put(sx, 1, -12, create("track_station"));
+            var anchor = center.offset(sx, 1, -12);
+            if (area.isInside(anchor)) CreateWinch.station(level, anchor, x != 64);
+          }
+        }
+        for (int i = 8; i <= 13; i++) spawn(i, (i - 8) * 2 - 5, 1, -10, false);
+        spawn(4, 31, 1, -17, true);
+        spawn(6, 44, 1, -17, true);
       }
 
       void mill(int x, boolean damaged) {
@@ -416,7 +534,8 @@ public final class Settlement extends Structure {
         if (mob == null) return;
         mob.moveTo(pos, 0, 0);
         mob.setPersistenceRequired();
-        if (mob instanceof Citizen citizen) citizen.settle(center.above());
+        if (mob instanceof Citizen citizen)
+          citizen.settle(center.above().east(Math.abs(x) > 46 ? Integer.signum(x) * 64 : 0));
         else mob.restrictTo(pos, i == 3 ? 11 : 12);
         level.addFreshEntityWithPassengers(mob);
       }

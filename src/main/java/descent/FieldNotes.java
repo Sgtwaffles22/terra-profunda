@@ -95,11 +95,66 @@ public final class FieldNotes {
     log(pages, towns, 3, "Town coordinates", index);
     page.append(link("Biomes (" + biomes.size() + ")", pages.size() + 1)).append("\n");
     log(pages, biomes, 8, "Biomes seen", index);
-    page.append("\nBosses\n");
+    page.append(link("Rail atlas", pages.size() + 1)).append("\n");
+    railway(pages, tag, index);
+    page.append("Bosses\n");
     check(page, tag, "lost_foreman", "Lost Foreman");
     check(page, tag, "iron_sovereign", "Iron Sovereign");
     check(page, tag, "cinder_king", "Cinder King");
-    page.append("\n").append(link("Home", 1));
+    check(page, tag, "iron_colossus", "Iron Colossus");
+    page.append(link("Home", 1));
+  }
+
+  private static void railway(List<Component> pages, CompoundTag t, int journal) {
+    int atlas = pages.size() + 1;
+    var hub = label("Rail atlas\n\n");
+    pages.add(hub);
+    var yards = new ArrayList<String>();
+    var routes = new ArrayList<String>();
+    for (String k : new TreeSet<>(t.getAllKeys())) {
+      if (k.startsWith("works."))
+        yards.add(
+            BlockPos.of(Long.parseLong(k.substring(6))).toShortString()
+                + "\nStage "
+                + t.getInt(k)
+                + "/3");
+      if (k.startsWith("rail.")) routes.add(k);
+    }
+    hub.append(link("Town projects", pages.size() + 1)).append("\n");
+    log(pages, yards, 2, "Town projects", atlas);
+    hub.append(link("Line map", pages.size() + 1)).append("\n\n");
+    hub.append("Rides on demand\nFreight every\n600 game ticks.\n\n")
+        .append(link("Journal", journal));
+    if (routes.isEmpty())
+      pages.add(
+          label("Line map\n\nRide a train to log a line here.\n\n")
+              .append(link("Rail atlas", atlas)));
+    for (int i = 0; i < routes.size(); i++) {
+      String key = routes.get(i);
+      var from = BlockPos.of(Long.parseLong(key.substring(5)));
+      var to = BlockPos.of(t.getLong(key));
+      int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+      String dir = (dz < 0 ? "N" : dz > 0 ? "S" : "") + (dx < 0 ? "W" : dx > 0 ? "E" : "");
+      var map = label("Line " + (i + 1) + " / " + routes.size() + "\n");
+      int line = pages.size() + 1;
+      map.append(link("A", line + 1)).append(" ---- " + dir + " ---- ").append(link("B", line + 2));
+      map.append("\n\nA  " + from.toShortString() + "\nB  " + to.toShortString() + "\n\n");
+      map.append(link("Atlas", atlas));
+      if (i + 1 < routes.size()) map.append("   ").append(link("Next >", line + 3));
+      pages.add(map);
+      for (var pos : new BlockPos[] {from, to}) {
+        pages.add(
+            label(
+                    "Depot "
+                        + (pos == from ? "A" : "B")
+                        + "\n\n"
+                        + pos.above(3).toShortString()
+                        + "\n\nUse for a ride.\nSneak to send\nwarehouse stock.\n\n")
+                .append(link("Map", line))
+                .append("  ")
+                .append(link("Atlas", atlas)));
+      }
+    }
   }
 
   private record Plan(ItemStack result, CraftingRecipe recipe) {}

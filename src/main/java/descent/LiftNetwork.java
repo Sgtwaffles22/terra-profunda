@@ -19,7 +19,11 @@ public final class LiftNetwork {
     CALL,
     CREW,
     EXPRESS,
-    CART
+    CART,
+    CABIN3,
+    CABIN5,
+    BULK3,
+    BULK5
   }
 
   public record Floor(int y, String name, boolean dock) {}
@@ -75,7 +79,8 @@ public final class LiftNetwork {
   }
 
   static void register(RegisterPayloadHandlersEvent e) {
-    var r = e.registrar("2.2");
+    var r = e.registrar("2.3");
+    BoreMenu.register(r);
     r.playToClient(
         Directory.ID,
         StreamCodec.ofMember(Directory::write, Directory::read),

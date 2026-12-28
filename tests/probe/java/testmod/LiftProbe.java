@@ -147,6 +147,7 @@ final class LiftProbe {
                   .isPresent(),
           "winch recipe");
       IndustryProbe.run(l, p, create);
+      RailProbe.run(l, p, create);
       if (!create) return;
       var winch = block("descent:lift_winch");
       l.setBlock(a.below(), winch.defaultBlockState(), 3);

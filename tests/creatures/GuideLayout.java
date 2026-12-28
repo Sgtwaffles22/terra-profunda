@@ -53,7 +53,7 @@ public class GuideLayout {
       var pages = GuidePages.build(floor, -2024);
       var book = new BookViewScreen.BookAccess(pages);
       int n = book.getPageCount();
-      if (n != (floor == -2032 ? 41 : 40)) throw new AssertionError(n);
+      if (n != (floor == -2032 ? 51 : 50)) throw new AssertionError(n);
       var seen = new HashSet<Integer>();
       var todo = new ArrayDeque<Integer>();
       todo.add(1);

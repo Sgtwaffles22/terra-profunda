@@ -40,7 +40,11 @@ public final class Invader extends Monster {
   }
 
   public boolean boss() {
-    return Guild.id(this).equals("iron_sovereign");
+    return Guild.id(this).equals("iron_sovereign") || colossus();
+  }
+
+  boolean colossus() {
+    return Guild.id(this).equals("iron_colossus");
   }
 
   public int plates() {
@@ -48,7 +52,11 @@ public final class Invader extends Monster {
   }
 
   public int phase() {
-    return !boss() ? 0 : 1 + (getHealth() <= 180 ? 1 : 0) + (getHealth() <= 90 ? 1 : 0);
+    return !boss()
+        ? 0
+        : 1
+            + (getHealth() <= getMaxHealth() * 2 / 3 ? 1 : 0)
+            + (getHealth() <= getMaxHealth() / 3 ? 1 : 0);
   }
 
   public float steam(float partial) {
@@ -72,7 +80,7 @@ public final class Invader extends Monster {
     goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 10));
     targetSelector.addGoal(1, new HurtByTargetGoal(this));
     targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-    if (!boss())
+    if (!boss() && !Guild.id(this).equals("tunnel_crawler"))
       targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Citizen.class, true));
   }
 
@@ -90,6 +98,10 @@ public final class Invader extends Monster {
           && l.getEntity(guard) instanceof Citizen c
           && l.getPlayerByUUID(client) instanceof ServerPlayer p
           && p.distanceToSqr(c) < 48 * 48) c.victory(p);
+      if (colossus() && level() instanceof ServerLevel) {
+        spawnAtLocation(Guild.item("gearbox_upgrade"));
+        spawnAtLocation(new net.minecraft.world.item.ItemStack(Guild.item("machine_plate"), 4));
+      }
       guard = null;
     }
     super.die(source);
@@ -136,7 +148,8 @@ public final class Invader extends Monster {
   public boolean hurt(DamageSource source, float amount) {
     if (!super.hurt(source, amount)) return false;
     if (boss() && !level().isClientSide) {
-      int count = getHealth() <= 54 ? 0 : getHealth() <= 126 ? 1 : getHealth() <= 198 ? 2 : 3;
+      float fraction = getHealth() / getMaxHealth();
+      int count = fraction <= .2f ? 0 : fraction <= .47f ? 1 : fraction <= .74f ? 2 : 3;
       if (count < plates()) {
         armor(count);
         playSound(SoundEvents.ANVIL_BREAK, .8f, .65f);
@@ -161,12 +174,45 @@ public final class Invader extends Monster {
   @Override
   protected void customServerAiStep() {
     super.customServerAiStep();
-    if (bar == null) return;
+    if (bar == null) {
+      var prey = getTarget();
+      if (prey != null && tickCount % 20 == 0) {
+        double d = distanceToSqr(prey);
+        switch (Guild.id(this)) {
+          case "tunnel_crawler" -> {
+            if (d < 42 && onGround() && hasLineOfSight(prey)) {
+              setDeltaMovement(
+                  prey.position().subtract(position()).normalize().scale(.65).add(0, .36, 0));
+              hasImpulse = true;
+            }
+          }
+          case "rail_stalker" -> {
+            if (prey.getVehicle() instanceof Transit
+                || prey.getVehicle()
+                    instanceof net.minecraft.world.entity.vehicle.AbstractMinecart) {
+              getNavigation().moveTo(prey, 1.65);
+              if (d < 9) doHurtTarget(prey);
+            }
+          }
+          case "scrap_golem" -> {
+            if (d < 16 && tickCount % 60 == 0)
+              prey.knockback(1.2, getX() - prey.getX(), getZ() - prey.getZ());
+          }
+        }
+      }
+      return;
+    }
     bar.setProgress(getHealth() / getMaxHealth());
     if (getTarget() == null) {
       elapsed = 0;
       entityData.set(STEAM, -1L);
       return;
+    }
+    if (colossus() && phase() > 1 && tickCount % 70 == 0 && hasLineOfSight(getTarget())) {
+      var aim = getTarget().position().subtract(position()).normalize();
+      setDeltaMovement(aim.x * 1.25, .36, aim.z * 1.25);
+      hasImpulse = true;
+      playSound(SoundEvents.ANVIL_LAND, .9f, .6f);
     }
     if (elapsed == 0) period = 136 - phase() * 24;
     if (++elapsed < period - 22) return;
@@ -175,6 +221,7 @@ public final class Invader extends Monster {
       playSound(SoundEvents.FIRE_EXTINGUISH, 1, .6f);
     }
     int radius = period == 112 ? 4 : period == 88 ? 5 : 6;
+    if (colossus()) radius += 2;
     var l = (ServerLevel) level();
     if (elapsed % 3 == 0)
       for (int i = 0; i < 28; i++) {

@@ -102,7 +102,7 @@ PALETTE.update(sand='73392b ca7953 f9c693',umber='39141c 8e4534 d78753',lime='34
                moss='152d24 314e3d 719466',royal='271647 653e95 b777d4',azure='163260 305999 83adc8',
                rust='52132d a63826 fa8c44',wax='90602c eabb78 fff2ba',whisker='272433 6b5a62 a28d77')
 
-def worker(id,i):
+def worker(id,i,customize=None):
     gear=['denim','teal','rust','moss','azure','royal','soot','steel','garnet','iron','teal','umber'][i]
     trim=['bronze','brass','steel','leather','iron','brass','iron','bronze','brass','brass','steel','brass'][i]
     gem=['sun','cyan','fire','sun','polar','cyan','cyan','ember','fire','fire','cyan','sun'][i]
@@ -274,6 +274,7 @@ def worker(id,i):
     if i in (1,2):
         box(token,'brass',0,1,0,5,2,3)
         box(token,gem,0,0,0,3,1,2)
+    if customize:customize(id)
     paint(id)
 
 if __name__=='__main__':

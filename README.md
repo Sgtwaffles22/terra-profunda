@@ -2,9 +2,56 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.2.1](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.2.1) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.3.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
-[Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+[Railways](#railways) · [Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+
+## Railways
+
+![The six railway workers, four enemies, passenger and freight cars, cutter head and sliding-door lifts](docs/railway.png)
+
+### Cut a railway tunnel
+
+1. Open **Miner's Field Guide → Recipes** to find the **Horizontal Tunnel Borer**. Place it at rail height while looking in the direction of travel. The machine stays at the entrance. Cutting starts one block ahead.
+2. With **Create**, fit a **Crown Drive** on top, drive it from above with a vertical shaft and supply **Create Train Tracks**. Without Create, use ordinary rails and coal or charcoal. One fuel item powers two slices.
+3. Feed tracks and **Shaft Braces** by hand or through the item handler. Each metre costs one brace and one track per lane. An optional **Gearbox Upgrade** halves the interval between cycles down to a six-tick minimum.
+4. Right-click with an **empty hand** to open the controls. Select a profile, stand clear, then press **Start**. Use **Stop** before changing sizes. Changes apply to future cuts. **Collect** takes drops that fit in your inventory. A hopper or funnel can drain the 26 output slots.
+
+| Profile | Clear opening inside the lining | Track position |
+| --- | --- | --- |
+| 7 × 7 | 5 × 5 | Center |
+| 9 × 9 | 7 × 7 | Center |
+| 11 × 9 | 9 × 7 | Two lanes, two blocks either side of center |
+
+The floor is one block below the machine. The dimensions include walls, floor and ceiling. A lamp goes into the first ceiling panel and every fifth metre after that. Check the clearance of your train before sending it through. For an existing tunnel use the **Track Layer** with the same controls and power. It needs a solid track bed and three clear blocks in each lane. It consumes tracks alone with Create.
+
+Keep the route loaded and stay online in the same dimension. Redstone stops the machine at its next cycle. It checks the slice for occupants, nearby fluids, loose roofs, protected blocks, containers, insufficient supplies and storage. It can cut player-built stone. Survey your route first. Check protection mods on a test world before tunnelling near builds.
+
+### Ride and ship
+
+**Explore new chunks** with structures enabled. Each new settlement has a station north of the market. Take the westbound car to the satellite town. Clear the three-metre collapse on the east line and replace the missing track to reach the abandoned factory. With Create installed there is a parallel Create line with native Train Stations. Assemble and schedule full-size trains with Create's controls.
+
+For a local shuttle, place a **Rail Depot** three blocks above a level rail with two air blocks between them. Face the other depot as you place it. Keep the entire path loaded and within 128 blocks. The mod's passenger and freight motorcars use ordinary rails or straight Create track. Their routing and signals are separate from Create's train graph.
+
+* Use the depot to ride. A **Rail Signal** directly under the track shows nearby traffic. Power it to hold cars. A hold or obstruction lasting over ten seconds ends the trip.
+* Face a **Rail Switch** along the incoming line below a junction. Leave it unpowered for straight travel or power it for a right turn. On vanilla rails it also sets the curve. Use Create's own junctions for full-size trains.
+* Put a **Warehouse** next to each depot at depot height. Feed up to nine stacks by hand, belt or hopper. Sneak-use the depot to dispatch now. Automatic dispatch checks every 600 game ticks, about 30 seconds. Power the depot to pause automatic departures. Received stock stays put until you add new stock or send it manually.
+* Cargo stays at its source until arrival. If the source changes, the route fails or the destination fills, the transfer cancels. Keep extraction off the source during transit.
+* Use a **Rail Pass** with station staff for timing and depot coordinates. A nearby conductor can board you, a quartermaster dispatches freight, and a construction worker checks the yard. Sneak with the pass to select the eastbound depot at the market. **Journal → Rail atlas** records completed trips, destination coordinates, the timetable and town projects.
+
+### Industry and rebuilding
+
+The Train Conductor, Station Master, Quartermaster, Construction Worker, Industrial Engineer and Railway Guard have trades and jobs. Watch the collapsed line for Tunnel Crawlers and Rail Stalkers. Scrap Golems and the **Iron Colossus** defend the factory.
+
+Use the **Builder's Yard** in a settlement. Clear a level strip three blocks wide and four high for nine blocks ahead. Each stage requires **16 stone bricks, 4 iron ingots and 6 bread**. The warehouse, crusher and smelter stalls bring new residents. Keep a worker nearby after the first stage. Defeat the factory guardian before rebuilding the east district. Development and bread supplies lower emerald prices at the town yard. Repeated purchases can raise them.
+
+The **Crusher** produces two raw metals or shards per supported ore. The **Industrial Smelter** handles up to four raw iron, copper or gold per cycle. Supply coal, charcoal or a powered Crown Drive. Both accept a Gearbox Upgrade. Look for advancements for laying track, arriving by train, building a project and defeating the Iron Colossus.
+
+### Enclosed lifts
+
+On a Lift Panel choose **3x3** or **5x5** for an enclosed passenger cabin with sliding doors. Center the entrance on one station and clear the entire square extending forward from it on every floor. With a **Freight Platform** directly behind each station, **3x3 Load** and **5x5 Load** move up to nine stacks. With Create installed, power a Lift Winch below the departure station for these bulk loads.
+
+Use redstone dust on the panel to cycle speed and a slimeball to cycle acceleration. Arrivals display the floor name and height. For a dedicated **Call Button**, place it one block behind and one up from the station, facing the shaft, in place of the panel at that stop.
 
 ## Miner's Field Guide
 
@@ -14,7 +61,7 @@ Hold the teal book and right-click in the air. The cover shows your current bloc
 
 Craft a replacement with **one ordinary book and one torch** anywhere in the crafting grid. You can also find it in the Creative tab or use `/give @s descent:field_guide`. No companion book mod is required. Edit the English text in `assets/descent/lang/en_us.json` and regenerate the animated icon with `python3 tools/guide.py`. The `--test-models` option also checks page links, translations and the 14-line layout with Minecraft's text splitter and estimated English glyph widths.
 
-**Recipes** opens the crafting patterns loaded for this mod. Hover a grid number to see its ingredient. Click teal ingredients for their own recipes. **Journal** records the lowest sampled depth, up to 128 biomes and 64 towns with coordinates, plus work goals and three boss victories. It is personal, persists through death and updates when you reopen the book. Revisit previously explored areas to log them.
+**Recipes** opens the crafting patterns loaded for this mod. Hover a grid number to see its ingredient. Click teal ingredients for their own recipes. **Journal** records the lowest sampled depth, up to 128 biomes and 64 towns with coordinates, plus work goals and four boss victories. It is personal, persists through death and updates when you reopen the book. Revisit previously explored areas to log them.
 
 ## Industrial Depths · 2.2.0
 
@@ -73,7 +120,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.2.1.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.3.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -238,7 +285,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.2.1 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.3.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -662,7 +709,7 @@ export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-2
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle, three rotating machine parts and 19 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` last for the industrial art and recipes. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Add `--beyond` to any server run to exercise the Y −2032 preset. Without it, tests use the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 

@@ -11,6 +11,6 @@
     "descent:cinder_sea"
   ],
   "district": 5,
-  "step": "underground_structures",
+  "step": "top_layer_modification",
   "spawn_overrides": {}
 }

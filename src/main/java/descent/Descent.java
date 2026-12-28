@@ -107,6 +107,7 @@ public final class Descent {
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
     mineral("echo_opal", MobEffects.DAMAGE_RESISTANCE, 30, 2);
     ITEMS.registerSimpleBlockItem(STATION);
+    Railway.register(bus, BLOCKS, ITEMS);
     Industry.register(bus, BLOCKS, ITEMS);
     LiftWorks.register(bus, BLOCKS, ITEMS);
     ENTITIES.register(bus);
