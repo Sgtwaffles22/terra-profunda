@@ -102,6 +102,9 @@ final class HadalProbe {
           b = neighbor.getHeight(Heightmap.Types.OCEAN_FLOOR, 15, z);
       if (a >= -1000 || b >= -1000) continue;
       int wx = sx, wz = sz + z;
+      require(
+          a == HadalOcean.seabed(climate, wx, wz) && b == HadalOcean.seabed(climate, wx - 1, wz),
+          "seabed interpolation at chunk edge");
       for (int y = Math.min(a, b) + 1; y <= Math.max(a, b); y++) {
         require(
             l.getBlockState(new BlockPos(a > b ? wx : wx - 1, y, wz)).isSolid(),

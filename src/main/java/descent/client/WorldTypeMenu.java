@@ -1,5 +1,6 @@
 package descent.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -299,6 +300,11 @@ final class WorldTypeMenu extends Screen {
   @Override
   public boolean keyPressed(int key, int scan, int mods) {
     int slot = rows.indexOf(getFocused());
+    if (slot >= 0 && (key == 268 || key == 269)) {
+      scroll(key == 268 ? -choices.size() : choices.size());
+      setFocused(key == 268 ? rows.getFirst() : rows.getLast());
+      return true;
+    }
     if (slot >= 0 && (key == 264 || key == 265)) {
       int target = Math.clamp(first + slot + (key == 264 ? 1 : -1), 0, choices.size() - 1);
       if (target < first) scroll(-1);
@@ -342,12 +348,16 @@ final class WorldTypeMenu extends Screen {
 
   @Override
   public void renderBackground(GuiGraphics g, int x, int y, float tick) {
-    // The seed and switch labels can be batched at a higher depth by
-    // client mods. Only draw the backdrop while the popup owns the input.
-    super.renderBackground(g, x, y, tick);
+    // Keep the live settings screen, without hover or tooltip input. Finish
+    // its text batches and discard only their depth, preserving the colors.
+    parent.render(g, -10000, -10000, tick);
     g.flush();
-    g.fill(0, 0, width, height, 0x75000000);
+    RenderSystem.depthMask(true);
+    RenderSystem.clear(com.mojang.blaze3d.platform.GlConst.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    g.fill(0, 0, width, height, 0x38000000);
+    g.fill(box.x() + 2, box.y() + 2, box.x() + box.width() + 2, panelBottom + 2, 0x77000000);
     g.fill(box.x(), box.y(), box.x() + box.width(), panelBottom, 0xff15161b);
     g.renderOutline(box.x(), box.y(), box.width(), panelBottom - box.y(), 0xffc3ae83);
+    g.flush();
   }
 }

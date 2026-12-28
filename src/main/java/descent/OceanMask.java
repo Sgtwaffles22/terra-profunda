@@ -7,14 +7,27 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Top-facing occlusion only. The mask never replaces water or a real ocean floor. */
 public final class OceanMask {
-  public static final int TOP = 62, BOTTOM = 32;
-  public static final OceanMask EMPTY = new OceanMask(new int[16]);
+  public static final int TOP = 62, FADE = TOP - 48, BOTTOM = TOP - 96;
+  // Far to near. Each alpha applies to the remaining light, not the original color.
+  private static final int[] ALPHA = {255, 158, 100, 64, 40, 24, 12};
+  public static final int LAYERS = ALPHA.length;
+  // Keep the section containing the opaque face and one more for angled views.
+  public static final int KEEP_FROM = (BOTTOM >> 4) - 1;
+  public static final OceanMask EMPTY = new OceanMask(new int[16 * LAYERS]);
   public static final OceanMask FULL;
 
   static {
-    int[] rows = new int[16];
+    int[] rows = new int[16 * LAYERS];
     Arrays.fill(rows, 65535);
     FULL = new OceanMask(rows);
+  }
+
+  public static int height(int layer) {
+    return BOTTOM + layer * (FADE - BOTTOM) / (LAYERS - 1);
+  }
+
+  public static int color(int layer) {
+    return (ALPHA[layer] << 24) | 0x061e32;
   }
 
   private final int[] rows;
@@ -23,25 +36,33 @@ public final class OceanMask {
     this.rows = rows;
   }
 
-  // Only observed palettes need to count changes. Both block updates and
-  // replacement chunk packets pass through PaletteSnapshotMixin.
   public interface Tracker {
     int descent$waterRevision();
   }
 
+  // Track every crossed section, including the surface biome palette. Packet
+  // replacement can install a new palette with the same local revision number.
   public static long revision(LevelChunk chunk, long tick) {
-    var upper = chunk.getSection(chunk.getSectionIndex(TOP)).getStates();
-    var lower = chunk.getSection(chunk.getSectionIndex(BOTTOM)).getStates();
-    if (upper instanceof Tracker a && lower instanceof Tracker b)
-      return ((long) a.descent$waterRevision() << 32)
-          | Integer.toUnsignedLong(b.descent$waterRevision());
-    return tick / 40;
+    int first = chunk.getSectionIndex(TOP), last = chunk.getSectionIndex(BOTTOM);
+    long stamp = 1;
+    for (int i = first + 1; i >= last; i--) {
+      Object palette =
+          i > first ? chunk.getSection(first).getBiomes() : chunk.getSection(i).getStates();
+      if (!(palette instanceof Tracker t)) return tick / 40;
+      stamp = (stamp ^ System.identityHashCode(palette)) * 1099511628211L;
+      stamp = (stamp ^ t.descent$waterRevision()) * 1099511628211L;
+    }
+    return stamp;
   }
 
   public interface Sample {
     boolean ocean(int x, int z);
 
     boolean water(int x, int y, int z);
+
+    default boolean allWater(int sectionY) {
+      return false;
+    }
   }
 
   public interface Faces {
@@ -54,8 +75,7 @@ public final class OceanMask {
 
   public static OceanMask scan(LevelChunk chunk) {
     var upper = chunk.getSection(chunk.getSectionIndex(TOP));
-    var lower = chunk.getSection(chunk.getSectionIndex(BOTTOM));
-    if (upper.hasOnlyAir() || lower.hasOnlyAir()) return EMPTY;
+    if (upper.hasOnlyAir()) return EMPTY;
     return sample(
         new Sample() {
           public boolean ocean(int x, int z) {
@@ -63,29 +83,54 @@ public final class OceanMask {
           }
 
           public boolean water(int x, int y, int z) {
-            return (y >= 48 ? upper : lower).getFluidState(x, y & 15, z).is(FluidTags.WATER);
+            return chunk
+                .getSection(chunk.getSectionIndex(y))
+                .getFluidState(x, y & 15, z)
+                .is(FluidTags.WATER);
+          }
+
+          public boolean allWater(int sectionY) {
+            var section = chunk.getSection(chunk.getSectionIndex(sectionY << 4));
+            return !section.getStates().maybeHas(s -> !s.getFluidState().is(FluidTags.WATER));
           }
         });
   }
 
   public static OceanMask sample(Sample s) {
-    int[] rows = null;
-    int count = 0;
+    // Start with one bit per ocean column. A gap permanently clears that bit
+    // for all deeper layers. A uniform water section costs one palette check.
+    int[] wet = null;
     for (int v = 0; v < 16; v += 4)
       for (int u = 0; u < 16; u += 4) {
         if (!s.ocean(u, v)) continue;
-        for (int z = v; z < v + 4; z++)
-          for (int x = u; x < u + 4; x++) {
-            if (!s.water(x, TOP, z) || !s.water(x, BOTTOM, z)) continue;
-            int y = TOP - 1;
-            while (y > BOTTOM && s.water(x, y, z)) y--;
-            if (y != BOTTOM) continue;
-            if (rows == null) rows = new int[16];
-            rows[z] |= 1 << x;
-            count++;
-          }
+        if (wet == null) wet = new int[16];
+        for (int z = v; z < v + 4; z++) wet[z] |= 15 << u;
       }
-    return count == 0 ? EMPTY : count == 256 ? FULL : new OceanMask(rows);
+    if (wet == null) return EMPTY;
+    int[] rows = null;
+    int layer = LAYERS - 1;
+    for (int y = TOP; y >= BOTTOM; ) {
+      boolean uniform = s.allWater(y >> 4);
+      int end = Math.max(BOTTOM, y & ~15);
+      for (; y >= end; y--) {
+        if (!uniform) {
+          int any = 0;
+          for (int z = 0; z < 16; z++) {
+            for (int bits = wet[z]; bits != 0; bits &= bits - 1) {
+              int x = Integer.numberOfTrailingZeros(bits);
+              if (!s.water(x, y, z)) wet[z] &= ~(1 << x);
+            }
+            any |= wet[z];
+          }
+          if (any == 0) return rows == null ? EMPTY : new OceanMask(rows);
+        }
+        if (y != height(layer)) continue;
+        if (rows == null) rows = new int[16 * LAYERS];
+        System.arraycopy(wet, 0, rows, 16 * layer--, 16);
+      }
+    }
+    for (int row : wet) if (row != 65535) return new OceanMask(rows);
+    return FULL;
   }
 
   public boolean same(OceanMask other) {
@@ -93,10 +138,15 @@ public final class OceanMask {
   }
 
   // Merge identical adjacent scan lines, then emit each contiguous run once.
-  public void emit(int x0, int z0, Faces out) {
+  public void emit(int layer, int x0, int z0, Faces out) {
+    if (this == FULL) {
+      out.quad(x0, z0, x0 + 16, z0 + 16);
+      return;
+    }
+    int offset = 16 * layer;
     for (int z = 0; z < 16; ) {
-      int mask = rows[z], end = z + 1;
-      while (end < 16 && rows[end] == mask) end++;
+      int mask = rows[offset + z], end = z + 1;
+      while (end < 16 && rows[offset + end] == mask) end++;
       while (mask != 0) {
         int x = Integer.numberOfTrailingZeros(mask);
         int u = x + Integer.numberOfTrailingZeros(~(mask >>> x));

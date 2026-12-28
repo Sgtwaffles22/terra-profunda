@@ -43,6 +43,10 @@ public final class HadalOcean {
 
   // SEA is a sentinel: leave the vanilla column intact along the coast.
   public static int floor(Climate.Sampler climate, int x, int z) {
+    return ((x | z) & 3) == 0 ? Coastline.bed(climate, x, z) : computeFloor(climate, x, z);
+  }
+
+  static int computeFloor(Climate.Sampler climate, int x, int z) {
     double distance = offshore(climate, x, z);
     if (distance <= 100) return SEA;
     long seed = Strata.climateSalt(climate);
@@ -77,14 +81,25 @@ public final class HadalOcean {
     return Math.max(FLOOR, 62 - (int) Math.round(depth));
   }
 
+  private static int interpolate(int a, int b, int c, int d, int dx, int dz) {
+    return Math.floorDiv((a * (4 - dx) + b * dx) * (4 - dz) + (c * (4 - dx) + d * dx) * dz + 8, 16);
+  }
+
   private static int sample(int[] grid, int x, int z) {
     int i = ((z >> 2) + 1) * 7 + (x >> 2) + 1;
-    int dx = x & 3, dz = z & 3;
-    return Math.floorDiv(
-        (grid[i] * (4 - dx) + grid[i + 1] * dx) * (4 - dz)
-            + (grid[i + 7] * (4 - dx) + grid[i + 8] * dx) * dz
-            + 8,
-        16);
+    return interpolate(grid[i], grid[i + 1], grid[i + 7], grid[i + 8], x & 3, z & 3);
+  }
+
+  /** Match the actual carved column, even between grid nodes on steep trench walls. */
+  public static int seabed(Climate.Sampler climate, int x, int z) {
+    int u = x & ~3, v = z & ~3;
+    return interpolate(
+        floor(climate, u, v),
+        floor(climate, u + 4, v),
+        floor(climate, u, v + 4),
+        floor(climate, u + 4, v + 4),
+        x & 3,
+        z & 3);
   }
 
   // Check the interpolation lattice before placing rooms or railways in a dry cavern.
@@ -121,9 +136,12 @@ public final class HadalOcean {
     }
     if (!ocean) return;
     int[] grid = new int[49];
-    for (int i = 0; i < 49; i++)
+    boolean submerged = false;
+    for (int i = 0; i < 49; i++) {
       grid[i] = floor(climate, x0 + 4 * (i % 7 - 1), z0 + 4 * (i / 7 - 1));
-    if (Arrays.stream(grid).min().orElse(SEA) >= SEA) return;
+      submerged |= grid[i] < SEA;
+    }
+    if (!submerged) return;
     int[] beds = new int[256];
     Arrays.fill(beds, SEA);
     var pos = new BlockPos.MutableBlockPos();

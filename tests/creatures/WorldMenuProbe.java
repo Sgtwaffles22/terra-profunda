@@ -94,22 +94,37 @@ public final class WorldMenuProbe {
       }
   }
 
-  // A UI batch can defer the parent labels until after the menu draws.
-  // The picker must never submit those widgets in the first place.
+  // Keep the parent color buffer, but finish its text before resetting depth.
   static void backdrop() throws Exception {
     ClassNode type = new ClassNode();
     try (var stream = WorldMenuProbe.class.getResourceAsStream("WorldTypeMenu.class")) {
       new ClassReader(stream).accept(type, ClassReader.SKIP_DEBUG);
     }
-    boolean background = false;
-    for (var method : type.methods)
-      for (var insn : method.instructions)
-        if (insn instanceof MethodInsnNode call
-            && call.owner.equals("net/minecraft/client/gui/screens/Screen")) {
-          require(!call.name.equals("render") && !call.name.equals("renderWithTooltip"));
-          if (call.name.equals("renderBackground")) background = true;
+    var order = new ArrayList<String>();
+    for (var method : type.methods) {
+      if (!method.name.equals("renderBackground")) continue;
+      for (var insn : method.instructions) {
+        if (!(insn instanceof MethodInsnNode call)) continue;
+        require(!call.name.equals("renderWithTooltip"));
+        if (call.name.equals("clear")) {
+          var flags = call.getPrevious().getPrevious();
+          require(flags instanceof IntInsnNode n && n.operand == 256);
         }
-    require(background);
+        if (!call.owner.endsWith("WorldChoices$Layout")) order.add(call.name);
+      }
+    }
+    require(
+        order.equals(
+            List.of(
+                "render",
+                "flush",
+                "depthMask",
+                "clear",
+                "fill",
+                "fill",
+                "fill",
+                "renderOutline",
+                "flush")));
   }
 
   static void layout(WorldTypeMenu menu) {
@@ -229,6 +244,8 @@ public final class WorldMenuProbe {
           require(result.get() == null);
         }
         case 3 -> {
+          require(menu.keyPressed(269, 0, 0));
+          require(menu.keyPressed(268, 0, 0) && menu.getFocused() == buttons.getFirst());
           for (int i = 0; i < 30; i++) menu.keyPressed(264, 0, 0);
           ((Button) menu.getFocused()).onPress();
           require(!boxes.get(0).visible);

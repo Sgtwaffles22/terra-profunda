@@ -38,6 +38,13 @@ final class CoastSurvey {
   static void monument(ServerLevel level, int x, int z) {
     var start = start(level, x, z, BuiltinStructures.OCEAN_MONUMENT);
     var box = start.getPieces().getFirst().getBoundingBox();
+    var center = box.getCenter();
+    require(
+        box.minY()
+            == HadalOcean.seabed(
+                    level.getChunkSource().randomState().sampler(), center.getX(), center.getZ())
+                + 1,
+        "monument off lattice");
     int base = box.minY(), gold = 0, checks = 0;
     require(base < -500 && box.getYSpan() == 23, "monument too high");
     var p = new BlockPos.MutableBlockPos();
@@ -162,6 +169,19 @@ final class CoastSurvey {
               + (int) HadalOcean.offshore(climate, -3072, z)
               + " measured bed "
               + bed);
+      var mask = OceanMask.scan(level.getChunk(-3072 >> 4, z >> 4));
+      int[] faces = {0};
+      for (int layer = 0; layer < OceanMask.LAYERS; layer++)
+        mask.emit(
+            layer,
+            0,
+            0,
+            (a, b, u, v) -> {
+              if (a == 0 && b <= (z & 15) && (z & 15) < v) faces[0]++;
+            });
+      if (z == 6212 || z == 6304) require(faces[0] == 0, "covered shelf");
+      if (z == 6368) require(faces[0] > 0 && faces[0] < OceanMask.LAYERS, "missing shelf tint");
+      if (z == 6432 || z == 6528) require(faces[0] == OceanMask.LAYERS, "missing deep backing");
       require(bed >= point[1] && bed <= point[2], "unexpected depth at " + z);
     }
     monument(level, -1050, 499);

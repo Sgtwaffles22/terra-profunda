@@ -155,7 +155,8 @@ public final class VerticalWindow {
 
         int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
         c.target = d <= 1 ? shaftLow : low;
-        if (surface && c.target < 0 && ocean.hidden(c.x, c.z)) c.target = 0;
+        if (surface && c.target < OceanMask.KEEP_FROM && ocean.hidden(c.x, c.z))
+          c.target = OceanMask.KEEP_FROM;
         if (c.lo == c.target && c.hi == (d <= 1 ? shaftHigh : high)) continue;
         c.next = rings[d];
         rings[d] = c;

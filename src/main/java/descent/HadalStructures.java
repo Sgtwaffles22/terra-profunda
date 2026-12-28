@@ -44,7 +44,7 @@ public final class HadalStructures {
               .orElseThrow()
               .getCenter();
       int x = center.getX(), z = center.getZ();
-      int y = HadalOcean.floor(ctx.randomState().sampler(), x, z) + 1;
+      int y = HadalOcean.seabed(ctx.randomState().sampler(), x, z) + 1;
       if (y > 0)
         y =
             Math.min(
@@ -92,7 +92,7 @@ public final class HadalStructures {
     }
     if (monument) {
       var center = box.getCenter();
-      int floor = HadalOcean.floor(climate, center.getX(), center.getZ());
+      int floor = HadalOcean.seabed(climate, center.getX(), center.getZ());
       // Keep the 23-block tower submerged even on the inner shelf.
       int base = Math.min(31, Math.min(stub.position().getY(), floor + 1));
       if (base < HadalOcean.FLOOR + 1) base = HadalOcean.FLOOR + 1;
@@ -105,8 +105,11 @@ public final class HadalStructures {
       // neighboring monument whose levelled terrace could cross this footprint.
       int bed = 0;
       for (int x = (box.minX() - 40) & ~3; x <= box.maxX() + 44; x += 4)
-        for (int z = (box.minZ() - 40) & ~3; z <= box.maxZ() + 44; z += 4)
+        for (int z = (box.minZ() - 40) & ~3; z <= box.maxZ() + 44; z += 4) {
           bed = Math.min(bed, HadalOcean.floor(climate, x, z));
+          // The lowest point can only drop as the search expands.
+          if (bed - 14 - (box.maxY() - box.minY()) - 8 <= Depth.HADAL_TOP) return Optional.empty();
+        }
       dy = Math.min(0, bed - 14 - box.maxY());
       if (box.minY() + dy - 8 <= Depth.HADAL_TOP) return Optional.empty();
       if (dy != 0) StructureBridge.shift(builder, dy);
@@ -160,6 +163,7 @@ public final class HadalStructures {
 
   private static void terrace(ChunkAccess c, BoundingBox box, Climate.Sampler climate, int margin) {
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
+    if (!box.intersects(x0 - margin, z0 - margin, x0 + 15 + margin, z0 + 15 + margin)) return;
     int bed = box.minY() - 1;
     var map = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
     var rock = (bed < -300 ? DEEPSLATE : STONE).defaultBlockState();

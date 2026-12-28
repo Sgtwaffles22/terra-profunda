@@ -13,6 +13,23 @@ final class Coastline {
   private final byte[] openness = new byte[keys.length];
   private final float[] distances = new float[keys.length];
 
+  // Adjacent chunks share a three-node halo. Keep only the last 64x64
+  // lattice positions per worker and invalidate on sampler (world) changes.
+  private final long[] bedKeys = new long[64 * 64];
+  private final short[] beds = new short[bedKeys.length];
+
+  static int bed(Climate.Sampler climate, int x, int z) {
+    var map = forSampler(climate);
+    int i = ((x >> 2) & 63) | (((z >> 2) & 63) << 6);
+    long key = ((long) x << 32) | (z & 0xffffffffL);
+    if (map.beds[i] == 0 || map.bedKeys[i] != key) {
+      // Zero means absent. All seabed heights are in [-1728, 63].
+      map.beds[i] = (short) (HadalOcean.computeFloor(climate, x, z) - HadalOcean.FLOOR + 1);
+      map.bedKeys[i] = key;
+    }
+    return map.beds[i] + HadalOcean.FLOOR - 1;
+  }
+
   private int cell(Climate.Sampler climate, int x, int z) {
     int i = (x & 127) | ((z & 127) << 7);
     long key = ((long) x << 32) | (z & 0xffffffffL);
@@ -84,6 +101,7 @@ final class Coastline {
     var map = LOCAL.get();
     if (!map.owner.refersTo(climate)) {
       java.util.Arrays.fill(map.wet, (byte) 0);
+      java.util.Arrays.fill(map.beds, (short) 0);
       map.owner = new WeakReference<>(climate);
     }
     return map;

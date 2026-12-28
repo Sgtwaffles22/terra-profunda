@@ -49,10 +49,10 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
     frames(w, 64);
     int surface = live.size();
     require(
-        surface == original - 529 * 6 - 18
+        surface == original - 529 * 2 - 18
             && live.contains(SectionPos.asLong(12, -6, 0))
-            && live.contains(SectionPos.asLong(0, 0, 0))
-            && !live.contains(SectionPos.asLong(0, -1, 0)),
+            && live.contains(SectionPos.asLong(0, -4, 0))
+            && !live.contains(SectionPos.asLong(0, -5, 0)),
         "ocean border");
     version++;
     frames(w, 64);
@@ -84,6 +84,7 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
     real.emit(
         0,
         0,
+        0,
         (a, b, u, v) -> {
           require(a == 0 && b == 0 && u == 16 && v == 16, "bad trench face");
           faces[0]++;
@@ -105,6 +106,7 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
             });
     int[][] drawn = new int[16][16];
     patch.emit(
+        0,
         -16,
         -16,
         (a, b, u, v) -> {
@@ -115,6 +117,56 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
         boolean wet = x >= 4 && x != 5 && x != 6 && z != 7 && !(x == 10 && z == 9);
         require(drawn[x][z] == (wet ? 1 : 0), "overlap or hidden opening");
       }
+    require(
+        OceanMask.height(0) == -34 && OceanMask.height(OceanMask.LAYERS - 1) == 14, "fade depths");
+    int previous = 256;
+    for (int layer = 0; layer < OceanMask.LAYERS; layer++) {
+      int alpha = OceanMask.color(layer) >>> 24;
+      require(alpha > 0 && alpha < previous && (alpha == 255) == (layer == 0), "fade order");
+      previous = alpha;
+    }
+    // Probe a break at every possible Y, including each layer boundary.
+    for (int gap = OceanMask.BOTTOM - 1; gap <= OceanMask.TOP; gap++) {
+      int stop = gap;
+      var sample =
+          OceanMask.sample(
+              new OceanMask.Sample() {
+                public boolean ocean(int x, int z) {
+                  return true;
+                }
+
+                public boolean water(int x, int y, int z) {
+                  return y != stop || x != 7 || z != 8;
+                }
+              });
+      require((sample == OceanMask.FULL) == (stop < OceanMask.BOTTOM), "unsafe cutoff");
+      for (int l = 0; l < OceanMask.LAYERS; l++) {
+        int[] coverage = {0};
+        sample.emit(l, 0, 0, (a, b, u, v) -> coverage[0] += (u - a) * (v - b));
+        require(coverage[0] == (stop >= OceanMask.height(l) ? 255 : 256), "gap at " + stop);
+      }
+    }
+    int[] scans = {0};
+    require(
+        OceanMask.sample(
+                    new OceanMask.Sample() {
+                      public boolean ocean(int x, int z) {
+                        return true;
+                      }
+
+                      public boolean allWater(int section) {
+                        scans[0]++;
+                        return true;
+                      }
+
+                      public boolean water(int x, int y, int z) {
+                        throw new AssertionError("uniform water sampled");
+                      }
+                    })
+                == OceanMask.FULL
+            && scans[0] == 7,
+        "palette skip");
+    System.out.println("PROBE ocean fade 48-96 blocks, every water gap and uniform palette passed");
     new OceanProbe().window();
   }
 }

@@ -2,14 +2,14 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.3.2 · World Type Picker** keeps the world settings behind the menu hidden while it is open. The picker shows the current coastline and Nether choices beneath the checkboxes.
+**3.4.0 · Clearer oceans** lets you see farther below the surface in Hadal Depths and Large Oceans. The World Type dropdown keeps the Create World screen visible around the menu. Only the dropdown responds to input while it is open.
 
 1. Open **Create New World → World → World Type** and choose **Hadal Depths (Deep Oceans)**.
 2. Check **Large Oceans** for wider seas and scattered islands. Leave it unchecked for normal coastlines.
 3. Check **Integrated Nether** for a Nether that begins at Y −1777 in the Overworld. Uncheck it for a separate Nether and normal portal travel.
 4. Select **Done** to confirm. Cancel, Escape or a click outside discards the draft.
 
-The default when first choosing Hadal Depths is regular oceans with the integrated Nether. Open the dropdown again to review your choices. Use the mouse wheel or page buttons to browse a long list. Keyboard users can open it with Enter or Space, move between rows with the arrow keys, and use Tab and Space for the checkboxes. The usual alternate list is available by holding Alt while opening the menu.
+The default when first choosing Hadal Depths is regular oceans with the integrated Nether. Open the dropdown again to review your choices. Use the mouse wheel or page buttons to browse a long list. Keyboard users can open it with Enter or Space, move between rows with the arrow keys, jump to the first or last row with Home or End, and use Tab and Space for the checkboxes. The usual alternate list is available by holding Alt while opening the menu.
 
 Choose **The Long Descent (Classic)** for the original generator. Vanilla and other mods’ presets remain separate. If a data pack removes any of the four Hadal presets from the active list, the remaining variants appear individually.
 
@@ -43,9 +43,11 @@ On seed 0 in **Large Oceans**, look for an island at X 3008, Z 2496. For a much 
 
 **Shipwrecks and ocean ruins** settle onto solid foundations in newly generated Hadal Depths and Large Oceans chunks. Separate buildings in a cluster follow the slope, while overlapping layers of a cold ruin share an elevation. Chests and archaeological blocks remain part of the structures. Beached wrecks keep their original placement.
 
-**Deep ocean visibility** works automatically from above the surface, including in previously explored Hadal Depths and Large Oceans chunks. A dark blue layer behind the water hides the sky where ocean water runs continuously from Y 62 through Y 32. Shallows and dry openings stay clear. Dive below the surface to see into deeper water. This visual layer changes no blocks, lighting or water physics.
+**Deep ocean visibility** works automatically from above the surface, even in explored chunks. The first 48 blocks of water get no added tint. Six translucent layers at eight-block intervals darken the view from about Y 14 to Y −26. A solid blue backdrop at Y −34 hides the sky through 96 blocks of open water. Each layer stops where the water column breaks. Diving turns the effect off. Your render distance, fog and shaders can also limit what you see.
 
-With Sodium 0.8.15 and vertical rendering enabled, the client also skips terrain sections below Y 0 inside continuous stretches of deep water. It keeps a border near land and gaps. Diving restores the usual vertical range, with the closest sections loaded first.
+The client checks uniform water sections as a group and reuses the geometry while the water stays unchanged. With Sodium 0.8.15 and vertical rendering enabled, it can skip terrain below Y −64 in the interior of deep oceans. It keeps a margin under the backdrop and near shorelines and openings. This draws more terrain than the old 30-block cutoff. Diving restores your normal vertical range, starting with nearby sections.
+
+**Seabed placement** uses the same four surrounding height samples as the terrain generator. This keeps new wrecks, ruins and monuments aligned with steep slopes between samples. Adjacent chunks can reuse recent seabed calculations. Previously generated structures stay in place.
 
 **Ocean monuments** stand on a level stone terrace at the seabed. **Trial chambers** are buried below the deepest part of their surroundings, with rock over the rooms. Sites that cannot fit above the Nether boundary are skipped.
 
@@ -72,7 +74,7 @@ When upgrading a 3.x world, back it up first and replace the core and each insta
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.2.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.4.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -212,7 +214,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.3.2.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.4.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Select [Hadal Depths](#hadal-depths) and use the two checkboxes to choose ocean size and Nether mode. The earlier world types remain available.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 

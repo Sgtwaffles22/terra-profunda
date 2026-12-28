@@ -16,14 +16,14 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
-/** One opaque, depth-tested batch behind the normal translucent ocean surface. */
+/** Depth-tested sky blocker followed by a single back-to-front tint batch. */
 public final class OceanRenderer implements VerticalWindow.Ocean {
   private record Cell(WeakReference<LevelChunk> chunk, OceanMask mask, long stamp) {}
 
   private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
   private final Matrix4f transform = new Matrix4f();
   private WeakReference<ClientLevel> world = new WeakReference<>(null);
-  private VertexBuffer buffer;
+  private VertexBuffer solid, tint;
   private int originX, originZ, cursor, version, cx, cz, radius;
   private boolean dirty, active;
   private long lastScan = Long.MIN_VALUE;
@@ -54,8 +54,9 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
   }
 
   private void clear() {
-    if (buffer != null) buffer.close();
-    buffer = null;
+    if (solid != null) solid.close();
+    if (tint != null) tint.close();
+    solid = tint = null;
     world.clear();
     cells.clear();
     lastScan = Long.MIN_VALUE;
@@ -91,49 +92,64 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       if (old != null) {
         cells.remove(key);
         dirty |= old.mask != OceanMask.EMPTY;
+        if (old.mask == OceanMask.FULL) version++;
       }
       return;
     }
     long stamp = OceanMask.revision(chunk, tick);
     if (old != null && old.chunk.refersTo(chunk) && stamp == old.stamp) return;
     var next = OceanMask.scan(chunk);
-    if (old == null ? next != OceanMask.EMPTY : !next.same(old.mask)) dirty = true;
+    var previous = old == null ? OceanMask.EMPTY : old.mask;
+    if (!next.same(previous)) {
+      dirty = true;
+      if (previous == OceanMask.FULL || next == OceanMask.FULL) version++;
+    }
     cells.put(key, new Cell(new WeakReference<>(chunk), next, stamp));
   }
 
   private void rebuild(int x, int z) {
     dirty = false;
-    version++;
     originX = x * 16;
     originZ = z * 16;
+    solid = upload(solid, 0, 1);
+    tint = upload(tint, 1, OceanMask.LAYERS);
+  }
+
+  private VertexBuffer upload(VertexBuffer buffer, int first, int end) {
     try (var bytes = new ByteBufferBuilder(16384)) {
       var builder =
           new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-      OceanMask.Faces faces =
-          (a, b, c, d) -> {
-            int rgb = 0xff061e32;
-            builder.addVertex(a, 0, b).setColor(rgb);
-            builder.addVertex(a, 0, d).setColor(rgb);
-            builder.addVertex(c, 0, d).setColor(rgb);
-            builder.addVertex(c, 0, b).setColor(rgb);
-          };
-      for (var it = cells.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
-        var entry = it.next();
-        var mask = entry.getValue().mask;
-        if (mask == OceanMask.EMPTY) continue;
-        long key = entry.getLongKey();
-        mask.emit(ChunkPos.getX(key) * 16 - originX, ChunkPos.getZ(key) * 16 - originZ, faces);
+      // All faces are horizontal, with the camera above them. Sorting by
+      // layer once at upload time works for every viewing angle.
+      for (int layer = first; layer < end; layer++) {
+        int color = OceanMask.color(layer);
+        float height = OceanMask.height(layer) + .5f;
+        OceanMask.Faces faces =
+            (a, b, c, d) -> {
+              builder.addVertex(a, height, b).setColor(color);
+              builder.addVertex(a, height, d).setColor(color);
+              builder.addVertex(c, height, d).setColor(color);
+              builder.addVertex(c, height, b).setColor(color);
+            };
+        for (var it = cells.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+          var entry = it.next();
+          var mask = entry.getValue().mask;
+          if (mask == OceanMask.EMPTY) continue;
+          long key = entry.getLongKey();
+          mask.emit(
+              layer, ChunkPos.getX(key) * 16 - originX, ChunkPos.getZ(key) * 16 - originZ, faces);
+        }
       }
       var mesh = builder.build();
       if (mesh == null) {
         if (buffer != null) buffer.close();
-        buffer = null;
-        return;
+        return null;
       }
       if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
       buffer.bind();
       try {
         buffer.upload(mesh);
+        return buffer;
       } finally {
         VertexBuffer.unbind();
       }
@@ -173,6 +189,7 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
         long k = e.getLongKey();
         if (Math.abs(ChunkPos.getX(k) - x) > r || Math.abs(ChunkPos.getZ(k) - z) > r) {
           dirty |= e.getValue().mask != OceanMask.EMPTY;
+          if (e.getValue().mask == OceanMask.FULL) version++;
           it.remove();
         }
       }
@@ -192,7 +209,7 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     }
     if (dirty) rebuild(x, z);
     var shader = GameRenderer.getPositionColorShader();
-    if (buffer == null || shader == null) return;
+    if ((solid == null && tint == null) || shader == null) return;
     float day = 1 - level.getSkyDarken() * .047f;
     var old = RenderSystem.getShaderColor();
     float red = old[0], green = old[1], blue = old[2], alpha = old[3];
@@ -201,15 +218,25 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
     RenderSystem.setShaderColor(day, day, day, 1);
     transform
         .set(event.getModelViewMatrix())
-        .translate(
-            (float) (originX - pos.x),
-            (float) (OceanMask.BOTTOM + .5 - pos.y),
-            (float) (originZ - pos.z));
-    buffer.bind();
+        .translate((float) (originX - pos.x), (float) -pos.y, (float) (originZ - pos.z));
     try {
-      buffer.drawWithShader(transform, event.getProjectionMatrix(), shader);
+      if (solid != null) {
+        RenderSystem.disableBlend();
+        solid.bind();
+        solid.drawWithShader(transform, event.getProjectionMatrix(), shader);
+      }
+      if (tint != null) {
+        // The fade must never occlude the actual translucent water pass.
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        tint.bind();
+        tint.drawWithShader(transform, event.getProjectionMatrix(), shader);
+      }
     } finally {
       VertexBuffer.unbind();
+      RenderSystem.depthMask(true);
+      RenderSystem.disableBlend();
       RenderSystem.setShaderColor(red, green, blue, alpha);
     }
   }
