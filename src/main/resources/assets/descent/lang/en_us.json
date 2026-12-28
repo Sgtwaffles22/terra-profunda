@@ -227,7 +227,7 @@
   "descent.guide.upgrade": "Resonant Heart",
   "descent.guide.upgrade.body": "Put the Heart in the middle of a crafting table. Place Echo Opal shards above, below, left and right.\n\nThe upgrade adds 45 seconds of Haste II and recharges in one minute.",
   "descent.guide.limit": "World floors",
-  "descent.guide.limit.body": "The classic world ends at Y -2000. The vault is its last lift stop.\n\nFor the reef and Echo Opal, start a new world using Beyond Bedrock. Its floor is Y -2032.",
+  "descent.guide.limit.body": "The classic world ends at Y -2000. The vault is its last stop.\n\nFor the reef and Echo Opal, start a new world using Beyond Bedrock. Its floor is Y -2032.",
   "descent.guide.charts.body": "Buy a Survey Chart from a cartographer. Use it to map the next town. Sneak to seek an earlier one.\n\nRead the map name for X, Y and Z. At Y -1850, a chart leads to a vault.",
   "descent.guide.clear.body": "The car runs beside the red stripe. Cut a 1x1 air shaft from the bottom stop to two blocks above the top stop.\n\nKeep it clear. Sneak during a ride to turn back.",
   "descent.guide.charts": "Survey Charts",
@@ -359,5 +359,12 @@
   "descent.view.cost": "Full depth uses more memory and terrain work",
   "descent.view.adaptive": "Distant terrain  \u00b7  Adaptive",
   "descent.view.native": "Distant terrain  \u00b7  Full detail",
-  "descent.view.detailTip": "Adaptive uses simplified distant surfaces for open pits. Select Full detail for deep covered caves, overhangs and fine structures. Full detail costs more memory and frame time."
+  "descent.view.detailTip": "Adaptive uses simplified distant surfaces for open pits. Select Full detail for deep covered caves, overhangs and fine structures. Full detail costs more memory and frame time.",
+  "descent.guide.gear": "Equipment",
+  "descent.guide.vaultLift.body": "Look for the vault lobby at Y -1936. Approach from above. Bring Rime and ride the lift through the lava sea to the seals.",
+  "descent.guide.vaultLadder.body": "Look for the vault lobby at Y -1936. Bring Rime. Climb down the glass shaft to reach the seals below the lava sea.",
+  "descent.guide.reefLadder.body": "Climb down to Y -2022 in the vault. Follow Opal Prisms. Mine Echo Opal with iron or better. Eat a shard for 30 seconds of Resistance II.",
+  "descent.guide.factorySolo.body": "Use a Workshop to claim it. Feed coal and raw iron, copper or gold. Point a belt toward its input.",
+  "descent.guide.contractSolo.body": "Use a Waybill at the receiving Workshop, then at another Workshop you own. Load eight iron ingots to ship six and earn an emerald.",
+  "descent.bell.solo": "Without towns, sneak and ring for the Iron Sovereign or Iron Colossus at the same depths."
 }

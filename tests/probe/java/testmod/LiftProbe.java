@@ -3,7 +3,11 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
-import descent.LiftNetwork.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.industry.LiftNetwork.*;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

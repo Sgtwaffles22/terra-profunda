@@ -3,6 +3,10 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.*;
 import net.minecraft.resources.ResourceLocation;
@@ -109,7 +113,7 @@ final class VaultProbe {
         p.getCooldowns().isOnCooldown(Vault.HEART.get())
             && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE),
         "ward");
-    ReefProbe.descend(l, p, car);
+    ReefRideProbe.descend(l, p, car);
     p.setItemInHand(InteractionHand.MAIN_HAND, hand);
     p.moveTo(old);
     System.out.println(

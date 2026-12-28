@@ -4,7 +4,11 @@ import static testmod.LiftProbe.*;
 import static testmod.Probe.require;
 
 import descent.*;
-import descent.LiftNetwork.Action;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.industry.LiftNetwork.Action;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.*;
 import net.minecraft.resources.ResourceLocation;

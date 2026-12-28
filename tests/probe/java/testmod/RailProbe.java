@@ -1,12 +1,16 @@
 package testmod;
 
-import static descent.Industry.Kind.*;
+import static descent.industry.Industry.Kind.*;
 import static testmod.IndustryProbe.*;
 import static testmod.LiftProbe.*;
 import static testmod.Probe.require;
 
 import descent.*;
-import descent.LiftNetwork.Action;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.industry.LiftNetwork.Action;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.item.*;
@@ -326,7 +330,7 @@ final class RailProbe {
     } finally {
       if (forced) l.setChunkForced(cp.x, cp.z, false);
     }
-    var boss = Guild.foe(7).create(l);
+    var boss = Raiders.foe(7).create(l);
     require(boss.boss() && boss.getMaxHealth() == 360 && boss.phase() == 1, "colossus");
     boss.setHealth(100);
     require(boss.phase() == 3, "colossus rage");

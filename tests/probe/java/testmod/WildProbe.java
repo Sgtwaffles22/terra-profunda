@@ -3,6 +3,10 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.*;

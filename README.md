@@ -1,8 +1,36 @@
 # The Long Descent
 
-A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
+**Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Download 2.3.4](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.4) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+Dig through the old bedrock layer into a single Overworld. The Nether starts at **Y −1000**. Reaching it unlocks your portals. The original preset ends at Y −2000 and Beyond Bedrock reaches **Y −2032**.
+
+[Download 3.0.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.0.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+
+## Choose your installation
+
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.0.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+
+For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
+
+Each companion is a separate JAR that requires the matching core. Install the same set on clients and server. Create remains optional.
+
+| Companion | Adds | When combined |
+|---|---|---|
+| [Industry](#railways) | Lifts, tunnel borers, machinery, rail transport, cargo and Create drives | With Inhabitants, markets gain rail lines, workshops and district building |
+| [Inhabitants](#underground-settlements) | Settlements, shelters, residents, surveys, trades and contracts | With Creatures, guards offer defense contracts and raiders attack |
+| [Creatures](#creatures-and-boss-challenges) | Wildlife, blooms, monsters, champions, bosses, trophies and spawn eggs | Without towns, sneak while ringing a Resonance Bell at the usual depths to challenge the Iron Sovereign or Iron Colossus |
+| [Exploration](#miners-field-guide) | Guidebook, journal, shard effects, gear, vaults and Hearts | The book follows installed companions. Vaults and settlements use ladders when Industry is absent |
+
+The walkthroughs below describe the full set. Without Exploration, machinery recipes substitute diamonds for Deepsteel. Without Creatures, recipes use iron blocks for Machine Plates, netherite scrap for Foreman Seals and Nether Stars for Crowns and Sovereign Cores. Use the in-game recipe list to check the active ingredients.
+
+## Upgrading from 2.3.4
+
+1. Close Minecraft and the server. Back up the entire world, mods and configuration. Test a copy first.
+2. Remove the 2.3.4 JAR. Extract all **five** 3.0.0 JARs from the complete ZIP into `mods`, or download them individually. Keep the same other mods, including Create if previously used. Never load both versions together.
+3. Keep the current preset and configuration. The full set uses the original `descent:` registry IDs, including the guide and journal attachments. Check the copy for inventory, trading, machines, lifts and saved progression before continuing with the original.
+4. If anything is missing, stop without accepting removal prompts. Restore the untouched backup with [2.3.4](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.4) and the original mod set.
+
+Opening an existing world without a companion that provided its content can permanently remove blocks, entities and items. There is no automatic conversion of those objects to vanilla equivalents. Start a fresh world to switch from the old combined mod to terrain alone. Terrain already generated stays in place.
 
 [Railways](#railways) · [Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
@@ -120,21 +148,19 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.3.4.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.0.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
-4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
+4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
 
-**Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
+**Upgrading from earlier versions** — Stop the game or server, back up your world, and install the core and all four companions on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
 
 **Upgrading from 0.12.0 or earlier** — Back up your save. Using a bed at Y −1000 or deeper now causes an explosion, even in an existing base. If your spawn was set there, [set a new spawn](#nether-mechanics) before exploring.
 
 ## Creative inventory
 
-Open **The Long Descent** tab with the Lift Station icon. The six ores sit directly above their matching shards, from Verdite through Sunheart. Gear, Deepsteel and boss trophies occupy the right-hand slots. Scroll down for settlement items, wildlife eggs, the two Hearts and Echo Opal. The tab includes all 17 spawn eggs. You can also use Creative Search. The dedicated tab replaces the old list in Ingredients.
-
-Spawn eggs let you test Frost Weavers, Ember Wisps, the Lost Foreman and the Cinder King directly. In survival, use the Resonance Bell to challenge bosses. Build a pair of stations to summon the moving lift.
+Open **The Long Descent** tab with the Verdite Ore icon. It lists the 15 core items plus the items registered by installed companions. With all four and Create, it contains 96 items including 29 spawn eggs.
 
 ## Riding the lift
 
@@ -285,7 +311,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.3.4 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The rendering and server optimizations are part of the core. They work independently of the four companions.
 
 ### Vertical render distance
 
@@ -300,7 +326,7 @@ A fresh client config renders the camera's current section plus up to **10 secti
 
 **Deep pits with Sodium 0.8.15** — Select **Full depth**, choose the distant terrain mode, press **Done** and look steeply down. The mod extends the camera clipping plane and fades terrain fog back between 25° and 55° of downward tilt. Water, lava, powder snow, Blindness and Darkness retain their fog.
 
-* **Adaptive** is the default in 2.3.4, including for existing Full depth users. Sodium keeps the nearest 3 × 3 chunk columns detailed down to the floor. Elsewhere it handles about 192–256 blocks below the camera. Farther down, cached tiles approximate exposed pit floors and walls using loaded surface heights and block map colors. Each cell covers 4 × 4 blocks. Changes can take a few seconds to appear as tiles refresh. Only changed tiles need a fresh GPU upload.
+* **Adaptive** is the default, including for existing Full depth users. Sodium keeps the nearest 3 × 3 chunk columns detailed down to the floor. Elsewhere it handles about 192–256 blocks below the camera. Farther down, cached tiles approximate exposed pit floors and walls using loaded surface heights and block map colors. Each cell covers 4 × 4 blocks. Changes can take a few seconds to appear as tiles refresh. Only changed tiles need a fresh GPU upload.
 * **Full detail** restores the 2.3.3 behavior. It registers all loaded columns to the world floor. Use this if distant caves, overhangs, bridges, or thin structures are important. Adaptive can simplify or omit these features and shows approximate lighting.
 
 In a headless Beyond Bedrock test at Y 109 with a 32-chunk radius, the same 65 × 65 square registered 119,371 Sodium sections in Adaptive and 621,075 in Full detail. At the default budget the initial fill took 423 and 2,109 simulated frames respectively. These counts exclude the simplified surface pass. Actual FPS depends on the GPU, installed mods and terrain.
@@ -458,6 +484,8 @@ Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with 
 
 ## Field guide
 
+Ores are part of the core. Eating shards for the listed effects requires Exploration.
+
 | Depth | Custom biome | Ore and shard effect | Custom biome spawns |
 |---|---|---|---|
 | −65 to −319 | Moss Hollows | Verdite · Night Vision, 120 s | Spider, zombie, bogged |
@@ -467,7 +495,7 @@ Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with 
 | −1320 to −1659 | Soul Catacombs | Ghostglass · Resistance, 45 s | Wither skeleton, skeleton, ghast |
 | −1660 to −2000 | Cinder Sea | Sunheart · Regeneration II, 12 s | Magma cube, blaze, wither skeleton |
 
-The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. Naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
+The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. With Creatures installed, naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
 
 ## Exploring the underground Nether
 
@@ -727,7 +755,18 @@ export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-2
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The five JARs are under `build/`. Use `--core-only` to compile the terrain JAR without Create. The full build compiles each companion against core and its own dependencies. The shared asset source stays under `src/main/resources` for the model generators. `modules.py` partitions it by owner, generates conditional recipes and checks asset references. Only the three animated companions compile the shared rig code.
+
+```sh
+python3 build.py build/deps/libraries --core-only
+python3 build.py build/deps/libraries --test --modules
+python3 build.py build/deps/libraries --test --modules industry inhabitants
+python3 build.py build/deps/libraries --upgrade-from /path/to/the-long-descent-1.21.1-2.3.4.jar --create /path/to/create.jar --beyond
+```
+
+`--modules` selects which companions are installed in the temporary test instance. An empty list tests core alone. Omitting the flag runs the full suite. The upgrade test writes synthetic 2.3.4 data and reads it in a separate 3.0.0 process. Use `--reuse` only after a fresh full build.
+
+The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Add `--beyond` to any server run to exercise the Y −2032 preset. Without it, tests use the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 
@@ -743,7 +782,7 @@ For the lighting and server benchmarks, use `--runtime-benchmark --create /path/
 
 The optional renderer test also checks the standard visibility graph. To exercise Sodium, add `--sodium-renderer /path/to/sodium-implementation.jar` alongside `--render-client`. Use the local 0.8.15 implementation JAR containing `net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.class`. In the NeoForge distribution this JAR can be nested inside the mod. The temporary probe keeps the chunk loops and replaces GPU operations with section counters. It does not open a graphical client.
 
-The launcher creates a temporary GameTest world. Open `build/probe.log` for results. The release JAR excludes the launcher and test mod.
+The launcher creates a temporary GameTest world. Open `build/probe-*.log` for results. The release JAR excludes the launcher and test mod.
 
 * **Base game** — Sample all three Nether layers across two seeds. Inspect generated biomes, ground materials, huge fungi, monster scaling, bedrock, ore drops and portal access. Check 25 fortress and bastion sites, both locator commands, spawners and loot.
 * **Nether mechanics** — Compare bed use, spawn validity, anchor charging and consumption, buckets, ice, sponges, machine placements and fluid delays at Y −999 and −1000. Measure lava reach and check falling water at the boundary. With Create installed, test open pipes and hose pulleys. The optional renderer test checks fog, brightness, clock and compass targets, and music selection without a display or audio device.

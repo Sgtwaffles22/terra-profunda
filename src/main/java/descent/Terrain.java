@@ -104,7 +104,7 @@ public final class Terrain {
             s ->
                 s == fortress
                     || s == bastion
-                    || s instanceof Refuge
+                    || s instanceof descent.api.Landmark landmark && landmark.carve()
                     || StructureBridge.carves(source, s))) {
       for (var piece : start.getPieces())
         terrain.openCavern(
@@ -393,7 +393,7 @@ public final class Terrain {
                   && y > -990
                   && (palette == WOOD || palette == MUSHROOM || palette == JEWEL)
                   && ((x * 41 + z * 83 + y * 59) & 127) == 0)
-                put(x, y + 1, z, Wildlife.BLOOM.get());
+                put(x, y + 1, z, descent.api.Links.bloom.get());
               else if (space >= 5
                   && palette.spire != null
                   && rng.nextInt(palette.floor == BASALT ? 9 : 34) == 0) {
@@ -487,9 +487,9 @@ public final class Terrain {
                     : ((y + ((wx + wz) >> 3)) & 7) < 3 ? BLACKSTONE : BASALT;
             if (y <= -2002 && (hash(seed + 713, wx, y, wz) & 511) == 0) block = Descent.ore(6);
           } else if (y <= floor + spur)
-            block = y == floor + spur ? Vault.PRISM.get() : AMETHYST_BLOCK;
+            block = y == floor + spur ? Descent.PRISM.get() : AMETHYST_BLOCK;
           else if (y >= roof - pendant)
-            block = y == roof - pendant ? Vault.PRISM.get() : CRYING_OBSIDIAN;
+            block = y == roof - pendant ? Descent.PRISM.get() : CRYING_OBSIDIAN;
           else block = AIR;
           if (y >= -2000 || block != AIR) put(x, y, z, block);
         }

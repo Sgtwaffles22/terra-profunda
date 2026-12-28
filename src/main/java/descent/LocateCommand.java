@@ -49,9 +49,7 @@ public final class LocateCommand {
                                               .holders()
                                               .filter(
                                                   h ->
-                                                      h.value() instanceof Refuge
-                                                          || h.value() instanceof Settlement
-                                                          || h.value() instanceof Vault
+                                                      h.value() instanceof descent.api.Landmark
                                                           || source.rule(h.value()) != null)
                                               .map(h -> h.key().location()),
                                           builder);
@@ -80,9 +78,7 @@ public final class LocateCommand {
     if (target == null
         || (key != BuiltinStructures.FORTRESS
             && key != BuiltinStructures.BASTION_REMNANT
-            && !(target.value() instanceof Refuge)
-            && !(target.value() instanceof Settlement)
-            && !(target.value() instanceof Vault)
+            && !(target.value() instanceof descent.api.Landmark)
             && strata.rule(target.value()) == null)) {
       source.sendFailure(
           Component.literal("Unknown or inactive underground structure " + key.location()));
@@ -106,8 +102,8 @@ public final class LocateCommand {
       if (start != null && start.isValid()) {
         var box = start.getPieces().getFirst().getBoundingBox();
         var anchor =
-            target.value() instanceof Vault
-                ? box.getCenter().atY(Vault.ENTRY).south(4)
+            target.value() instanceof descent.api.Landmark landmark
+                ? landmark.anchor(box)
                 : box.getCenter();
         String name =
             key == BuiltinStructures.FORTRESS

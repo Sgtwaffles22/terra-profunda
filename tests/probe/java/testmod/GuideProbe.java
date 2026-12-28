@@ -33,7 +33,8 @@ final class GuideProbe {
     var id = ResourceLocation.parse("descent:field_guide");
     var book = BuiltInRegistries.ITEM.get(id);
     require(
-        book instanceof descent.FieldGuide && level.getRecipeManager().byKey(id).isPresent(),
+        book instanceof descent.exploration.FieldGuide
+            && level.getRecipeManager().byKey(id).isPresent(),
         "guide registration");
     var a = player(level, "Reader");
     join(a);
@@ -48,10 +49,11 @@ final class GuideProbe {
     join(a);
     require(inv.countItem(book) == 1, "duplicate on relog");
     inv.clearContent();
-    descent.Journal.note(a, "scanned");
-    var pages = new ArrayList<>(descent.GuidePages.build(level.getMinBuildHeight(), -750));
-    descent.FieldNotes.journal(pages, descent.Journal.read(a));
-    descent.FieldNotes.recipes(pages, level);
+    descent.exploration.Journal.note(a, "scanned");
+    var pages =
+        new ArrayList<>(descent.exploration.GuidePages.build(level.getMinBuildHeight(), -750));
+    descent.exploration.FieldNotes.journal(pages, descent.exploration.Journal.read(a));
+    descent.exploration.FieldNotes.recipes(pages, level);
     var reached = new HashSet<Integer>();
     var pending = new ArrayDeque<Integer>();
     pending.add(1);
@@ -71,7 +73,7 @@ final class GuideProbe {
               net.minecraft.network.chat.Style.EMPTY);
     }
     require(
-        reached.size() == pages.size() && hovers[0] > 80,
+        reached.size() == pages.size() && hovers[0] > (ModulesProbe.full() ? 80 : 12),
         "recipe page graph " + reached.size() + "/" + pages.size() + " " + hovers[0]);
     System.out.println(
         "PROBE interactive recipes, journal, "
@@ -87,7 +89,7 @@ final class GuideProbe {
     var respawn = new Probe.TestPlayer(level, a.getGameProfile());
     respawn.restoreFrom(loaded, false);
     join(respawn);
-    require(descent.Journal.read(respawn).getBoolean("scanned"), "journal lost");
+    require(descent.exploration.Journal.read(respawn).getBoolean("scanned"), "journal lost");
 
     require(respawn.getInventory().countItem(book) == 0, "death reset");
     var b = player(level, "Packed");

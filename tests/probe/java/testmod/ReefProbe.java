@@ -3,6 +3,10 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
@@ -20,7 +24,7 @@ final class ReefProbe {
         "height");
     require(
         l.getRecipeManager().byKey(ResourceLocation.parse("descent:mill_echo_opal")).isPresent()
-            == net.neoforged.fml.ModList.get().isLoaded("create"),
+            == (ModulesProbe.has("industry") && net.neoforged.fml.ModList.get().isLoaded("create")),
         "conditional milling");
     if (!expanded) return;
     int crystals = 0, passages = 0, ore = 0, crossings = 0;
@@ -35,7 +39,7 @@ final class ReefProbe {
               if (y >= -2028) require(!state.is(Blocks.BEDROCK), "divider");
               if (y == -2000 && state.isAir()) crossings++;
               if (y < -2000 && state.isAir()) passages++;
-              if (state.is(Vault.PRISM.get())) crystals++;
+              if (state.is(Descent.PRISM.get())) crystals++;
               if (state.is(Descent.ore(6))) ore++;
             }
           }
@@ -44,7 +48,8 @@ final class ReefProbe {
         crystals > 0 && passages > 20000 && ore > 0 && crossings > 0,
         "missing reef " + crystals + " " + passages + " " + ore + " " + crossings);
     require(
-        l.getRecipeManager().byKey(ResourceLocation.parse("descent:resonant_heart")).isPresent(),
+        l.getRecipeManager().byKey(ResourceLocation.parse("descent:resonant_heart")).isPresent()
+            == ModulesProbe.has("exploration"),
         "upgrade recipe");
     System.out.println(
         "PROBE reef 2304 floor columns, crystals "
@@ -56,7 +61,9 @@ final class ReefProbe {
             + ", crossings "
             + crossings);
   }
+}
 
+final class ReefRideProbe {
   static void descend(ServerLevel l, ServerPlayer p, BlockPos car) {
     if (l.getMinBuildHeight() != Depth.BEYOND) return;
     p.moveTo(Vec3.atBottomCenterOf(car.above()));

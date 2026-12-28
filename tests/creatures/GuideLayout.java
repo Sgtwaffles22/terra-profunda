@@ -1,6 +1,6 @@
 package descent.client;
 
-import descent.GuidePages;
+import descent.exploration.GuidePages;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.client.StringSplitter;
@@ -49,50 +49,53 @@ public class GuideLayout {
                     })
                     + (s.isBold() ? 1 : 0));
     boolean overflow = false;
-    for (int floor : new int[] {-2032, -2000, 0}) {
-      var pages = GuidePages.build(floor, -2024);
-      var book = new BookViewScreen.BookAccess(pages);
-      int n = book.getPageCount();
-      if (n != (floor == -2032 ? 51 : 50)) throw new AssertionError(n);
-      var seen = new HashSet<Integer>();
-      var todo = new ArrayDeque<Integer>();
-      todo.add(1);
-      while (!todo.isEmpty()) {
-        int index = todo.remove();
-        if (!seen.add(index)) continue;
-        if (index < 1 || index > n) throw new AssertionError("link " + index);
-        var page = book.getPage(index - 1);
-        String t = page.getString();
-        if (t.contains("descent.guide.") || t.contains("%s") || t.isBlank())
-          throw new AssertionError(t);
-        var lines = splitter.splitLines(page, 114, Style.EMPTY);
-        if (lines.size() > 14) {
-          System.out.println("Overflow " + index + " " + lines.size() + " " + t.replace("\n", "|"));
-          overflow = true;
+    for (int mask = 0; mask < 8; mask++)
+      for (int floor : new int[] {-2032, -2000, 0}) {
+        var pages =
+            GuidePages.build(floor, -2024, (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0);
+        var book = new BookViewScreen.BookAccess(pages);
+        int n = book.getPageCount();
+        if (mask == 7 && n != (floor == -2032 ? 51 : 50)) throw new AssertionError(n);
+        var seen = new HashSet<Integer>();
+        var todo = new ArrayDeque<Integer>();
+        todo.add(1);
+        while (!todo.isEmpty()) {
+          int index = todo.remove();
+          if (!seen.add(index)) continue;
+          if (index < 1 || index > n) throw new AssertionError("link " + index);
+          var page = book.getPage(index - 1);
+          String t = page.getString();
+          if (t.contains("descent.guide.") || t.contains("%s") || t.isBlank())
+            throw new AssertionError(t);
+          var lines = splitter.splitLines(page, 114, Style.EMPTY);
+          if (lines.size() > 14) {
+            System.out.println(
+                "Overflow " + index + " " + lines.size() + " " + t.replace("\n", "|"));
+            overflow = true;
+          }
+          page.visit(
+              (style, part) -> {
+                var click = style.getClickEvent();
+                if (click != null) {
+                  if (click.getAction() != ClickEvent.Action.CHANGE_PAGE)
+                    throw new AssertionError("link type");
+                  int destination = Integer.parseInt(click.getValue());
+                  if (part.equals("Home") && destination != 1) throw new AssertionError("return");
+                  if (!part.startsWith("<")
+                      && !part.equals("Home")
+                      && !book.getPage(destination - 1).getString().startsWith(part + "\n"))
+                    throw new AssertionError("link " + part);
+                  todo.add(destination);
+                }
+                return Optional.empty();
+              },
+              Style.EMPTY);
         }
-        page.visit(
-            (style, part) -> {
-              var click = style.getClickEvent();
-              if (click != null) {
-                if (click.getAction() != ClickEvent.Action.CHANGE_PAGE)
-                  throw new AssertionError("link type");
-                int destination = Integer.parseInt(click.getValue());
-                if (part.equals("Home") && destination != 1) throw new AssertionError("return");
-                if (!part.startsWith("<")
-                    && !part.equals("Home")
-                    && !book.getPage(destination - 1).getString().startsWith(part + "\n"))
-                  throw new AssertionError("link " + part);
-                todo.add(destination);
-              }
-              return Optional.empty();
-            },
-            Style.EMPTY);
+        if (seen.size() != n) throw new AssertionError("unreachable");
+        if (!book.getPage(0).getString().contains(floor == 0 ? "Outside" : "Y " + floor))
+          throw new AssertionError("floor");
+        System.out.println("GUIDE " + n + " reachable pages for floor " + floor);
       }
-      if (seen.size() != n) throw new AssertionError("unreachable");
-      if (!book.getPage(0).getString().contains(floor == 0 ? "Outside" : "Y " + floor))
-        throw new AssertionError("floor");
-      System.out.println("GUIDE " + n + " reachable pages for floor " + floor);
-    }
     if (overflow) throw new AssertionError("page height");
   }
 }

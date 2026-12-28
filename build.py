@@ -7,10 +7,12 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from modules import ADDONS, VERSION as RELEASE, partition
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-2.3.4.jar'
+MOD = BUILD / f'the-long-descent-1.21.1-{RELEASE}.jar'
+JARS = {m: BUILD / f'the-long-descent-{m}-1.21.1-{RELEASE}.jar' for m in ADDONS}
 VERSION = '21.1.269'
 
 
@@ -164,6 +166,8 @@ def probe(args, libs, cp, neo):
         (work / 'config').mkdir()
         (work / 'config/fml.toml').write_text('versionCheck = false\n')
         shutil.copy(MOD, work / 'mods')
+        for part in args.modules:
+            shutil.copy(JARS[part], work / 'mods')
         if args.create:
             shutil.copy(args.create, work / 'mods/create.jar')
         for jar in args.mod:
@@ -179,9 +183,10 @@ def probe(args, libs, cp, neo):
         if args.test_features:
             resources = feature_fixture(work, resources)
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
-        compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD],
+        compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD, *JARS.values()],
                     resources)
         launch = (neo / 'unix_args.txt').read_text()
+        launch = '-Ddescentprobe.modules=' + ','.join(args.modules) + '\n' + launch
         if args.runtime_benchmark:
             launch = '-Ddescentprobe.runtime=true\n' + launch
         if args.render_client:
@@ -240,21 +245,64 @@ def probe(args, libs, cp, neo):
         launch = launch.replace('--launchTarget forgeserver', '--launchTarget descenttest')
         launch = launch.replace('-DlegacyClassPath=', '-DlegacyClassPath=launchprobe.jar:')
         (work / 'probe.args').write_text(launch)
-        log = BUILD / 'probe.log'
-        with log.open('w') as out:
-            proc = subprocess.run([args.java, '-XX:ActiveProcessorCount=6', '-Xmx4G', '-Duser.home=' + str(work),
-                                   '@probe.args'], cwd=work, timeout=180,
-                                  stdout=out, stderr=subprocess.STDOUT)
-        lines = log.read_text(errors='replace').splitlines()
-        # ModernFix can route println through Minecraft's tagged STDOUT logger.
-        lines = [line[line.index('PROBE '):] if '[STDOUT/]' in line and ']: PROBE ' in line
-                 else line for line in lines]
-        for line in lines:
-            if line.startswith('PROBE') or any(text in line for text in
-                    ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs', 'Long Descent Nether features')):
-                print(line)
-        if proc.returncode or 'PROBE PASSED' not in lines:
-            raise SystemExit(f'GameTest failed. See {log}')
+        log = BUILD / ('probe-' + ('-'.join(args.modules) or 'core') + '.log')
+        if args.upgrade_from:
+            original = work / 'mods'
+            args_file = work / 'probe.args'
+            current = work / 'new'
+            original.rename(current)
+            original.mkdir()
+            for f in current.glob('*.jar'):
+                if f.name not in {j.name for j in [MOD, *JARS.values()]}:
+                    shutil.copy(f, original)
+            shutil.copy(args.upgrade_from, original)
+            launch = '-Ddescentprobe.migrate=true\n' + launch
+            args_file.write_text('-Ddescentprobe.capture=true\n' + launch)
+            run_probe(args, work, BUILD / 'legacy-write.log')
+            original.rename(work / 'old')
+            current.rename(original)
+            args_file.write_text(launch)
+            log = BUILD / 'legacy-read.log'
+        run_probe(args, work, log)
+
+
+def run_probe(args, work, log):
+    with log.open('w') as out:
+        proc = subprocess.run([args.java, '-XX:ActiveProcessorCount=6', '-Xmx4G', '-Duser.home=' + str(work),
+                               '@probe.args'], cwd=work, timeout=180,
+                              stdout=out, stderr=subprocess.STDOUT)
+    lines = log.read_text(errors='replace').splitlines()
+    # ModernFix can route println through Minecraft's tagged STDOUT logger.
+    lines = [line[line.index('PROBE '):] if '[STDOUT/]' in line and ']: PROBE ' in line
+             else line for line in lines]
+    for line in lines:
+        if line.startswith('PROBE') or any(text in line for text in
+                ('Long Descent ore pools', 'Long Descent Nether biome pool', 'Long Descent Nether structures', 'Long Descent Nether mobs', 'Long Descent Nether features')):
+            print(line)
+    if proc.returncode or 'PROBE PASSED' not in lines:
+        raise SystemExit(f'GameTest failed. See {log}')
+
+
+def build_addons(cp, client, create_api, data):
+    if not create_api or not Path(create_api).is_file():
+        raise SystemExit('Supply --create-api or DESCENT_CREATE to build Industry')
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp, zipfile.ZipFile(create_api) as create:
+        extra = [Path(client), Path(create_api)]
+        for index, name in enumerate(create.namelist()):
+            if name.startswith('META-INF/jarjar/') and name.endswith('.jar'):
+                dep = Path(tmp) / f'dep-{index}.jar'
+                dep.write_bytes(create.read(name))
+                extra.append(dep)
+        for part, target in JARS.items():
+            source = Path(tmp) / part
+            shutil.copytree(ROOT / 'companions' / part / 'java', source)
+            if part != 'exploration':
+                rig = (ROOT / 'companions/shared/Rig.java').read_text()
+                (source / 'Rig.java').write_text(rig.replace('package descent.client;',
+                                                             f'package descent.{part}.client;'))
+            deps = extra if part == 'industry' else [client]
+            compile_jar(target, source, cp + [MOD, *deps], data / part)
+            print(target, flush=True)
 
 
 def main():
@@ -277,7 +325,18 @@ def main():
     parser.add_argument('--render-client', type=Path, help='Mapped Minecraft 1.21.1 client JAR for the optional CPU snapshot benchmark')
     parser.add_argument('--sodium-renderer', type=Path, help='Optional Sodium implementation JAR for the headless renderer test')
     parser.add_argument('--disable-runtime', action='store_true', help='Run with the runtime caches disabled')
+    parser.add_argument('--modules', nargs='*', choices=ADDONS, default=ADDONS,
+                        help='Companions to load in the test world, empty for just core')
+    parser.add_argument('--core-only', action='store_true', help='Compile only terrain, without Create')
+    parser.add_argument('--reuse', action='store_true', help='Run tests with previously built JARs')
+    parser.add_argument('--upgrade-from', type=Path, help='Test legacy NBT from a local 2.3.4 JAR')
     args = parser.parse_args()
+    if args.upgrade_from:
+        args.test = True
+        if set(args.modules) != set(ADDONS) or args.render_client:
+            parser.error('Migration requires all four companions and an unmodified server fixture')
+    if args.core_only and (args.test or args.test_models or args.runtime_benchmark or args.benchmark):
+        parser.error("Use --test --modules for terrain-only integration tests")
     if args.sodium_renderer and not args.render_client:
         parser.error('--sodium-renderer requires --render-client')
     if args.render_client and not args.runtime_benchmark:
@@ -300,23 +359,24 @@ def main():
         if 'net/minecraft/client/model/EntityModel.class' not in jar.namelist():
             parser.error("Expected the mapped 1.21.1 client JAR with EntityModel")
     create_api = args.create_api or args.create or os.environ.get('DESCENT_CREATE')
-    if not create_api or not Path(create_api).is_file():
-        parser.error("Supply --create-api or DESCENT_CREATE with a local Create 6.0.10 JAR")
-    with tempfile.TemporaryDirectory(dir=BUILD) as tmp, zipfile.ZipFile(create_api) as create:
-        extra = [Path(client), Path(create_api)]
-        for index, name in enumerate(create.namelist()):
-            if name.startswith('META-INF/jarjar/') and name.endswith('.jar'):
-                dep = Path(tmp) / f'dep-{index}.jar'
-                dep.write_bytes(create.read(name))
-                extra.append(dep)
-        compile_jar(MOD, ROOT / 'src/main/java', cp + extra, ROOT / 'src/main/resources')
-    print(MOD, flush=True)
+    if not args.reuse:
+        with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+            data = Path(tmp)
+            partition(ROOT, data)
+            compile_jar(MOD, ROOT / 'src/main/java', cp + [client], data / 'core')
+            print(MOD, flush=True)
+            if args.core_only:
+                return
+            build_addons(cp, client, create_api, data)
     if args.test_models:
         # The installer also includes Guava 20 for its own tools.
-        model_cp = [Path(client).resolve(), MOD] + [p for p in cp if p.name != 'guava-20.0.jar']
+        model_cp = [Path(client).resolve(), MOD, *JARS.values()] + [p for p in cp if p.name != 'guava-20.0.jar']
         with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
             test = Path(tmp) / 'models.jar'
-            compile_jar(test, ROOT / 'tests/creatures', model_cp)
+            fixtures = Path(tmp) / 'fixtures'
+            shutil.copytree(ROOT / 'tests/creatures', fixtures)
+            shutil.copy(ROOT / 'companions/shared/Rig.java', fixtures)
+            compile_jar(test, fixtures, model_cp)
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.RigProbe'], cwd=ROOT, check=True)

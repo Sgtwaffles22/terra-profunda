@@ -159,7 +159,7 @@ public final class VerticalRender {
   private static int direction;
   private static long until = System.nanoTime();
 
-  static void riding(double velocity) {
+  public static void riding(double velocity) {
     if (Math.abs(velocity) < .015) return;
     direction = velocity > 0 ? 1 : -1;
     until = System.nanoTime() + 350_000_000L;

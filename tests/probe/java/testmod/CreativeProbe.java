@@ -14,12 +14,12 @@ final class CreativeProbe {
     var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse("descent:main"));
     require(tab != null && tab.getType() == CreativeModeTab.Type.CATEGORY, "missing creative tab");
     require(
-        tab.getIconItem().is(registry.get(ResourceLocation.parse("descent:lift_station"))),
+        tab.getIconItem().is(registry.get(ResourceLocation.parse("descent:verdite_ore"))),
         "wrong icon");
     var expected = new HashSet<Item>();
     for (var id : registry.keySet())
       if (id.getNamespace().equals("descent")) expected.add(registry.get(id));
-    require(expected.size() >= 24, "incomplete registrations");
+    require(expected.size() >= 15, "incomplete registrations");
     for (boolean operator : new boolean[] {false, true, false}) {
       CreativeModeTabs.tryRebuildTabContents(
           level.enabledFeatures(), operator, level.registryAccess());
@@ -41,45 +41,47 @@ final class CreativeProbe {
         }
       }
       require(
-          eggs.equals(
-              Set.of(
-                  "frost_weaver",
-                  "lantern_moth",
-                  "shale_grazer",
-                  "gloam_stalker",
-                  "ember_wisp",
-                  "lost_foreman",
-                  "cinder_king",
-                  "miner",
-                  "machinist",
-                  "mining_foreman",
-                  "engineer",
-                  "blacksmith",
-                  "cartographer",
-                  "settlement_guard",
-                  "deep_merchant",
-                  "hollowed",
-                  "ironbound_raider",
-                  "ashen_legion",
-                  "iron_sovereign",
-                  "train_conductor",
-                  "station_master",
-                  "quartermaster",
-                  "construction_worker",
-                  "industrial_engineer",
-                  "railway_guard",
-                  "tunnel_crawler",
-                  "scrap_golem",
-                  "rail_stalker",
-                  "iron_colossus")),
+          !ModulesProbe.full()
+              || eggs.equals(
+                  Set.of(
+                      "frost_weaver",
+                      "lantern_moth",
+                      "shale_grazer",
+                      "gloam_stalker",
+                      "ember_wisp",
+                      "lost_foreman",
+                      "cinder_king",
+                      "miner",
+                      "machinist",
+                      "mining_foreman",
+                      "engineer",
+                      "blacksmith",
+                      "cartographer",
+                      "settlement_guard",
+                      "deep_merchant",
+                      "hollowed",
+                      "ironbound_raider",
+                      "ashen_legion",
+                      "iron_sovereign",
+                      "train_conductor",
+                      "station_master",
+                      "quartermaster",
+                      "construction_worker",
+                      "industrial_engineer",
+                      "railway_guard",
+                      "tunnel_crawler",
+                      "scrap_golem",
+                      "rail_stalker",
+                      "iron_colossus")),
           "missing eggs");
       require(expected.equals(actual), "wrong tab entries " + actual);
       var rows = actual.stream().map(i -> registry.getKey(i).getPath()).toList();
-      for (int x = 0; x < 6; x++)
-        require(
-            rows.get(x).endsWith("_ore")
-                && rows.get(x).replace("_ore", "_shard").equals(rows.get(x + 9)),
-            "unpaired mineral");
+      if (ModulesProbe.full())
+        for (int x = 0; x < 6; x++)
+          require(
+              rows.get(x).endsWith("_ore")
+                  && rows.get(x).replace("_ore", "_shard").equals(rows.get(x + 9)),
+              "unpaired mineral");
     }
     System.out.println(
         "PROBE Creative tab, "

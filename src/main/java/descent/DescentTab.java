@@ -48,13 +48,16 @@ final class DescentTab {
         () ->
             CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.descent.main"))
-                .icon(() -> new ItemStack(Descent.STATION.get()))
+                .icon(() -> new ItemStack(Descent.ore(0)))
                 .displayItems(
                     (params, output) ->
-                        items.getEntries().stream()
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet().stream()
+                            .filter(
+                                entry -> entry.getKey().location().getNamespace().equals("descent"))
                             .sorted(
-                                Comparator.comparingInt(entry -> position(entry.getId().getPath())))
-                            .forEachOrdered(entry -> output.accept(entry.get())))
+                                Comparator.comparingInt(
+                                    entry -> position(entry.getKey().location().getPath())))
+                            .forEachOrdered(entry -> output.accept(entry.getValue())))
                 .build());
     tabs.register(bus);
   }

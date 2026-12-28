@@ -3,6 +3,10 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -19,47 +23,54 @@ final class StructureProbe {
     var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
     var source = (Strata) level.getChunkSource().getGenerator().getBiomeSource();
     var all = new TreeSet<String>();
-    for (String n : List.of("miners_rest", "lost_depot")) {
-      var id = ResourceLocation.parse("descent:" + n);
-      var type = registry.get(id);
-      var placement =
-          (RandomSpreadStructurePlacement)
-              level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
-      boolean found = false;
-      for (int i = 0; i < 12 && !found; i++) {
-        var pos = placement.getPotentialStructureChunk(level.getSeed(), i * placement.spacing(), 0);
-        var start =
-            level
-                .getChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS, true)
-                .getStartForStructure(type);
-        if (start == null || !start.isValid()) continue;
-        var ctx = StructurePieceSerializationContext.fromLevel(level);
-        var saved = StructureStart.loadStaticStart(ctx, start.createTag(ctx, pos), level.getSeed());
-        require(
-            saved != null && saved.getBoundingBox().equals(start.getBoundingBox()), "lost hall");
-        var box = start.getBoundingBox();
-        var chest = new BlockPos(box.minX() + 11, box.minY() + 3, box.minZ() + 5);
-        var chunk = level.getChunk(pos.x, pos.z);
-        require(
-            chunk.getBlockState(chest).is(net.minecraft.world.level.block.Blocks.CHEST),
-            "missing chest " + n);
-        require(
-            chunk
-                    .getBlockState(chest.offset(-7, 0, -2))
-                    .is(
-                        n.equals("miners_rest")
-                            ? net.minecraft.world.level.block.Blocks.STONECUTTER
-                            : net.minecraft.world.level.block.Blocks.SOUL_LANTERN)
-                || n.equals("lost_depot")
-                    && chunk
-                        .getBlockState(chest.offset(-7, 0, -1))
-                        .is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN),
-            "missing room details");
-        found = true;
-        System.out.println("PROBE expedition " + n + " " + box);
+    if (ModulesProbe.has("inhabitants"))
+      for (String n : List.of("miners_rest", "lost_depot")) {
+        var id = ResourceLocation.parse("descent:" + n);
+        var type = registry.get(id);
+        var placement =
+            (RandomSpreadStructurePlacement)
+                level
+                    .registryAccess()
+                    .registryOrThrow(Registries.STRUCTURE_SET)
+                    .get(id)
+                    .placement();
+        boolean found = false;
+        for (int i = 0; i < 12 && !found; i++) {
+          var pos =
+              placement.getPotentialStructureChunk(level.getSeed(), i * placement.spacing(), 0);
+          var start =
+              level
+                  .getChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS, true)
+                  .getStartForStructure(type);
+          if (start == null || !start.isValid()) continue;
+          var ctx = StructurePieceSerializationContext.fromLevel(level);
+          var saved =
+              StructureStart.loadStaticStart(ctx, start.createTag(ctx, pos), level.getSeed());
+          require(
+              saved != null && saved.getBoundingBox().equals(start.getBoundingBox()), "lost hall");
+          var box = start.getBoundingBox();
+          var chest = new BlockPos(box.minX() + 11, box.minY() + 3, box.minZ() + 5);
+          var chunk = level.getChunk(pos.x, pos.z);
+          require(
+              chunk.getBlockState(chest).is(net.minecraft.world.level.block.Blocks.CHEST),
+              "missing chest " + n);
+          require(
+              chunk
+                      .getBlockState(chest.offset(-7, 0, -2))
+                      .is(
+                          n.equals("miners_rest")
+                              ? net.minecraft.world.level.block.Blocks.STONECUTTER
+                              : net.minecraft.world.level.block.Blocks.SOUL_LANTERN)
+                  || n.equals("lost_depot")
+                      && chunk
+                          .getBlockState(chest.offset(-7, 0, -1))
+                          .is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN),
+              "missing room details");
+          found = true;
+          System.out.println("PROBE expedition " + n + " " + box);
+        }
+        require(found, "no " + n);
       }
-      require(found, "no " + n);
-    }
     for (var s : registry) {
       var rule = source.rule(s);
       if (rule == null) continue;

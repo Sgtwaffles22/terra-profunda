@@ -2,6 +2,10 @@ package testmod;
 
 import com.mojang.authlib.GameProfile;
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.core.*;
@@ -74,6 +78,10 @@ public class Probe {
 
   public static void run(ServerLevel l) {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "wrong preset");
+    if (Boolean.getBoolean("descentprobe.migrate")) {
+      MigrationProbe.run(l, Boolean.getBoolean("descentprobe.capture"));
+      return;
+    }
     if (Boolean.getBoolean("descentprobe.runtime")) {
       RuntimeBenchmark.run(l);
       return;
@@ -82,8 +90,9 @@ public class Probe {
       GenerationBenchmark.run(l);
       return;
     }
+    ModulesProbe.check(l);
     CreativeProbe.check(l);
-    GuideProbe.check(l);
+    if (ModulesProbe.has("exploration")) GuideProbe.check(l);
     DimensionProbe.check(l);
     StorageProbe.check(l);
     ReefProbe.check(l);
@@ -125,7 +134,10 @@ public class Probe {
               null,
               null));
       require(
-          Math.abs(mob.getMaxHealth() / before - (1.1 + 0.09 * Strata.band(y))) < 0.01,
+          Math.abs(
+                  mob.getMaxHealth() / before
+                      - (ModulesProbe.has("creatures") ? 1.1 + 0.09 * Strata.band(y) : 1.0))
+              < 0.01,
           "wrong health in " + biome);
       biomes.add(biome);
     }
@@ -259,7 +271,7 @@ public class Probe {
           "deep frame ignored " + trip);
       System.out.println("PROBE underground Nether portal linked at -2020");
     }
-    ExpeditionProbe.check(l, friend);
+    if (ModulesProbe.full()) ExpeditionProbe.check(l, friend);
     MechanicsProbe.check(l, friend);
   }
 }

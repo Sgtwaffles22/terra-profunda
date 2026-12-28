@@ -3,6 +3,10 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import descent.creatures.*;
+import descent.exploration.*;
+import descent.industry.*;
+import descent.inhabitants.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.*;
 import net.minecraft.nbt.CompoundTag;
@@ -172,7 +176,7 @@ final class GuildProbe {
         player.closeContainer();
       }
     }
-    var chief = Guild.foe(3).create(l);
+    var chief = Raiders.foe(3).create(l);
     chief.setPos(53, -899, 54);
     require(chief.plates() == 3 && chief.phase() == 1, "sovereign");
     for (int i = 0; i < 3; i++) {
