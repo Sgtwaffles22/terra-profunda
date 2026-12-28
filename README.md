@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/logo.png" alt="The Long Descent logo" width="280">
-</p>
+![The Long Descent — from crystal caverns to the molten depths](docs/banner.png)
 
 # The Long Descent
 
