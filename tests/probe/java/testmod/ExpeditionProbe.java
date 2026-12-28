@@ -49,6 +49,31 @@ final class ExpeditionProbe {
         .containsKey(ResourceLocation.parse("descentprobe:grotto")))
       require(seen.contains("grotto"), "tagged cave missing");
     System.out.println("PROBE caves " + seen);
+    int lights = 0, ribs = 0, tips = 0, sea = 0;
+    for (int cx = -1; cx < 2; cx++)
+      for (int cz = -1; cz < 2; cz++) {
+        var c = l.getChunk(cx, cz);
+        for (int x = 0; x < 16; x++)
+          for (int z = 0; z < 16; z++) {
+            for (int y = -1952; y < -1000; y++) {
+              var block = c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z);
+              if (y == -1952 && block.is(Blocks.LAVA)) sea++;
+              if (y > -1320 && block.is(Blocks.NETHER_WART_BLOCK)) lights++;
+              if (y <= -1320 && y > -1660 && block.is(Blocks.BONE_BLOCK)) ribs++;
+              if (y <= -1660 && block.is(Blocks.MAGMA_BLOCK)) tips++;
+            }
+          }
+      }
+    System.out.println(
+        "PROBE expedition Nether tendrils, ribs, magma, lava "
+            + lights
+            + " "
+            + ribs
+            + " "
+            + tips
+            + " "
+            + sea);
+    require(lights > 0 && ribs > 0 && tips > 0 && sea > 0, "missing deep decorations");
     var connection = p.connection;
     p =
         new ServerPlayer(

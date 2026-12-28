@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.17.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.18.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.17.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.18.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -77,7 +77,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 0.17.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.18.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -238,6 +238,8 @@ Java integrations can call `descent.api.NetherRegion.isNether(level, pos)` with 
 The table lists intended layer boundaries and spawn pools. Minecraft blends biome edges by a few blocks and applies each creature's spawn conditions. Naturally spawning monsters gain health as depth increases. One in eight rolls a larger, faster named variant. The creatures use vanilla models. Look near Y −1110 for nether-brick outposts with blaze spawners and nether wart. Ancient debris appears near the bottom, and deep cavities fill with lava below Y −1951.
 
 ## Exploring the underground Nether
+
+In new chunks, winding vaults open around Y −1178, −1486 and −1836. Watch for crimson tendrils ending in shroomlights, rib cages made from bone blocks in the middle layer and basalt stalactites tipped with magma over the lowest caverns. Lava fills the deep basins from Y −1952 down. The higher edges and ledges stay passable in places.
 
 Just past Y −1000, a thin strip of Crimson Rift separates the upper caves from the mix of Nether biomes. **Nether Wastes**, **Crimson Forest**, **Warped Forest**, **Soul Sand Valley**, and **Basalt Deltas** can appear in any of the three Nether layers. The world seed determines how the regions fit together both vertically and horizontally. In the base mix, each region has a 3 in 8 chance of using the layer's custom biome and a 1 in 8 chance of using each vanilla biome.
 

@@ -5,6 +5,7 @@ import static net.minecraft.world.level.block.Blocks.*;
 import java.util.Map;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -211,6 +212,10 @@ public final class Terrain {
     double radial = dx * dx / 4096 + dz * dz / 3025;
     int center = -288 - (int) ((key >>> 10) & 511);
     double vent = 1 - (dx * dx + dz * dz) / 100;
+    // Broad, winding vaults. Crosswise volcanic ribs leave bridges above the sea.
+    double phase = (seed & 1023) * .006;
+    double rift = Math.sin(x * .026 + phase) * 24 + Math.cos(z * .014 - phase) * 16;
+    double ridge = Math.sin(z * .036 + phase + x * .011);
     for (int y = -2000; y <= -64; y += 4, index += 25) {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
@@ -221,6 +226,17 @@ public final class Terrain {
         d = Math.max(d, 1 - radial - height * height + .14 * detail.at(y / 9.));
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
         if (y < -904) d += .12 * (-904 - y) / 96.;
+      }
+      if (y < -1032 && y > -1984) {
+        double centerY = y > -1320 ? -1178 : y > -1660 ? -1486 : -1836;
+        double halfHeight = y > -1320 ? 39 : y > -1660 ? 51 : 73;
+        double dy = (y - centerY - rift) / halfHeight;
+        double arch = 1. - dy * dy - 1.35 * ridge * ridge + .22 * hall;
+        d = Math.max(d, arch);
+        if (y < -1888) {
+          double open = Math.min(1, Math.min((-1888 - y) / 30., (y + 1984) / 20.));
+          d = Math.max(d, open - .29 - .95 * ridge * ridge + .12 * hall);
+        }
       }
       if (y >= -76) d -= 1.6 * (y + 76) / 12.;
       if (y <= -1984) d -= (-1984 - y) * .09;
@@ -390,6 +406,7 @@ public final class Terrain {
       pending[i] = null;
     }
     waterways();
+    underworld();
     for (int i = 0; i < 88; i++) {
       int y = rng.nextInt(-1994, -76);
       vein(y, Descent.ore(Strata.band(y)), rng.nextInt(3, 7));
@@ -453,6 +470,52 @@ public final class Terrain {
           for (int t = -3; t <= 0; t++) put(x, y + t, z, t >= -1 && r < 1 ? LAVA : BLACKSTONE);
           for (int t = 1; t <= 16 - 8 * r; t++) put(x, y + t, z, AIR);
         }
+      }
+    }
+  }
+
+  // Separate random stream so decorating a cave does not reroll ore veins or outposts.
+  private void underworld() {
+    var random = new SplittableRandom(hash(seed, x0, 180, z0));
+    for (int sample = 0; sample < 36; sample++) {
+      int x = random.nextInt(1, 15), z = random.nextInt(1, 15);
+      int y = random.nextInt(-1920, -1030);
+      for (int j = 0; j < 28; j++, y--) {
+        if (get(x, y, z) != AIR || get(x, y - 1, z) == AIR) continue;
+        if (!get(x, y - 1, z).defaultBlockState().isSolid()) break;
+        int gap = 1;
+        while (gap < 48 && get(x, y + gap, z) == AIR) gap++;
+        if (gap < 9 || gap == 48) break;
+        int reach = random.nextInt(3, Math.min(16, gap - 3));
+        if (y > -1320) {
+          // Crimson tendrils descend from the roof, ending in a luminous bulb.
+          for (int h = 1; h < reach; h++) put(x, y + gap - h, z, NETHER_WART_BLOCK);
+          put(x, y + gap - reach, z, SHROOMLIGHT);
+        } else if (y > -1660) {
+          // A rib rising from each side of an open corridor.
+          if (x < 4 || x > 11 || z < 3 || z > 12) break;
+          for (int dz = -2; dz <= 2; dz += 2) {
+            for (int side : new int[] {-1, 1}) {
+              for (int h = 0; h < 5; h++) {
+                int a = x + side * (h < 3 ? 3 : 5 - h);
+                if (get(a, y + h, z + dz) == AIR) put(a, y + h, z + dz, BONE_BLOCK);
+              }
+            }
+            if (get(x, y + 4, z + dz) == AIR) put(x, y + 4, z + dz, BONE_BLOCK);
+          }
+        } else {
+          // Glowing stalactites over the deep lava sea.
+          for (int h = 1; h < reach; h++) {
+            put(x, y + gap - h, z, BASALT);
+            if (h > reach / 2) continue;
+            for (var dir : Direction.Plane.HORIZONTAL) {
+              int a = x + dir.getStepX(), b = z + dir.getStepZ();
+              if (get(a, y + gap - h, b) == AIR) put(a, y + gap - h, b, BLACKSTONE);
+            }
+          }
+          put(x, y + gap - reach, z, MAGMA_BLOCK);
+        }
+        break;
       }
     }
   }
