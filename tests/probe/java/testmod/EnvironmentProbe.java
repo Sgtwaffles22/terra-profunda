@@ -17,6 +17,33 @@ import net.minecraft.world.phys.Vec3;
 final class EnvironmentProbe {
   static void check(ServerLevel level) throws ReflectiveOperationException {
     String root = "testmod.probe.client.";
+    var models = Class.forName(root + "renderer.entity.EntityRenderers");
+    var renderers = (java.util.Map<?, ?>) models.getMethod("createEntityRenderers").invoke(null);
+    var keys = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+    for (var entry :
+        java.util.Map.of(
+                "lift",
+                "block_display",
+                "frost_weaver",
+                "spider",
+                "ember_wisp",
+                "blaze",
+                "lost_foreman",
+                "zombie",
+                "cinder_king",
+                "zombie")
+            .entrySet()) {
+      var key =
+          keys.get(net.minecraft.resources.ResourceLocation.parse("descent:" + entry.getKey()));
+      var original =
+          keys.get(net.minecraft.resources.ResourceLocation.parse("minecraft:" + entry.getValue()));
+      require(renderers.containsKey(key), "unregistered " + key);
+      var map = (java.util.Map<Object, Object>) renderers;
+      map.put(original, original);
+      models.getMethod("validateRegistrations").invoke(null);
+      require(map.get(key) == original, "wrong renderer " + key);
+    }
+    System.out.println("PROBE client renderer registration for lift, creatures and bosses");
     var camera = Class.forName(root + "Camera");
     var fog = Class.forName(root + "renderer.DimensionSpecialEffects$OverworldEffects");
     var light = Class.forName(root + "renderer.LightTexture");

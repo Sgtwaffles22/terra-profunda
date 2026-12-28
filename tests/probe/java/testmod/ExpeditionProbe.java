@@ -198,6 +198,42 @@ final class ExpeditionProbe {
           "bad landing " + trip + " " + p.position());
       l.setBlock(obstruction, Blocks.AIR.defaultBlockState(), 2);
     }
+    var base = bottom.atY(-1980);
+    var high = bottom.atY(-84);
+    for (int y = base.getY(); y <= high.getY() + 2; y++) {
+      l.setBlock(base.atY(y).east(), Blocks.AIR.defaultBlockState(), 2);
+    }
+    for (var stop : new BlockPos[] {bottom, top, top.above(3)})
+      l.setBlock(stop, Blocks.AIR.defaultBlockState(), 2);
+    for (var stop : new BlockPos[] {base, high}) {
+      l.setBlock(stop, station, 2);
+      l.setBlock(stop.above(), Blocks.AIR.defaultBlockState(), 2);
+      l.setBlock(stop.above(2), Blocks.AIR.defaultBlockState(), 2);
+    }
+    p.setPos(Vec3.atBottomCenterOf(high.above()));
+    p.setItemInHand(
+        net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+    var visitor = Denizens.WEAVER.get().create(l);
+    visitor.moveTo(base.above(), 0, 0);
+    require(l.addFreshEntity(visitor), "test visitor");
+    require("busy".equals(Lift.board(p, high, -1)), "occupied landing");
+    visitor.discard();
+    var down =
+        new net.minecraft.world.phys.BlockHitResult(
+            high.getCenter().add(.25, .5, 0), Direction.UP, high, false);
+    station.useWithoutItem(l, p, down);
+    require(p.getVehicle() instanceof Lift, "station interaction");
+    var car = (Lift) p.getVehicle();
+    boolean entered = false;
+    for (int i = 0; i < 3400 && p.isPassenger(); i++) {
+      car.tickCount++;
+      car.tick();
+      if (p.getBlockY() == -1000) entered = true;
+    }
+    require(
+        entered && !p.isPassenger() && p.blockPosition().equals(base.above()), "long lift trip");
+    System.out.println(
+        "PROBE physical lift 1896-block trip through Y -1000, occupancy and right-click");
     l.setChunkForced(3, 3, false);
     System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
   }

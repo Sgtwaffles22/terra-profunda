@@ -55,6 +55,9 @@ public final class Lift extends Display.BlockDisplay {
     } while (l.getBlockState(cursor) != state);
     var stop = cursor.immutable();
     if (!safe(l, stop)) return "blocked";
+    if (!l.getEntitiesOfClass(
+            LivingEntity.class, new AABB(stop.above()).expandTowards(0, 1, 0), Entity::isAlive)
+        .isEmpty()) return "busy";
     int low = Math.min(stop.getY(), floor.getY()), high = Math.max(stop.getY(), floor.getY());
     for (int y = low; y <= high + 2; y++)
       if (!clear(l, cursor.set(shaft.getX(), y, shaft.getZ()))) return "blocked";
@@ -154,6 +157,14 @@ public final class Lift extends Display.BlockDisplay {
             || level().getBlockState(start) != level().getBlockState(end);
     for (int y = (int) Math.floor(next); y < next + HEIGHT + 2; y++)
       if (!clear(level(), blockPosition().atY(y))) blocked = true;
+    if (!blocked && Math.abs(remaining) <= speed)
+      blocked =
+          !level()
+              .getEntitiesOfClass(
+                  LivingEntity.class,
+                  new AABB(end.above()).expandTowards(0, 1, 0),
+                  e -> e != rider && e.isAlive())
+              .isEmpty();
     if (!blocked) {
       setPos(getX(), next, getZ());
       positionRider(rider);
@@ -162,6 +173,10 @@ public final class Lift extends Display.BlockDisplay {
     }
     if (blocked) rider.displayClientMessage(Component.translatable("descent.lift.blocked"), true);
     rider.stopRiding();
+    // Send the landing before discarding the vehicle, even when the client is interpolating.
+    if (!rider.isPassenger())
+      rider.connection.teleport(
+          rider.getX(), rider.getY(), rider.getZ(), rider.getYRot(), rider.getXRot());
     level()
         .playSound(
             null,

@@ -15,7 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class ModelMixin {
   @Shadow @Final private static Map<EntityType<?>, Object> PROVIDERS;
 
-  @Inject(method = "createEntityRenderers", at = @At("HEAD"))
+  @Inject(
+      method = {"createEntityRenderers", "validateRegistrations"},
+      at = @At("HEAD"))
   private static void descent$renderers(CallbackInfoReturnable<?> ci) {
     PROVIDERS.putIfAbsent(Descent.LIFT.get(), PROVIDERS.get(EntityType.BLOCK_DISPLAY));
     PROVIDERS.putIfAbsent(Denizens.WEAVER.get(), PROVIDERS.get(EntityType.SPIDER));

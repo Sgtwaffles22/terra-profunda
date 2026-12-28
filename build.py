@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.19.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-1.0.0.jar'
 VERSION = '21.1.269'
 
 
@@ -223,7 +223,6 @@ def probe(args, libs, cp, neo):
                         data = data[:pos-2] + len(desc).to_bytes(2, 'big') + desc + data[pos+size:]
                     if path == 'descent.mixins.json':
                         config = json.loads(data)
-                        config["client"].remove("ModelMixin")  # No entity dispatcher in the CPU test.
                         config['mixins'].extend(config.pop('client'))
                         data = json.dumps(config).encode()
                     local.writestr(path, data)

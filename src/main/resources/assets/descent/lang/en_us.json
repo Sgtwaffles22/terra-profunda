@@ -52,5 +52,8 @@
   "item.descent.deepsteel_ingot": "Deepsteel Ingot",
   "item.descent.foreman_pick": "Foreman Pick",
   "item.descent.cinder_blade": "Cinder Blade",
-  "item.descent.descent_boots": "Descent Boots"
+  "item.descent.descent_boots": "Descent Boots",
+  "descent.lift.tip1": "Place in the floor facing a clear 1 \u00d7 1 shaft. Align red stripes.",
+  "descent.lift.tip2": "Stand on top. Use pale for up or red for down. Sneak to cancel.",
+  "descent.bell.tip": "Use on chiseled deepslate at Y \u2212640 to \u2212999 or Y \u22121660 and below."
 }

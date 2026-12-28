@@ -31,6 +31,18 @@ public final class LiftStation extends HorizontalDirectionalBlock {
     return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
   }
 
+  @Override
+  public void appendHoverText(
+      net.minecraft.world.item.ItemStack stack,
+      net.minecraft.world.item.Item.TooltipContext ctx,
+      java.util.List<Component> text,
+      net.minecraft.world.item.TooltipFlag flag) {
+    text.add(
+        Component.translatable("descent.lift.tip1").withStyle(net.minecraft.ChatFormatting.GRAY));
+    text.add(
+        Component.translatable("descent.lift.tip2").withStyle(net.minecraft.ChatFormatting.AQUA));
+  }
+
   protected InteractionResult useWithoutItem(
       BlockState state, Level level, BlockPos pos, Player user, BlockHitResult hit) {
     if (user instanceof ServerPlayer p) {

@@ -141,7 +141,7 @@ public final class Denizens {
   public static final class Keeper extends Zombie {
     private final ServerBossEvent bar;
     private final boolean hot;
-    private int charge = 0;
+    private int charge = 0, period;
 
     Keeper(EntityType<? extends Zombie> type, Level l) {
       super(type, l);
@@ -188,7 +188,8 @@ public final class Denizens {
         charge = 0;
         return;
       }
-      int period = getHealth() < getMaxHealth() * .5 ? 72 : 108;
+      // Latch the phase at the start of a swing so crossing half health cannot skip its warning.
+      if (charge == 0) period = getHealth() < getMaxHealth() * .5 ? 72 : 108;
       if (++charge < period - 20) return;
       double reach = hot ? 5.5 : 4;
       var l = (ServerLevel) level();
@@ -228,6 +229,16 @@ public final class Denizens {
       super(props);
     }
 
+    public void appendHoverText(
+        ItemStack stack,
+        Item.TooltipContext ctx,
+        java.util.List<Component> text,
+        TooltipFlag flag) {
+      text.add(
+          Component.translatable("descent.bell.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext ctx) {
       var pos = ctx.getClickedPos();
       if (!ctx.getLevel().getBlockState(pos).is(Blocks.CHISELED_DEEPSLATE))
@@ -247,7 +258,10 @@ public final class Denizens {
       var boss = (king ? KING : FOREMAN).get().create(l);
       if (boss == null) return InteractionResult.FAIL;
       boss.moveTo(pos.above(), 0, 0);
-      if (!l.noCollision(boss)
+      if (!l.getBlockState(pos.above()).isAir()
+          || !l.getBlockState(pos.above(2)).isAir()
+          || !l.getBlockState(pos.above(3)).isAir()
+          || !l.noCollision(boss)
           || l.containsAnyLiquid(boss.getBoundingBox())
           || !l.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox()).isEmpty()
           || !l.getEntitiesOfClass(Keeper.class, new AABB(pos).inflate(48)).isEmpty()) {

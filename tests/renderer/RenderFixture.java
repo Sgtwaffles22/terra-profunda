@@ -113,6 +113,32 @@ public class RenderFixture {
     String item = renderer + "item/ItemProperties", light = renderer + "LightTexture";
     String pos = "Lnet/minecraft/core/BlockPos;",
         type = "Lnet/minecraft/world/level/dimension/DimensionType;";
+    // Check the local registration methods and retain their provider map shape.
+    String entities = renderer + "entity/EntityRenderers";
+    var model = read(jar, entities);
+    var providers =
+        model.fields.stream().filter(f -> f.name.equals("PROVIDERS")).findFirst().orElseThrow();
+    var factory = start(entities);
+    factory.visitField(providers.access, providers.name, providers.desc, null, null).visitEnd();
+    var init = factory.visitMethod(ACC_STATIC, "<clinit>", "()V", null, null);
+    init.visitCode();
+    init.visitTypeInsn(NEW, "java/util/HashMap");
+    init.visitInsn(DUP);
+    init.visitMethodInsn(INVOKESPECIAL, "java/util/HashMap", "<init>", "()V", false);
+    init.visitFieldInsn(PUTSTATIC, entities, providers.name, providers.desc);
+    end(init, RETURN);
+    for (String id : new String[] {"validateRegistrations", "createEntityRenderers"}) {
+      boolean validate = id.startsWith("validate");
+      var method = find(model, id);
+      var v =
+          factory.visitMethod(
+              method.access, id, validate ? method.desc : "()Ljava/util/Map;", null, null);
+      v.visitCode();
+      if (validate) v.visitInsn(ICONST_1);
+      else v.visitFieldInsn(GETSTATIC, entities, providers.name, providers.desc);
+      end(v, validate ? IRETURN : ARETURN);
+    }
+    save(factory, entities);
     var w = start(camera);
     var ctor = method(w, "<init>", "(" + pos + ")V");
     field(w, ctor, camera, "pos", pos, 1);
