@@ -56,7 +56,8 @@ public final class Refuge extends Structure {
   }
 
   protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-    if (!(ctx.biomeSource() instanceof Strata) || ctx.heightAccessor().getMinBuildHeight() != -2000)
+    if (!(ctx.biomeSource() instanceof Strata)
+        || !descent.Depth.supported(ctx.heightAccessor().getMinBuildHeight()))
       return Optional.empty();
     int y = inhabited ? -132 - ctx.random().nextInt(320) : -565 - ctx.random().nextInt(299);
     var center = ctx.chunkPos().getMiddleBlockPosition(y);

@@ -31,7 +31,9 @@ abstract class TestMixin {
                   "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
   private static ResourceKey<WorldPreset> preset() {
     return ResourceKey.create(
-        Registries.WORLD_PRESET, ResourceLocation.parse("descent:long_descent"));
+        Registries.WORLD_PRESET,
+        ResourceLocation.parse(
+            Boolean.getBoolean("descentprobe.beyond") ? "descent:beyond" : "descent:long_descent"));
   }
 
   @Inject(

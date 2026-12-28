@@ -22,8 +22,8 @@ abstract class PlacedFeatureMixin {
       BlockPos origin,
       CallbackInfoReturnable<Boolean> cir) {
     if (world instanceof WorldGenRegion
-        && world.getMinBuildHeight() == -2000
-        && origin.getY() == -2000
+        && descent.Depth.supported(world.getMinBuildHeight())
+        && origin.getY() == world.getMinBuildHeight()
         && FeatureBridge.managed(gen, (PlacedFeature) (Object) this)) cir.setReturnValue(false);
   }
 }

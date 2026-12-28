@@ -1,4 +1,10 @@
 {
+  "generator.descent.beyond": "The Long Descent – Beyond Bedrock",
+  "generator.descent.beyond.info": "One Overworld, with the Nether at Y -1000 and the Abyss at Y -2032.",
+  "block.descent.echo_opal_ore": "Echo Opal Ore",
+  "item.descent.echo_opal_shard": "Echo Opal Shard",
+  "item.descent.resonant_heart": "Resonant Heart",
+  "block.descent.opal_prism": "Opal Prism",
   "descent.city.6": "Abyss Vault",
   "block.descent.abyss_seal": "Abyss Seal",
   "item.descent.abyss_heart": "Heart of the Abyss",

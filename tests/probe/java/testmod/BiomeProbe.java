@@ -108,6 +108,22 @@ final class BiomeProbe {
     System.out.println("PROBE imported " + hits + " / " + total);
     if (!imported.isEmpty())
       require(hits > total * 0.18 && hits < total * 0.32, "unexpected imported share");
+    if (level.getMinBuildHeight() == -2032 && !imported.isEmpty()) {
+      var reef = new TreeSet<String>();
+      for (int x = -320; x <= 320; x += 12)
+        for (int z = -320; z <= 320; z += 12) {
+          String id =
+              source
+                  .getNoiseBiome(x, -506, z, climate)
+                  .unwrapKey()
+                  .orElseThrow()
+                  .location()
+                  .toString();
+          if (imported.contains(id)) reef.add(id);
+        }
+      require(reef.containsAll(imported), "reef imports " + reef);
+      System.out.println("PROBE imports at Y -2024 " + reef);
+    }
     if (fixture) imported.add("descentprobe:manual");
     // Find well represented samples close to the origin before generating full chunks.
     Map<String, Integer> score = new HashMap<>();
@@ -141,7 +157,7 @@ final class BiomeProbe {
       var c = level.getChunk(pos.x, pos.z);
       for (int x = 0; x < 16; x++)
         for (int z = 0; z < 16; z++) {
-          for (int y = -2000; y <= -996; y++) {
+          for (int y = level.getMinBuildHeight(); y <= -996; y++) {
             int qx = (pos.getMinBlockX() + x) >> 2, qz = (pos.getMinBlockZ() + z) >> 2;
             var holder = c.getNoiseBiome(qx, y >> 2, qz);
             if (((x | z | y) & 3) == 0) {
@@ -161,7 +177,7 @@ final class BiomeProbe {
                       .toString();
               require(!vanilla.contains(id) && !imported.contains(id), "leak above Nether");
             }
-            Block block = c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z).getBlock();
+            Block block = c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z).getBlock();
             if (fixture
                 && block == Blocks.RED_CONCRETE
                 && holder

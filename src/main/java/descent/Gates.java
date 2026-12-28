@@ -20,7 +20,7 @@ public final class Gates {
 
   public static boolean active(ServerLevel l) {
     return l.dimension() == Level.OVERWORLD
-        && l.getMinBuildHeight() == -2000
+        && descent.Depth.supported(l.getMinBuildHeight())
         && l.getChunkSource().getGenerator().getBiomeSource() instanceof Strata;
   }
 
@@ -115,7 +115,7 @@ public final class Gates {
     int x = origin.getX(), z = origin.getZ();
     // Preserve the horizontal column and prefer existing frames over empty space.
     BlockPos dest = null;
-    for (int y = down ? -1002 : 318; y >= (down ? -1998 : -999); y--) {
+    for (int y = down ? -1002 : 318; y >= (down ? l.getMinBuildHeight() + 1 : -999); y--) {
       var b = new BlockPos(x, y, z);
       if (l.getBlockState(b).getBlock() == Blocks.NETHER_PORTAL
           && l.getBlockState(b.above()).getBlock() == Blocks.NETHER_PORTAL
@@ -127,7 +127,7 @@ public final class Gates {
     if (dest == null) {
       int low =
           down
-              ? -1965
+              ? l.getMinBuildHeight() + 5
               : Math.max(
                   -60,
                   l.getHeight(

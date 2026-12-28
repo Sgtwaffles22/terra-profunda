@@ -38,7 +38,7 @@ final class BiomeBridge {
 
   private static final class Extra {
     String biome;
-    int minY = -2000, maxY = -1000, weight = 1;
+    int minY = Depth.BEYOND, maxY = -1000, weight = 1;
     String floor = "minecraft:netherrack";
   }
 
@@ -57,7 +57,7 @@ final class BiomeBridge {
     final Map<ResourceKey<Biome>, Block> floors;
 
     private Pool(int percent, Collection<Rule> rules, Set<Holder<Biome>> possible, boolean caves) {
-      bottom = caves ? -248 : -500;
+      bottom = caves ? -248 : Depth.BEYOND >> 2;
       rows = new Row[(caves ? -18 : -252) - bottom + 1];
       this.percent = percent;
       this.possible = Collections.unmodifiableSet(new LinkedHashSet<>(possible));
@@ -136,7 +136,7 @@ final class BiomeBridge {
         if (holder == null
             || ex.weight < 1
             || ex.weight > 1000
-            || ex.minY < -2000
+            || ex.minY < Depth.BEYOND
             || ex.maxY > -1000
             || ex.minY > ex.maxY
             || Math.ceilDiv(ex.minY, 4) > Math.min(-252, Math.floorDiv(ex.maxY, 4))) {

@@ -319,8 +319,9 @@ public final class Settlement extends Structure {
             put(x, 1, -15, CreateWinch.track(create("track").defaultBlockState()));
             var rail = center.offset(x, 1, -15);
             if (area.isInside(rail)) {
-              if (!level.getBlockState(rail).hasBlockEntity())
-                level.getChunk(rail).removeBlockEntity(rail);
+              // Straight tracks have no turn data. Discard the pending worldgen marker.
+
+              level.getChunk(rail).removeBlockEntity(rail);
               level.scheduleTick(rail, create("track"), 4);
             }
           }

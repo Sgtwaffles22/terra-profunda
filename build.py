@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-1.5.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-2.0.0.jar'
 VERSION = '21.1.269'
 
 
@@ -231,6 +231,8 @@ def probe(args, libs, cp, neo):
             launch = '-Ddescent.lightSnapshots=false\n-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
+        if args.beyond:
+            launch = '-Ddescentprobe.beyond=true\n' + launch
         if args.test_mobs:
             launch = '-Ddescentprobe.mobs=true\n' + launch
         if args.test_features:
@@ -267,6 +269,7 @@ def main():
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
+    parser.add_argument('--beyond', action='store_true', help='Run probes in the expanded Overworld')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
     parser.add_argument('--test-features', action='store_true', help='Add placement and depth tests')
     parser.add_argument('--java', default='java', help='Java 21 executable for --test')

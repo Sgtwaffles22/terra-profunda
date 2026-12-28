@@ -85,6 +85,7 @@ public class Probe {
     CreativeProbe.check(l);
     DimensionProbe.check(l);
     StorageProbe.check(l);
+    ReefProbe.check(l);
     BiomeProbe.check(l);
     FeatureProbe.check(l);
     ComplexProbe.check(l);
@@ -132,12 +133,12 @@ public class Probe {
     for (int cx = 0; cx < 2; cx++)
       for (int cz = 0; cz < 2; cz++) {
         var chunk = l.getChunk(cx, cz);
-        for (int y = -2000; y <= -59; y++)
+        for (int y = l.getMinBuildHeight(); y <= -59; y++)
           for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++) {
-              var state = chunk.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z);
+              var state = chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x, y & 15, z);
               Block b = state.getBlock();
-              if (y == -2000) require(b == Blocks.BEDROCK, "floor hole");
+              if (y == l.getMinBuildHeight()) require(b == Blocks.BEDROCK, "floor hole");
               if (y >= -65) require(b != Blocks.BEDROCK, "old bedrock");
               if (state.isAir()) {
                 air++;
@@ -229,6 +230,34 @@ public class Probe {
             + down.pos()
             + " and "
             + up.pos());
+    if (l.getMinBuildHeight() == Depth.BEYOND) {
+      var target = origin.offset(5, 0, 0);
+      var base = target.atY(-2020);
+      for (var frame : List.of(target, base)) {
+        for (int x = -1; x <= 2; x++)
+          for (int y = -1; y <= 3; y++)
+            l.setBlock(
+                frame.offset(x, y, 0),
+                x == -1 || x == 2 || y == -1 || y == 3
+                    ? Blocks.OBSIDIAN.defaultBlockState()
+                    : Blocks.AIR.defaultBlockState(),
+                2);
+        var frameShape =
+            net.minecraft.world.level.portal.PortalShape.findEmptyPortalShape(
+                l, frame, Direction.Axis.X);
+        require(frameShape.isPresent(), "cannot light " + frame);
+        frameShape.get().createPortalBlocks();
+        require(
+            l.getBlockState(frame).is(Blocks.NETHER_PORTAL)
+                && l.getBlockState(frame.above()).is(Blocks.NETHER_PORTAL),
+            "portal blocks " + frame);
+      }
+      var trip = portal.getPortalDestination(l, player, target);
+      require(
+          trip != null && trip.newLevel() == l && trip.pos().y == -2020,
+          "deep frame ignored " + trip);
+      System.out.println("PROBE underground Nether portal linked at -2020");
+    }
     ExpeditionProbe.check(l, friend);
     MechanicsProbe.check(l, friend);
   }

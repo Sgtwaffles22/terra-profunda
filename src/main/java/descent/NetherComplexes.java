@@ -11,7 +11,7 @@ public final class NetherComplexes {
   public static boolean applies(
       Structure.GenerationContext ctx, Object candidate, ResourceKey<Structure> key) {
     return ctx.biomeSource() instanceof Strata
-        && ctx.heightAccessor().getMinBuildHeight() == -2000
+        && descent.Depth.supported(ctx.heightAccessor().getMinBuildHeight())
         && ctx.registryAccess().registryOrThrow(Registries.STRUCTURE).get(key) == candidate;
   }
 

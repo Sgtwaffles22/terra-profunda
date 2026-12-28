@@ -37,10 +37,20 @@ public final class Vault extends Structure {
   private static final DeferredHolder<StructurePieceType, StructurePieceType> ROOM =
       PARTS.register("reliquary", () -> (StructurePieceType.ContextlessType) Room::new);
   public static DeferredBlock<Seal> SEAL;
-  public static DeferredItem<Heart> HEART;
+  public static DeferredItem<Heart> HEART, RESONANT;
+  public static DeferredBlock<Block> PRISM;
+  public static final int LANDING = -2022;
 
   static void register(
       IEventBus bus, DeferredRegister.Blocks blocks, DeferredRegister.Items items) {
+    PRISM =
+        blocks.registerSimpleBlock(
+            "opal_prism", BlockBehaviour.Properties.ofFullCopy(AMETHYST_BLOCK).lightLevel(s -> 14));
+    items.registerSimpleBlockItem(PRISM);
+    RESONANT =
+        items.register(
+            "resonant_heart",
+            () -> new Heart(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
     TYPES.register(bus);
     PARTS.register(bus);
     SEAL =
@@ -66,10 +76,16 @@ public final class Vault extends Structure {
   }
 
   protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-    if (!(ctx.biomeSource() instanceof Strata) || ctx.heightAccessor().getMinBuildHeight() > -2000)
+    if (!(ctx.biomeSource() instanceof Strata)
+        || !descent.Depth.supported(ctx.heightAccessor().getMinBuildHeight()))
       return Optional.empty();
     var center = ctx.chunkPos().getMiddleBlockPosition(FLOOR);
-    return Optional.of(new GenerationStub(center, b -> b.addPiece(new Room(center))));
+    return Optional.of(
+        new GenerationStub(
+            center,
+            b ->
+                b.addPiece(
+                    new Room(center, ctx.heightAccessor().getMinBuildHeight() == Depth.BEYOND))));
   }
 
   public static final class Heart extends Item {
@@ -89,7 +105,11 @@ public final class Vault extends Structure {
         p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 900));
         p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 900));
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300));
-        p.getCooldowns().addCooldown(this, 1800);
+        boolean upgraded = this == RESONANT.get();
+        if (upgraded) p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 900, 1));
+        int delay = upgraded ? 1200 : 1800;
+        p.getCooldowns().addCooldown(HEART.get(), delay);
+        p.getCooldowns().addCooldown(RESONANT.get(), delay);
         l.playSound(
             null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .6f, .8f);
       }
@@ -154,11 +174,13 @@ public final class Vault extends Structure {
   }
 
   private static final class Room extends StructurePiece {
-    Room(BlockPos c) {
+    Room(BlockPos c, boolean expanded) {
       super(
           ROOM.get(),
           0,
-          BoundingBox.fromCorners(c.offset(-7, -2, -7), c.offset(7, ENTRY - FLOOR + 4, 7)));
+          BoundingBox.fromCorners(
+              c.offset(-7, expanded ? LANDING - FLOOR - 1 : -2, -7),
+              c.offset(7, ENTRY - FLOOR + 4, 7)));
       setOrientation(Direction.SOUTH);
     }
 
@@ -177,6 +199,38 @@ public final class Vault extends Structure {
         ChunkPos cp,
         BlockPos start) {
       int top = ENTRY - FLOOR;
+      int base = FLOOR - getBoundingBox().minY();
+      if (base > 2) {
+        // Open the lower station onto a three-wide path through the surrounding reef.
+        for (int x = -6; x <= 6; x++)
+          for (int z = -6; z <= 6; z++) {
+            if (Math.abs(x) > 1 && Math.abs(z) > 1 && Math.max(Math.abs(x), Math.abs(z)) > 3)
+              continue;
+            for (int y = 0; y <= 5; y++) {
+              Block b =
+                  y == 0
+                      ? BLACKSTONE
+                      : y == 1
+                          ? (Math.abs(x) == 3 && Math.abs(z) == 3
+                              ? PRISM.get()
+                              : POLISHED_BLACKSTONE_BRICKS)
+                          : AIR;
+              placeBlock(l, b.defaultBlockState(), x + 7, y, z + 7, area);
+            }
+          }
+        for (int y = 1; y <= base; y++)
+          for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+              boolean car = dx == 0 && dz == 0;
+              Block b =
+                  car
+                      ? AIR
+                      : y == 1
+                          ? POLISHED_BLACKSTONE_BRICKS
+                          : y < 6 ? AIR : y % 7 == 0 ? PRISM.get() : GLASS;
+              placeBlock(l, b.defaultBlockState(), 7 + dx, y, 10 + dz, area);
+            }
+      }
       for (int x = -7; x <= 7; x++)
         for (int z = -7; z <= 7; z++) {
           int r = Math.max(Math.abs(x), Math.abs(z));
@@ -192,10 +246,11 @@ public final class Vault extends Structure {
                             : pillar
                                 ? (y == 4 ? SEA_LANTERN : CRYING_OBSIDIAN)
                                 : y == 7 && (r == 6 || r == 2) ? GILDED_BLACKSTONE : AIR;
-            placeBlock(l, block.defaultBlockState(), x + 7, y + 2, z + 7, area);
+            if (base > 2 && x == 0 && z == 3 && y <= 0) continue;
+            placeBlock(l, block.defaultBlockState(), x + 7, y + base, z + 7, area);
           }
         }
-      // Enclose the car in heatproof glass across the lava layer, with an accessible upper lobby.
+      // The car moves in the column NORTH of the station. Leave it clear even at stops.
       for (int y = 1; y <= top + 4; y++)
         for (int dx = -2; dx <= 2; dx++)
           for (int dz = -2; dz <= 2; dz++) {
@@ -206,18 +261,25 @@ public final class Vault extends Structure {
                 lobby
                     ? (r == 2 || y == top + 4 || y == top - 1 ? POLISHED_BLACKSTONE_BRICKS : AIR)
                     : r == 1 ? (y % 6 == 0 ? SEA_LANTERN : GLASS) : AIR;
-            if (r == 0)
-              block =
-                  y == 1 || y == top - 1 ? Descent.STATION.get() : y == top + 4 ? SEA_LANTERN : AIR;
-            placeBlock(l, block.defaultBlockState(), 7 + dx, y + 2, 11 + dz, area);
+            if (r == 0) block = y == top + 4 ? SEA_LANTERN : AIR;
+            placeBlock(l, block.defaultBlockState(), 7 + dx, y + base, 10 + dz, area);
           }
+      // Facing is in world coordinates, independent of the piece's serialization mirror.
+      var stop =
+          Descent.STATION.get().defaultBlockState().setValue(LiftStation.FACING, Direction.NORTH);
+      var lane = getBoundingBox().getCenter().south(4);
+      for (int y :
+          base > 2 ? new int[] {LANDING, FLOOR + 1, ENTRY - 1} : new int[] {FLOOR + 1, ENTRY - 1}) {
+        var pos = lane.atY(y);
+        if (area.isInside(pos)) l.setBlock(pos, stop, 2);
+      }
       int[][] marks = {{0, 0, 0}, {-4, 0, 5}, {0, -4, 6}, {4, 0, 7}};
       for (var m : marks)
         placeBlock(
             l,
             SEAL.get().defaultBlockState().setValue(Seal.MARK, m[2]),
             7 + m[0],
-            3,
+            base + 1,
             7 + m[1],
             area);
     }

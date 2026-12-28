@@ -33,8 +33,8 @@ final class DimensionProbe {
             .build();
     var loot =
         LocationCheck.checkLocation(LocationPredicate.Builder.inDimension(Level.NETHER)).build();
-    for (int y = -2001; y < 320; y++) {
-      boolean expected = y >= -2000 && y <= -1000;
+    for (int y = level.getMinBuildHeight() - 1; y < 320; y++) {
+      boolean expected = y >= level.getMinBuildHeight() && y <= -1000;
       var pos = new BlockPos(8, y, 8);
       require(NetherRegion.isNether(level, pos) == expected, "region " + y);
       require(nether.matches(level, 8, y + 0.999, 8) == expected, "nether " + y);

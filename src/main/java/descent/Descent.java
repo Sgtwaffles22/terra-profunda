@@ -103,6 +103,7 @@ public final class Descent {
     mineral("bloodstone", MobEffects.DAMAGE_BOOST, 45, 1);
     mineral("ghostglass", MobEffects.DAMAGE_RESISTANCE, 45, 1);
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
+    mineral("echo_opal", MobEffects.DAMAGE_RESISTANCE, 30, 2);
     ITEMS.registerSimpleBlockItem(STATION);
     LiftWorks.register(bus, BLOCKS, ITEMS);
     ENTITIES.register(bus);

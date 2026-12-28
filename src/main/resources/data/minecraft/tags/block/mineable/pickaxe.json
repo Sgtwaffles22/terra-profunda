@@ -12,6 +12,9 @@
     {
       "id": "descent:lift_winch",
       "required": false
-    }
+    },
+    "descent:echo_opal_ore",
+    "descent:opal_prism",
+    "descent:abyss_seal"
   ]
 }

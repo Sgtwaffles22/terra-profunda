@@ -4,7 +4,6 @@ import descent.Gates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -13,9 +12,6 @@ import net.minecraft.world.level.dimension.DimensionType;
 /** Position-aware gameplay checks. Never use the result to look up a world or store a position. */
 public final class NetherRegion {
   public static final int TOP = -1000;
-
-  private static final ResourceKey<DimensionType> DEEP =
-      ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.parse("descent:deep"));
 
   private NetherRegion() {}
 
@@ -27,7 +23,7 @@ public final class NetherRegion {
     if (world instanceof Level level) {
       return level.dimension() == Level.NETHER
           || (level.dimension() == Level.OVERWORLD
-              && level.dimensionTypeRegistration().is(DEEP)
+              && descent.Depth.matches(level)
               && pos.getY() <= TOP
               && pos.getY() >= level.getMinBuildHeight());
     }

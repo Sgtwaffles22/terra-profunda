@@ -88,7 +88,7 @@ abstract class ChunkLookupMixin {
     if (!descent$enabled
         || !load
         || status != ChunkStatus.FULL
-        || level.getMinBuildHeight() != -2000) return;
+        || !descent.Depth.supported(level.getMinBuildHeight())) return;
     int tick = level.getServer().getTickCount();
     if (descent$recent == null) {
       if (level.dimension() != Level.OVERWORLD

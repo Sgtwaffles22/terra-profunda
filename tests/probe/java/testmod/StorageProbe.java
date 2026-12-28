@@ -27,6 +27,9 @@ final class StorageProbe {
                 == restored.getBlockState(j & 15, j >> 8, (j >> 4) & 15),
             "saved state");
     }
-    System.out.println("PROBE chunk NBT round trip: all 145 sections, block states and biomes");
+    System.out.println(
+        "PROBE chunk NBT round trip: all "
+            + source.getSections().length
+            + " sections, block states and biomes");
   }
 }

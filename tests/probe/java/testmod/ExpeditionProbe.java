@@ -76,7 +76,7 @@ final class ExpeditionProbe {
         for (int x = 0; x < 16; x++)
           for (int z = 0; z < 16; z++) {
             for (int y = -1952; y < -1000; y++) {
-              var block = c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z);
+              var block = c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z);
               if (y == -1952 && block.is(Blocks.LAVA)) sea++;
               if (y > -1320 && block.is(Blocks.NETHER_WART_BLOCK)) lights++;
               if (y <= -1320 && y > -1660 && block.is(Blocks.BONE_BLOCK)) ribs++;

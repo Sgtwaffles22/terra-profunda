@@ -1,11 +1,7 @@
 package descent;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
@@ -13,8 +9,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Read once per renderer construction. Never change the level's real height or chunk tickets. */
 public final class VerticalRender {
-  private static final ResourceKey<DimensionType> DEEP =
-      ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.parse("descent:deep"));
   private static final int DEFAULT_RADIUS = 6;
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
@@ -58,8 +52,8 @@ public final class VerticalRender {
   public static int radius(Level level) {
     if (level == null
         || level.dimension() != Level.OVERWORLD
-        || !level.dimensionTypeRegistration().is(DEEP)
-        || level.getMinSection() != -125
+        || !descent.Depth.matches(level)
+        || !Depth.supported(level.getMinBuildHeight())
         || level.getMaxSection() != 20) return 0;
     return SPEC.isLoaded() ? RADIUS.get() : DEFAULT_RADIUS;
   }

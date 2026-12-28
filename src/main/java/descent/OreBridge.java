@@ -61,7 +61,7 @@ public final class OreBridge {
           LOG.warn("Skipping unavailable, excluded or unsupported ore {}", id);
           continue;
         }
-        if (ex.minY < -1994
+        if (ex.minY < -2026
             || ex.maxY > -65
             || ex.minY > ex.maxY
             || ex.attempts < 0
@@ -89,7 +89,7 @@ public final class OreBridge {
         int attempts = Math.clamp(config.attemptsPerChunk, 0, 256),
             size = Math.clamp(config.veinSize, 1, 32);
         if (!upper.isEmpty()) next.add(new Rule(List.copyOf(upper), -999, -65, attempts, size));
-        if (!lower.isEmpty()) next.add(new Rule(List.copyOf(lower), -1994, -1000, attempts, size));
+        if (!lower.isEmpty()) next.add(new Rule(List.copyOf(lower), -2026, -1000, attempts, size));
       }
       rules = List.copyOf(next);
       LOG.info("Long Descent ore pools: {}", rules);

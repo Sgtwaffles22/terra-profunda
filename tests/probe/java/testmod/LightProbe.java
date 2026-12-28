@@ -61,7 +61,8 @@ final class LightProbe {
   static void run(ServerLevel level) throws ReflectiveOperationException {
     var source = level.getChunkSource();
     var sky = new Sky(source);
-    long high = SectionPos.asLong(-4, 20, 6), low = SectionPos.asLong(-4, -126, 6);
+    long high = SectionPos.asLong(-4, 20, 6),
+        low = SectionPos.asLong(-4, level.getMinSection() - 1, 6);
     var saved = sky.set(high, new DataLayer(3));
     var second = sky.set(low, new DataLayer(4));
     require(sky.sample(SectionPos.of(high).origin().asLong()) == 3, "sky top");
@@ -97,7 +98,8 @@ final class LightProbe {
     blocks = new Blocks(source);
     for (int x = -12; x <= 12; x++)
       for (int z = -12; z <= 12; z++)
-        for (int y = -125; y < 20; y++) blocks.set(SectionPos.asLong(x, y, z), new DataLayer(2));
+        for (int y = level.getMinSection(); y < 20; y++)
+          blocks.set(SectionPos.asLong(x, y, z), new DataLayer(2));
     var old = blocks.publish();
     require(
         field.get(old).getClass().getName().startsWith("descent.") == LightColumns.ENABLED,
@@ -110,7 +112,8 @@ final class LightProbe {
       int x = Math.floorMod(i, 25) - 12, z = Math.floorMod(i, 23) - 11;
       long key = SectionPos.asLong(x, -50, z);
       DataLayer prior = old.getLayer(key);
-      for (int y = -125; y < 20; y++) blocks.set(SectionPos.asLong(x, y, z), new DataLayer(i & 15));
+      for (int y = level.getMinSection(); y < 20; y++)
+        blocks.set(SectionPos.asLong(x, y, z), new DataLayer(i & 15));
       long mem = bean.getThreadAllocatedBytes(thread);
       long start = System.nanoTime();
       var view = blocks.publish();
@@ -129,7 +132,7 @@ final class LightProbe {
     var flat = old.copy();
     for (int x = -12; x <= 12; x++)
       for (int z = -12; z <= 12; z++)
-        for (int y = -125; y < 20; y++) {
+        for (int y = level.getMinSection(); y < 20; y++) {
           long key = SectionPos.asLong(x, y, z);
           require(
               flat.getLayer(key) != null && flat.getLayer(key) == old.getLayer(key),

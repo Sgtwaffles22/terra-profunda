@@ -21,7 +21,7 @@ abstract class TerrainMixin {
       RandomState random,
       ChunkAccess c,
       org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-    if (c.getMinBuildHeight() == -2000
+    if (descent.Depth.supported(c.getMinBuildHeight())
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source)
       Terrain.build(c, region.getSeed(), structures, region.registryAccess(), source);
   }

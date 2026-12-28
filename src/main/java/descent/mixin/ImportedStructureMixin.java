@@ -21,7 +21,7 @@ abstract class ImportedStructureMixin {
   private void descent$adapt(
       GenerationContext ctx, CallbackInfoReturnable<Optional<GenerationStub>> cir) {
     if (!(ctx.biomeSource() instanceof Strata source)
-        || ctx.heightAccessor().getMinBuildHeight() != -2000) return;
+        || !descent.Depth.supported(ctx.heightAccessor().getMinBuildHeight())) return;
     var rule = source.rule((Structure) (Object) this);
     if (rule == null) return;
     // Some mods test the biome while assembling at their native (positive) Y.

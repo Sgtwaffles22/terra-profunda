@@ -39,7 +39,7 @@ final class MobBridge {
 
   private static final class Extra {
     String entity;
-    int minY = -2000, maxY = -1000, weight = 5, minCount = 1, maxCount = 2;
+    int minY = Depth.BEYOND, maxY = -1000, weight = 5, minCount = 1, maxCount = 2;
     List<String> biomes = new ArrayList<>();
   }
 
@@ -107,7 +107,7 @@ final class MobBridge {
                     && data.getWeight().asInt() > 0)
                   rules.merge(
                       data.type,
-                      new Rule(data, -2000, -1000),
+                      new Rule(data, Depth.BEYOND, -1000),
                       (a, b) -> a.data.getWeight().asInt() >= b.data.getWeight().asInt() ? a : b);
           }
         }
@@ -120,7 +120,7 @@ final class MobBridge {
                 h -> {
                   var type = h.value();
                   if (!thirdParty(type) || !eligible(type) || nativeTypes.contains(type)) return;
-                  var rule = new Rule(new SpawnerData(type, 5, 1, 2), -2000, -1000);
+                  var rule = new Rule(new SpawnerData(type, 5, 1, 2), Depth.BEYOND, -1000);
                   for (var rules : additions.values()) rules.put(type, rule);
                 });
       }
@@ -129,7 +129,7 @@ final class MobBridge {
         var id = ex == null || ex.entity == null ? null : ResourceLocation.tryParse(ex.entity);
         var type = id == null ? null : entities.getOptional(id).orElse(null);
         if (!eligible(type)
-            || ex.minY < -2000
+            || ex.minY < Depth.BEYOND
             || ex.maxY > -1000
             || ex.minY > ex.maxY
             || ex.weight < 1
@@ -204,8 +204,9 @@ final class MobBridge {
   static void potential(LevelEvent.PotentialSpawns event) {
     int y = event.getPos().getY();
     if (y > -1000
-        || y < -2000
+        || y < Depth.BEYOND
         || !(event.getLevel() instanceof ServerLevel level)
+        || y < level.getMinBuildHeight()
         || !Gates.active(level)) return;
     var pool = ((Strata) level.getChunkSource().getGenerator().getBiomeSource()).mobs;
     // Most packs only modify a few categories. Avoid a second fuzzy biome

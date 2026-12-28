@@ -15,7 +15,7 @@ public final class VerticalProbe {
 
   public static void onSectionAdded(int x, int y, int z) {
     require(
-        y >= -125 && y < 20 && active.add(SectionPos.asLong(x, y, z)),
+        y >= -127 && y < 20 && active.add(SectionPos.asLong(x, y, z)),
         "duplicate or invalid section");
     added++;
   }
@@ -39,7 +39,8 @@ public final class VerticalProbe {
   static void run(ServerLevel level) throws ReflectiveOperationException {
     if (Boolean.getBoolean("descentprobe.render")) vanilla(level);
     if (Boolean.getBoolean("descentprobe.sodium")) sodium(level);
-    var w = new VerticalWindow(-125, 20, 6, 256);
+    int bottom = level.getMinSection();
+    var w = new VerticalWindow(bottom, 20, 6, 256);
     for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.add(x, z);
     added = removed = 0;
     var camera = new Vector3d(-0.1, 64, -0.1);
@@ -54,7 +55,9 @@ public final class VerticalProbe {
     } while (active.size() != 625 * 13);
     require(added == 8125 && removed == 0, "initial population");
     System.out.println(
-        "PROBE 625 columns, full 90625, vertical "
+        "PROBE 625 columns, full "
+            + 625 * level.getSectionsCount()
+            + ", vertical "
             + active.size()
             + ", first fill frames "
             + frames
@@ -79,14 +82,14 @@ public final class VerticalProbe {
     for (double y : new double[] {-0.01, -16, -16.01, -1999, -2100, 319.9, 390, 0}) {
       camera.y = y;
       w.frame(camera, sink);
-      int center = Math.clamp((int) Math.floor(y / 16), -125, 19);
-      verify(-1, -1, Math.max(-125, center - 6), Math.min(19, center + 6));
+      int center = Math.clamp((int) Math.floor(y / 16), bottom, 19);
+      verify(-1, -1, Math.max(bottom, center - 6), Math.min(19, center + 6));
     }
     w.remove(-1, -1, sink);
     w.frame(camera, sink);
     require(active.isEmpty(), "resurrected section");
-    travel();
-    var shaft = new VerticalWindow(-125, 20, 6, 256, 5);
+    travel(bottom);
+    var shaft = new VerticalWindow(bottom, 20, 6, 256, 5);
     shaft.add(0, 0);
     shaft.add(3, 0);
     shaft.frame(new Vector3d(0, 0, 0), sink);
@@ -95,8 +98,8 @@ public final class VerticalProbe {
     shaft.frame(new Vector3d(49, 0, 0), sink);
     verify(3, 0, -11, 6);
     verify(0, 0, -6, 6);
-    shaft.frame(new Vector3d(49, -1999, 0), sink);
-    verify(3, 0, -125, -119);
+    shaft.frame(new Vector3d(49, bottom * 16 + 1, 0), sink);
+    verify(3, 0, bottom, bottom + 6);
     shaft.remove(0, 0, sink);
     shaft.remove(3, 0, sink);
     require(active.isEmpty(), "shaft leaked sections");
@@ -104,15 +107,15 @@ public final class VerticalProbe {
   }
 
   // Change direction and destination faster than the far rings can drain.
-  private static void travel() {
+  private static void travel(int bottom) {
     var random = new java.util.Random(212);
     for (int radius : new int[] {1, 6, 12, 32}) {
-      var w = new VerticalWindow(-125, 20, radius, 64);
+      var w = new VerticalWindow(bottom, 20, radius, 64);
       var camera = new Vector3d();
       for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) w.add(x, z);
       for (int i = 0; i < 300; i++) {
         int x = random.nextInt(-5, 6), z = random.nextInt(-5, 6);
-        int center = random.nextInt(-125, 20);
+        int center = random.nextInt(bottom, 20);
         camera.set(x * 16 + 1, center * 16 + 1, z * 16 + 1);
         int u = random.nextInt(-8, 9), v = random.nextInt(-8, 9);
         w.remove(u, v, sink);
@@ -120,7 +123,8 @@ public final class VerticalProbe {
         w.frame(camera, sink);
         for (int dx = -1; dx <= 1; dx++)
           for (int dz = -1; dz <= 1; dz++)
-            verify(x + dx, z + dz, Math.max(-125, center - radius), Math.min(19, center + radius));
+            verify(
+                x + dx, z + dz, Math.max(bottom, center - radius), Math.min(19, center + radius));
       }
       camera.set(0, -1024, 0);
       for (int i = 0; i < 300; i++) w.frame(camera, sink);
@@ -136,7 +140,7 @@ public final class VerticalProbe {
   }
 
   private static void verify(int x, int z, int lo, int hi) {
-    for (int y = -125; y < 20; y++)
+    for (int y = -127; y < 20; y++)
       require(
           active.contains(SectionPos.asLong(x, y, z)) == (y >= lo && y <= hi),
           "incorrect vertical range");
@@ -182,6 +186,9 @@ public final class VerticalProbe {
     verify(0, 0, -69, -57);
     frame.invoke(manager, new Vector3d(0, 64, 0));
     verify(0, 0, -2, 10);
+    int bottom = level.getMinSection();
+    frame.invoke(manager, new Vector3d(0, level.getMinBuildHeight() + 1, 0));
+    verify(0, 0, bottom, bottom + 6);
     remove.invoke(manager, 0, 0);
     require(active.isEmpty(), "Sodium unload failed");
     var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);

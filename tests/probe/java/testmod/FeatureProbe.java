@@ -50,7 +50,7 @@ final class FeatureProbe extends Feature<NoneFeatureConfiguration> {
       require(pos.getY() == 90, "shared surface feature redirected");
       return false;
     }
-    require(pos.getY() < -1000 && pos.getY() >= -1994, "unadapted feature " + name + " " + pos);
+    require(pos.getY() < -1000 && pos.getY() >= -2026, "unadapted feature " + name + " " + pos);
     if (name.equals("auto"))
       require(once.add(new ChunkPos(pos)), "duplicate native placement " + pos);
     if (name.equals("manual")) {
@@ -95,8 +95,8 @@ final class FeatureProbe extends Feature<NoneFeatureConfiguration> {
         var c = level.getChunk(x, z);
         for (int dx = 0; dx < 16; dx++)
           for (int dz = 0; dz < 16; dz++)
-            for (int y = -2000; y <= 319; y++)
-              if (c.getSection((y + 2000) >> 4)
+            for (int y = c.getMinBuildHeight(); y <= 319; y++)
+              if (c.getSection(c.getSectionIndex(y))
                   .getBlockState(dx, y & 15, dz)
                   .is(Blocks.PINK_CONCRETE)) {
                 require(y >= -1610 && y <= -1350, "out-of-bounds marker");

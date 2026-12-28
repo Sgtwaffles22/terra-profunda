@@ -16,8 +16,8 @@ public final class LightColumns {
   public static final boolean ENABLED =
       Boolean.parseBoolean(System.getProperty("descent.lightSnapshots", "true"));
 
-  // Include Minecraft's one-section light borders above and below the preset.
-  private static final int MIN = -126, HEIGHT = 147;
+  // Keep a light layer outside each end of the taller preset.
+  private static final int MIN = (Depth.BEYOND >> 4) - 1, HEIGHT = 21 - MIN;
 
   private static final class Column {
     final Object owner;

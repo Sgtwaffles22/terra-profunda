@@ -50,8 +50,8 @@ final class VaultProbe {
         l.getBlockState(car).getBlock() instanceof LiftStation
             && l.getBlockState(car.atY(Vault.ENTRY - 1)).getBlock() instanceof LiftStation,
         "vault stations");
-    for (int y = car.getY() + 1; y < Vault.ENTRY - 1; y++)
-      require(l.getBlockState(car.atY(y)).isAir(), "vault shaft " + y);
+    for (int y = car.getY(); y <= Vault.ENTRY + 1; y++)
+      require(l.getBlockState(car.north().atY(y)).isAir(), "vault shaft " + y);
     for (int y = Vault.FLOOR + 1; y < Vault.FLOOR + 7; y++)
       for (int x = -6; x <= 6; x++)
         for (int z = -6; z <= 6; z++)
@@ -59,6 +59,19 @@ final class VaultProbe {
     var old = p.position();
     var hand = p.getMainHandItem();
     p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    p.setShiftKeyDown(false);
+    p.moveTo(Vec3.atBottomCenterOf(car.atY(Vault.ENTRY)));
+    String result = Lift.board(p, car.atY(Vault.ENTRY - 1), -1);
+    require(result == null && p.getVehicle() instanceof Lift, "lobby lift " + result);
+    var cabin = (Lift) p.getVehicle();
+    for (int tick = 0; tick < 500 && p.isPassenger(); tick++) {
+      cabin.tickCount++;
+      cabin.tick();
+    }
+    require(
+        !p.isPassenger() && p.blockPosition().equals(car.above()),
+        "vault ride " + p.blockPosition());
+    System.out.println("PROBE rode generated glass lift into the vault");
     p.moveTo(Vec3.atBottomCenterOf(b.south()));
     var chart =
         new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("descent:survey_chart")));
@@ -96,6 +109,7 @@ final class VaultProbe {
         p.getCooldowns().isOnCooldown(Vault.HEART.get())
             && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE),
         "ward");
+    ReefProbe.descend(l, p, car);
     p.setItemInHand(InteractionHand.MAIN_HAND, hand);
     p.moveTo(old);
     System.out.println(

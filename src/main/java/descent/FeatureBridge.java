@@ -41,7 +41,7 @@ public final class FeatureBridge {
     String feature;
     List<String> biomes = new ArrayList<>();
     String placement = "auto";
-    int minY = -1994, maxY = -1001, attempts = -1;
+    int minY = -2026, maxY = -1001, attempts = -1;
   }
 
   enum Mode {
@@ -186,7 +186,7 @@ public final class FeatureBridge {
           continue;
         }
         boolean cave = ex.minY >= -999;
-        if (ex.minY < -1994
+        if (ex.minY < -2026
             || ex.maxY > (cave ? -68 : -1001)
             || ex.minY > ex.maxY
             || ex.attempts < -1
@@ -240,13 +240,15 @@ public final class FeatureBridge {
 
   public static void decorate(WorldGenRegion level, ChunkGenerator generator, ChunkAccess chunk) {
     if (!(generator.getBiomeSource() instanceof Strata source)
-        || chunk.getMinBuildHeight() != -2000
+        || !descent.Depth.supported(chunk.getMinBuildHeight())
         || source.features.rules.isEmpty()) return;
     var region = (Region) (Object) level;
     try {
       for (var rule : source.features.rules) {
         if (rule.attempts == 0) continue;
-        region.descent$limit(rule.low, rule.high);
+        int low = Math.max(chunk.getMinBuildHeight() + 6, rule.low);
+        if (low > rule.high) continue;
+        region.descent$limit(low, rule.high);
         level.setCurrentlyGenerating(() -> rule.id.toString());
         FeaturePlacement.place(level, generator, chunk, rule);
       }

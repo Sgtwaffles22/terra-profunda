@@ -40,8 +40,8 @@ final class EnvironmentProbe {
     var target = GlobalPos.of(Level.OVERWORLD, new BlockPos(42, -1234, 1));
     linked.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(target), true));
     var view = fog.getConstructor().newInstance();
-    for (int y : new int[] {-999, -1000, -2000, -2001, -999}) {
-      boolean hot = y <= -1000 && y >= -2000;
+    for (int y : new int[] {-999, -1000, -2000, -2001, -2032, -2033, -999}) {
+      boolean hot = y <= -1000 && y >= level.getMinBuildHeight();
       Object eye = camera.getConstructor(BlockPos.class).newInstance(new BlockPos(0, y, 0));
       camera
           .getMethod(

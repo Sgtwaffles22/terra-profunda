@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.placement.*;
 final class FeaturePlacement {
   static void place(WorldGenRegion level, ChunkGenerator generator, ChunkAccess chunk, Rule rule) {
     var cp = chunk.getPos();
-    var origin = cp.getBlockAt(0, rule.low(), 0);
+    var origin = cp.getBlockAt(0, Math.max(chunk.getMinBuildHeight() + 6, rule.low()), 0);
     var rng =
         RandomSource.create(Terrain.hash(level.getSeed(), cp.x, rule.sampling().salt(), cp.z));
     var ctx = new PlacementContext(level, generator, Optional.of(rule.placed()));
@@ -102,7 +102,7 @@ final class FeaturePlacement {
               default -> Mode.FLOOR;
             };
     }
-    int low = rule.low(), high = rule.high();
+    int low = Math.max(chunk.getMinBuildHeight() + 6, rule.low()), high = rule.high();
     if (mode == Mode.LAVA) high = Math.min(high, -1952);
     if (high < low) return Stream.empty();
     int y = low + rng.nextInt(high - low + 1);

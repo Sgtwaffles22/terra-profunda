@@ -76,13 +76,14 @@ public final class Terrain {
           FROST,
           "magma_fissures",
           FISSURE);
-  private final int x0, z0;
+  private final int x0, z0, shift;
   private final long seed;
   private final ChunkAccess c;
   private final SplittableRandom rng;
 
   private Terrain(ChunkAccess c, long seed) {
     this.c = c;
+    shift = (Depth.ORIGINAL - c.getMinBuildHeight()) >> 4;
     this.seed = seed;
     x0 = c.getPos().getMinBlockX();
     z0 = c.getPos().getMinBlockZ();
@@ -254,10 +255,10 @@ public final class Terrain {
     if (index >= 0 && index < pending.length && pending[index] != null) {
       if (pending[index].write(x, y, z, b)) return;
       // A 17th palette entry or an unusual modded floor needs the normal path.
-      pending[index].install(c.getSections(), index);
+      pending[index].install(c.getSections(), index + shift);
       pending[index] = null;
     }
-    c.getSection(index).setBlockState(x, y & 15, z, b, false);
+    c.getSection(index + shift).setBlockState(x, y & 15, z, b, false);
   }
 
   private void put(int x, int y, int z, Block b) {
@@ -265,7 +266,7 @@ public final class Terrain {
   }
 
   private Block get(int x, int y, int z) {
-    return c.getSection((y + 2000) >> 4).getBlockState(x, y & 15, z).getBlock();
+    return c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z).getBlock();
   }
 
   private static double plane(double[] grid, int p, double u, double w) {
@@ -317,7 +318,7 @@ public final class Terrain {
         }
     // Preserve existing modded terrain, specialized sections and the fluid layer.
     for (int i = 4; BATCH && i < pending.length; i++) {
-      var section = c.getSection(i);
+      var section = c.getSection(i + shift);
       if (section.getClass() == LevelChunkSection.class
           && section.getStates().getClass() == PalettedContainer.class
           && section.hasOnlyAir()
@@ -360,7 +361,7 @@ public final class Terrain {
             // The exact boundary block belongs to the lower band.
             Palette palette = j == 0 ? bottom : cell;
             if (y == -2000 || (y <= -1997 && rng.nextInt(4) > y + 1999)) {
-              put(x, y, z, BEDROCK);
+              put(x, y, z, shift == 0 ? BEDROCK : BLACKSTONE);
               continue;
             }
             if (mix(base, top, j * .25) > 0) {
@@ -424,9 +425,10 @@ public final class Terrain {
         }
       }
     for (int i = 4; BATCH && i < pending.length; i++) {
-      if (pending[i] != null) pending[i].install(c.getSections(), i);
+      if (pending[i] != null) pending[i].install(c.getSections(), i + shift);
       pending[i] = null;
     }
+    if (shift != 0) abyss();
     waterways();
     underworld();
     for (int i = 0; i < 88; i++) {
@@ -448,13 +450,50 @@ public final class Terrain {
     for (int i = 0; i < 3; i++) vein(rng.nextInt(-1960, -1680), ANCIENT_DEBRIS, 2);
     boolean keep = rng.nextInt(40) == 0;
     for (var rule : OreBridge.rules) {
+      int low = Math.max(rule.low(), c.getMinBuildHeight() + 6);
+      if (low > rule.high()) continue;
       for (int i = 0; i < rule.attempts(); i++) {
-        int y = rng.nextInt(rule.low(), rule.high() + 1);
+        int y = rng.nextInt(low, rule.high() + 1);
         var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
-        vein(y, ore, rule.size(), rule.low(), rule.high());
+        vein(y, ore, rule.size(), low, rule.high());
       }
     }
     if (keep) outpost();
+  }
+
+  // An independent noise field keeps neighboring chunks continuous without consuming the
+  // upper world's random stream. A solid basalt cap seals the former lava bottom.
+  private void abyss() {
+    for (int z = 0; z < 16; z++)
+      for (int x = 0; x < 16; x++) {
+        int wx = x0 + x, wz = z0 + z;
+        double tide = new NoiseColumn(wx / 22., wz / 22., 710).at(0);
+        double ridge = new NoiseColumn(wx / 10., wz / 10., 711).at(0);
+        double arch = new NoiseColumn(wx / 34., wz / 34., 712).at(0);
+        long salt = hash(seed, wx, 732, wz);
+        int floor = -2024 + (int) Math.round(3 * tide + 2 * ridge);
+        int roof = -1999 + (int) Math.round(3 * arch + 2 * ridge);
+        int spur = (salt & 63) == 0 ? 3 + (int) (salt >>> 8 & 7) : 0;
+        int pendant = (salt >>> 12 & 31) == 0 ? 2 + (int) (salt >>> 18 & 7) : 0;
+        int foot = Depth.BEYOND + (int) (salt >>> 24 & 3);
+        for (int y = Depth.BEYOND; y <= -1994; y++) {
+          int d = Math.min(y - floor, roof - y);
+          Block block;
+          if (y <= foot) block = BEDROCK;
+          else if (d <= 0 || arch > .66 + .022 * d) {
+            block =
+                d == 0 && tide > .25
+                    ? POLISHED_BASALT
+                    : ((y + ((wx + wz) >> 3)) & 7) < 3 ? BLACKSTONE : BASALT;
+            if (y <= -2002 && (hash(seed + 713, wx, y, wz) & 511) == 0) block = Descent.ore(6);
+          } else if (y <= floor + spur)
+            block = y == floor + spur ? Vault.PRISM.get() : AMETHYST_BLOCK;
+          else if (y >= roof - pendant)
+            block = y == roof - pendant ? Vault.PRISM.get() : CRYING_OBSIDIAN;
+          else block = AIR;
+          if (y >= -2000 || block != AIR) put(x, y, z, block);
+        }
+      }
   }
 
   // A lined river follows a continuous meander. Wide bends form lakes, with a
@@ -550,7 +589,7 @@ public final class Terrain {
     int x = rng.nextInt(2, 14), z = rng.nextInt(2, 14), b = Strata.band(y);
     for (int i = 0; i < size; i++) {
       Block t = get(x, y, z);
-      Palette m = material(x, y, z);
+      Palette m = y < -1994 ? LAYERS[5] : material(x, y, z);
       if (t == m.rock || t == m.seam) put(x, y, z, ore);
       int axis = rng.nextInt(3), delta = rng.nextBoolean() ? 1 : -1;
       if (axis == 0) x = Math.clamp(x + delta, 0, 15);

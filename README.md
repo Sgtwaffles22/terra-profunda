@@ -1,10 +1,22 @@
 # The Long Descent
 
-A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
+A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 1.5.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.5.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.0.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.0.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+
+## Beyond Bedrock
+
+**Start a new world** with the Beyond Bedrock world type, or set `level-type=descent:beyond` before first generation on a dedicated server. The ceiling is still Y 319. There are 147 sections per chunk. Existing worlds keep their original floor, including in new chunks. Avoid switching the dimension type of a saved world. The classic `descent:long_descent` preset remains available for compatibility.
+
+Travel to the vault by following the directions below. Stand on its station at Y −1985 and use the red half with an empty hand to continue down to Y −2022. The pale half returns you to the previous stop. A glass tube surrounds the moving car one block north of the stations. You can also mine through the basalt under the lava sea. There is no bedrock divider at −2000.
+
+Follow glowing **Opal Prisms** into the basalt reef. Mine **Echo Opal Ore** with an iron pickaxe or better. A shard grants Resistance II for 30 seconds. Create can mill one ore into two shards. Craft a **Resonant Heart** with the Heart of the Abyss in the middle and one shard on each of its four sides. It adds 45 seconds of Haste II to the Heart's effects and shortens the shared cooldown to 60 seconds. Both hearts work below the Nether boundary in either preset.
+
+The reef extends to an uneven bedrock floor with a solid bottom at Y −2032. The first air block above bedrock varies by column. Portal unlocks, position-aware Nether checks, the original six depth bands and the vanilla build ceiling stay in place. Imported Nether biomes and creatures can reach the bottom. Modded structures keep their clearance above the lava sea.
+
+If a vault was generated with version 1.5.0, its glass may block the car. Explore new chunks with 1.5.1 or 2.0.0 for the corrected shaft. The mod leaves existing buildings intact.
 
 ## The Abyss
 
@@ -16,6 +28,8 @@ Use the Heart anywhere in the underground Nether for 45 seconds of fire resistan
 
 ## The Living Depths
 
+![Lantern Moth, Shale Grazer and Gloam Stalker rendered from the baked meshes](docs/wildlife.png)
+
 Look for **Lantern Blooms** on mossy forest, mushroom and opal cave floors in newly generated chunks. Use a glowing, mature bloom to gather two edible Lumen Pods. It regrows over two stages. Lantern Moths pollinate it faster. Move a bloom to your base for a garden that does not spawn wildlife.
 
 Shale Grazers nibble ripe blooms when injured. Lure one with a pod, then feed it to heal it and collect amethyst once per minute per grazer. Gloam Stalkers follow the herd and will attack players too. Wild blooms check for nearby players, clear space, local wildlife density and the mob-spawning rule before introducing animals. Stalkers require a grazer nearby and stay out of Peaceful.
@@ -25,8 +39,8 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.5.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
-3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
+2. Put `the-long-descent-1.21.1-2.0.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
@@ -37,7 +51,7 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 ## Creative inventory
 
-Open **The Long Descent** tab with the Lift Station icon. The six ores sit directly above their matching shards, from Verdite through Sunheart. Gear, Deepsteel and boss trophies occupy the right-hand slots. The bottom row contains the Lift Station, Resonance Bell and four spawn eggs. You can also use Creative Search. The dedicated tab replaces the old list in Ingredients.
+Open **The Long Descent** tab with the Lift Station icon. The six ores sit directly above their matching shards, from Verdite through Sunheart. Gear, Deepsteel and boss trophies occupy the right-hand slots. Scroll down for settlement items, wildlife eggs, the two Hearts and Echo Opal. The tab includes all 17 spawn eggs. You can also use Creative Search. The dedicated tab replaces the old list in Ingredients.
 
 Spawn eggs let you test Frost Weavers, Ember Wisps, the Lost Foreman and the Cinder King directly. In survival, use the Resonance Bell to challenge bosses. Build a pair of stations to summon the moving lift.
 
@@ -183,7 +197,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.5.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.0.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -211,13 +225,13 @@ The client log reports **Long Descent Sodium vertical range** when the Sodium in
 
 #### Headless registration test
 
-The CPU test models 625 ready columns in a 25 × 25 square away from height boundaries. At full height each column has 145 sections. With the default six-section radius, each column has 13. The total drops from **90,625 to 8,125** registered terrain sections. A simultaneous initial load took 32 simulated frames at the default budget, with at most 260 additions in one frame. The test found no registrations or removals across 300 stationary frames. Moving down one section added 625 sections and removed 625.
+The original CPU test models 625 ready columns in a 25 × 25 square away from height boundaries. At full height each column has 145 sections. With the default six-section radius, each column has 13. The total drops from **90,625 to 8,125** registered terrain sections. A simultaneous initial load took 32 simulated frames at the default budget, with at most 260 additions in one frame. The test found no registrations or removals across 300 stationary frames. Moving down one section added 625 sections and removed 625.
 
 A separate test made 1,200 rapid camera moves at radii 1, 6, 12 and 32, including unloads and re-additions. It verified that nearby columns were current on each step and all remaining columns caught up after movement stopped. The renderer tests use isolated Minecraft distance checks and Sodium column loops with substitutes for GPU resources. The counts measure registration work. They do not predict the percentage change in FPS, total RAM, VRAM or server tick time.
 
 ### Lighting while traveling
 
-Every Long Descent chunk has 145 vertical sections. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
+Each chunk has 145 sections in the original preset and 147 in Beyond Bedrock. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
 
 A headless test with Create 6.0.10 changed one full column in a 25 × 25 area with 90,625 sections. It timed publication of the block light snapshot after the edits. The test used 40 warm-ups and 160 measurements per setting.
 
@@ -233,7 +247,7 @@ These measurements cover one operation. Use the same in-game route to check fram
 
 ### Other optimizations from 0.10.0
 
-* **Client** — The standard terrain renderer can copy up to 145 sections per chunk for mesh rebuilds. The mod reuses unchanged block data across rebuilds. Changes to blocks, palette sizes and packet data invalidate the corresponding copy. In-flight render jobs can finish with their original snapshots. Block entities are read fresh. Renderers that replace this path may bypass the optimization.
+* **Client** — The standard terrain renderer can copy up to 147 sections per chunk for mesh rebuilds. The mod reuses unchanged block data across rebuilds. Changes to blocks, palette sizes and packet data invalidate the corresponding copy. In-flight render jobs can finish with their original snapshots. Block entities are read fresh. Renderers that replace this path may bypass the optimization.
 * **Server** — After Minecraft's four-entry cache misses, repeated full-chunk requests in the same tick can use the current loaded chunk. A table remembers up to 256 coordinates per level and clears with Minecraft's cache. It retains no chunks or machines. The spawn handler also skips extra biome lookups for mob categories with no imported rules. Simulation distance, machine tick frequency and Create's kinetic calculations stay unchanged.
 
 ### Create benchmark for 0.10.0
@@ -296,7 +310,7 @@ python3 build.py build/deps/libraries --benchmark
 
 The Long Descent uses the block's position to decide which rules apply. A player standing at Y −999 can trigger an explosion by using a bed one block below. This applies in every biome, including imported ones, in new and existing chunks.
 
-| Action | Y −999 and above | Y −1000 through −2000 |
+| Action | Y −999 and above | Y −1000 through the world floor |
 |---|---|---|
 | Use a bed | Normal sleep and spawn rules | Bed explodes. Old bed spawns here are invalid. |
 | Use a charged respawn anchor to set spawn | Anchor explodes | Sets spawn. A successful respawn uses one charge. |
@@ -314,7 +328,7 @@ The camera controls Nether fog and ambient brightness. Climbing back above the b
 
 ## Nether compatibility
 
-In a Long Descent world, standard Minecraft location predicates see **block Y −1000 through −2000** as `minecraft:the_nether`. Y −999 and higher still count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
+In a Long Descent world, standard Minecraft location predicates see **block Y −1000 through the world floor** as `minecraft:the_nether`. Y −999 and higher still count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
 
 * Advancement conditions, loot tables and data packs using location predicates work automatically. An Overworld-only location condition stops matching underground in this range. Other conditions, including explicit height limits, still apply.
 * Crossing the boundary in either direction triggers the corresponding `minecraft:changed_dimension` advancement criteria once per crossing. The check runs per living, non-spectating player on server ticks. Joining underground does not simulate travel.
@@ -457,7 +471,7 @@ This example excludes Visceral Heap, gives Undergrowth double weight within the 
 ```
 
 * Set `autoDiscover` to false for explicit entries only. Set `regionPercent` from 0 to 100. Zero disables imports. The last explicit entry for an ID replaces its automatic settings. Exclusions always win.
-* Only `biome` is required. Defaults are Y −2000 through −1000, weight 1 and a netherrack floor. Weights range from 1 to 1000. Minecraft samples biomes in four-block cells and blends the edges. A thin buffer near Y −1000 keeps imported biomes below the portal threshold.
+* Only `biome` is required. Defaults are Y −2032 through −1000, weight 1 and a netherrack floor. Weights range from 1 to 1000. Minecraft samples biomes in four-block cells and blends the edges. A thin buffer near Y −1000 keeps imported biomes below the portal threshold.
 * Use a solid, opaque floor block without gravity, fluid or a block entity. Missing IDs, invalid ranges, unsupported floors and conflicting feature orders are logged and skipped. Back up the world before changing the list of installed mods.
 
 Imported biomes keep their registered IDs, spawn lists, effects and compatible features. The Long Descent supplies the cave shape and floor. A mod's separate Nether surface rules, features tied to fixed heights or checks for the Nether dimension may behave differently or be absent. Use `floor` to supply a block required by local plants, or `exclude` to skip an incompatible biome. The loader leaves each biome's structure tags intact.
@@ -503,7 +517,7 @@ The following Enderman Overhaul example excludes one variant and limits another 
 ```
 
 * Use `extra` to add a registered mob by entity ID or replace its ordinary underground Nether spawn entries. Only `entity` is required. Omit `biomes` or use an empty list for all active Nether biomes. Entries can also be biome tags such as `#minecraft:is_nether`.
-* Heights are inclusive and default to −2000 through −1000. Weight ranges from 1 to 1000 and defaults to 5. It controls relative odds within a spawn category. Group bounds range from 1 to 32 and default to 1 through 2.
+* Heights are inclusive and default to −2032 through −1000. Weight ranges from 1 to 1000 and defaults to 5. It controls relative odds within a spawn category. Group bounds range from 1 to 32 and default to 1 through 2.
 * The last valid rule per entity ID wins. `exclude` takes priority and removes that ID from ordinary underground Nether spawn lists, including native entries. Set `autoDiscover` to false to disable automatic additions. Other mods' existing registrations remain unless explicitly overridden or excluded.
 * Unavailable IDs, invalid ranges, miscellaneous entities, the Wither, the Ender Dragon and entities tagged `c:bosses` are skipped for additions. Keep boss encounters under the original mod's control.
 
@@ -554,7 +568,7 @@ Edit `config/long-descent-features.json` on the server or in the single-player i
 | `random` | Any position in the selected depth range |
 
 * Supply a registered **placed feature ID** in `feature`. Other fields are optional. Omit `biomes` to retain default targets, or supply biome IDs and tags such as `#minecraft:is_nether`. Entries without an active source biome default to all underground Nether biomes.
-* Nether limits default to −1994 through −1001. For caves, use −999 through −68. They apply to starting positions and normal block writes through Minecraft's world generation region. Leave room around tall trees and large formations to avoid clipping.
+* Nether limits default to −2026 through −1001. For caves, use −999 through −68. They apply to starting positions and normal block writes through Minecraft's world generation region. Leave room around tall trees and large formations to avoid clipping.
 * `attempts` defaults to −1 for automatic counts. A positive value overrides standard count modifiers. The per-feature cap defaults to 64 and can be set from 1 to 256. Automatic every-layer placement uses 16 samples. Rarity, available space and the feature's own checks can reduce actual placements.
 * Set `autoDiscover` to false to manage only explicit IDs. The last entry for an ID wins. `exclude` leaves placement to the original mod. Use `attempts: 0` in a rule to suppress a supported feature in this preset. Exclusions take priority.
 * Pack authors can add placed feature IDs to `data/descent/tags/worldgen/placed_feature/nether_features.json`. The loader also recognizes `c:nether_features` and `is_nether` placed feature tags in the `minecraft`, `c`, `forge` and `neoforge` namespaces.
@@ -565,7 +579,7 @@ Vanilla placement, shared surface features, recognized ore generators, fixed-pos
 
 The server reads `config/long-descent-ores.json` when loading tags and on `/reload`. Changes affect newly generated chunks. Automatic detection collects other mods' blocks in `c:ores`, `c:ores/*`, `forge:ores`, and `forge:ores/*`. The log entry **Long Descent ore pools** lists the resolved blocks.
 
-* Standard ores roll between Y −999 and −65. The netherrack host tag or a block path starting with `nether_` or `netherrack_` selects the Y −1994 to −1000 pool.
+* Standard ores roll between Y −999 and −65. The netherrack host tag or a block path starting with `nether_` or `netherrack_` selects the Y −2026 to −1000 pool.
 * Each populated pool shares 24 attempts per chunk by default. Each attempt picks a block and tries a random walk of up to five placements in suitable rock. The mod leaves the original mod's ore generation in place.
 * The shared tags do not encode a mod's intended rarity, biome restrictions, or progression. Use exclusions and explicit rules to keep a modpack balanced. Air, fluid-bearing default states, falling blocks and block entities are skipped.
 * Create 6.0.10 supplies both zinc ore variants through the shared tags. No extra configuration is needed.
@@ -590,7 +604,9 @@ For example, the following configuration excludes regular zinc and moves deepsla
 }
 ```
 
-Use inclusive heights from −1994 to −65. Attempts range from 0 to 256 and size from 1 to 32. Set `autoDiscover` to false for explicit entries only. The initial configuration has empty `exclude` and `extra` lists.
+Use inclusive heights from −2026 to −65. Attempts range from 0 to 256 and size from 1 to 32. Set `autoDiscover` to false for explicit entries only. The initial configuration has empty `exclude` and `extra` lists.
+
+Custom ore and feature placements start at least six blocks above the world floor. The classic preset clamps lower bounds to Y −1994. A range wholly below the allowed region is skipped.
 
 ## Build and test
 
@@ -603,12 +619,13 @@ export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-2
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and four creature meshes, checks the shaft clearance and samples 160 poses per creature without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and 17 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
-Run the optional integration tests on Linux with Java 21. Use `--java /absolute/path/to/java` to select a runtime.
+Run the optional integration tests on Linux with Java 21. Add `--beyond` to any server run to exercise the Y −2032 preset. Without it, tests use the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 
 ```sh
 python3 build.py build/deps/libraries --test
+python3 build.py build/deps/libraries --test --beyond --test-models
 python3 build.py build/deps/libraries --test --test-biomes --test-structures --test-mobs --test-features
 python3 build.py build/deps/libraries --test --mod /path/to/endermanoverhaul.jar --mod /path/to/netherdepthsupgrade.jar --mod /path/to/creeperoverhaul.jar --mod /path/to/geckolib.jar --mod /path/to/resourcefullib.jar --mod /path/to/resourcefulconfig.jar
 python3 build.py build/deps/libraries --test --create /path/to/create.jar --mod /path/to/BiomesOPlenty.jar --mod /path/to/TerraBlender.jar --mod /path/to/GlitchCore.jar --mod /path/to/dungeons-and-taverns.jar --mod /path/to/repurposed_structures.jar
@@ -624,5 +641,9 @@ The launcher creates a temporary GameTest world. Open `build/probe.log` for resu
 * **Nether mechanics** — Compare bed use, spawn validity, anchor charging and consumption, buckets, ice, sponges, machine placements and fluid delays at Y −999 and −1000. Measure lava reach and check falling water at the boundary. With Create installed, test open pipes and hose pulleys. The optional renderer test checks fog, brightness, clock and compass targets, and music selection without a display or audio device.
 * **Test packs** — Use `--test-biomes` to check discovery, exclusions, manual depth and floor settings, missing IDs and conflicting feature order. Use `--test-structures` for automatic registration, depth overrides, exclusions and a zero-percent rule. Use `--test-mobs` for a tagged test entity, depth and biome filters, group sizes, exclusions and invalid entries. Use `--test-features` to check surface placement, tags, exclusions, duplicate prevention, ceiling placement and write limits.
 * **Third-party mods** — Check Create zinc, all five Biomes O' Plenty Nether biomes, hellbark logs, rose quartz and Nether Depths Upgrade lava plants underground. For Dungeons and Taverns and Repurposed Structures, inspect structure bounds, saved piece coordinates and placed blocks in generated chunks.
+
+In the 2.0.0 expanded preset, the headless renderer test registered 8,125 sections across 625 columns at the six-section radius, out of 91,875 at full height. The test covered 1,200 rapid camera moves and checked the Sodium hook at the new floor. These counts measure renderer work, not FPS.
+
+In the third-party test set, Dungeons and Taverns supplies two advancement files that Minecraft could not load, `minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`. Structure generation and the Long Descent progression tests still ran. The checks use disposable test worlds. Full modpack play, GPU frame times and live multiplayer need separate testing.
 
 The 1.0.0 headless test used Create 6.0.10, Biomes O' Plenty 21.1.0.14, TerraBlender 4.1.0.8, GlitchCore 2.1.0.2, Dungeons and Taverns 4.4.4, Repurposed Structures 7.5.22, Enderman Overhaul 2.0.3, Nether Depths Upgrade 3.3 and Creeper Overhaul 4.0.6. The tests check location and loot conditions at every block height, entry and exit advancements, the Nether Depths Upgrade bobber’s loot selection and the Repurposed Structures fire feature. A controlled test runs Minecraft's natural spawning routine in a dark room in Crimson Rift. It filters out unrelated rolls so that it can verify an actual crimson forest enderman spawn. Minecraft reported two unloaded Dungeons and Taverns trader advancements (`minecraft:wander_add_map` and `minecraft:give_quest_trader_trade`). The portal advancement tests passed. Client visuals and live multiplayer still need in-game playtesting.
