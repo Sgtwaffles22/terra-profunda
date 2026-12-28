@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-2.3.1.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-2.3.2.jar'
 VERSION = '21.1.269'
 
 
@@ -323,6 +323,9 @@ def main():
             subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
                             os.pathsep.join(map(str, [test, *model_cp])),
                             'descent.client.GuideLayout'], cwd=ROOT, check=True)
+            subprocess.run([args.java, '-Djava.awt.headless=true', '-cp',
+                            os.pathsep.join(map(str, [test, *model_cp])),
+                            'descent.client.ViewProbe'], cwd=ROOT, check=True)
     if args.test or args.benchmark or args.runtime_benchmark:
         probe(args, libs, cp, neo)
 

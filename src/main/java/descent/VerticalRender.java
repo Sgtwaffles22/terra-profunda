@@ -9,8 +9,24 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Read once per renderer construction. Never change the level's real height or chunk tickets. */
 public final class VerticalRender {
-  private static final int DEFAULT_RADIUS = 10;
-  private static final int DEFAULT_SHAFT = 2;
+  public static final int MAX_RADIUS = 32, MAX_SHAFT = 16;
+  public static final Range DEFAULTS = new Range(10, 2);
+
+  public record Range(int sections, int shaft) {
+    public Range {
+      if (sections < 0 || sections > MAX_RADIUS || shaft < 0 || shaft > MAX_SHAFT)
+        throw new IllegalArgumentException("Vertical distance outside config range");
+    }
+
+    public int above(int horizontal) {
+      return sections == 0 ? horizontal : Math.min(horizontal, sections);
+    }
+
+    public int below(int horizontal, boolean sodium) {
+      return sodium && sections > 0 ? Math.min(horizontal, sections + shaft) : above(horizontal);
+    }
+  }
+
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
   private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT;
@@ -23,7 +39,7 @@ public final class VerticalRender {
                 "Terrain sections above and below the camera in the Long Descent Overworld.",
                 "Each section is 16 blocks. Zero restores the normal renderer. Restart after"
                     + " editing.")
-            .defineInRange("verticalSections", DEFAULT_RADIUS, 0, 32);
+            .defineInRange("verticalSections", DEFAULTS.sections(), 0, MAX_RADIUS);
     BUDGET =
         builder
             .comment(
@@ -38,7 +54,7 @@ public final class VerticalRender {
                     + " shafts.",
                 "Capped by horizontal distance. Zero keeps the standard range. Restart after"
                     + " editing.")
-            .defineInRange("shaftSections", DEFAULT_SHAFT, 0, 16);
+            .defineInRange("shaftSections", DEFAULTS.shaft(), 0, MAX_SHAFT);
     SPEC = builder.build();
   }
 
@@ -50,30 +66,60 @@ public final class VerticalRender {
     int descent$verticalDistance();
   }
 
+  public static boolean loaded() {
+    return SPEC.isLoaded();
+  }
+
+  public static Range current() {
+    return loaded() ? new Range(RADIUS.get(), SHAFT.get()) : DEFAULTS;
+  }
+
+  public static boolean save(Range next) {
+    if (!loaded() || next.equals(current())) return false;
+    RADIUS.set(next.sections());
+    SHAFT.set(next.shaft());
+    SPEC.save();
+    return true;
+  }
+
+  public static boolean applies(Level level) {
+    return level != null
+        && level.dimension() == Level.OVERWORLD
+        && Depth.matches(level)
+        && Depth.supported(level.getMinBuildHeight())
+        && level.getMaxSection() == 20;
+  }
+
   public static int radius(Level level) {
-    if (level == null
-        || level.dimension() != Level.OVERWORLD
-        || !descent.Depth.matches(level)
-        || !Depth.supported(level.getMinBuildHeight())
-        || level.getMaxSection() != 20) return 0;
-    return SPEC.isLoaded() ? RADIUS.get() : DEFAULT_RADIUS;
+    return applies(level) ? current().sections() : 0;
+  }
+
+  private static boolean supportedVersion(String version) {
+    return version.split("\\+")[0].equals("0.8.15");
+  }
+
+  public static boolean shaftAvailable() {
+    return ModList.get()
+        .getModContainerById("sodium")
+        .map(mod -> supportedVersion(mod.getModInfo().getVersion().toString()))
+        .orElse(false);
   }
 
   public static VerticalWindow sodium(Level level, int horizontal) {
-    int r = radius(level);
-    if (r == 0) return null;
+    if (!applies(level)) return null;
+    var range = current();
+    if (range.sections() == 0) return null;
     var sodium = ModList.get().getModContainerById("sodium");
-    if (sodium.isPresent()
-        && !sodium.get().getModInfo().getVersion().toString().split("\\+")[0].equals("0.8.15"))
+    if (sodium.isPresent() && !supportedVersion(sodium.get().getModInfo().getVersion().toString()))
       return null;
     int budget = SPEC.isLoaded() ? BUDGET.get() : DEFAULT_BUDGET;
-    int effective = Math.min(r, horizontal);
+    int effective = range.above(horizontal);
     LogUtils.getLogger()
         .info(
             "Long Descent Sodium vertical range {} sections each way, budget {}",
             effective,
             budget);
-    int shaft = Math.min(SPEC.isLoaded() ? SHAFT.get() : DEFAULT_SHAFT, horizontal - effective);
+    int shaft = range.below(horizontal, true) - effective;
     return new VerticalWindow(
         level.getMinSection(), level.getMaxSection(), effective, budget, shaft);
   }

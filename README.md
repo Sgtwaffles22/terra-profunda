@@ -2,7 +2,7 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.3.1](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.1) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.3.2](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.2) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Railways](#railways) · [Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
@@ -120,7 +120,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.3.1.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.3.2.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -285,15 +285,22 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.3.1 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.3.2 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
-Starting with **2.3.1**, a fresh client config renders the camera's current section plus up to **10 sections above and below** it (about 160 blocks each way). With Sodium 0.8.15, the nearest 3 × 3 chunk columns extend **two sections farther down** for a total of up to **12 sections below** (about 192 blocks). Minecraft's horizontal render distance caps both ranges. Fog and terrain can still shorten the visible distance.
+Open **Mods → The Long Descent → Config**. To open the sliders while playing, assign **Open Long Descent view settings** under **Options → Controls → Key Binds → Miscellaneous**. The shortcut starts unbound to avoid conflicts with other mods.
+
+* Drag **Vertical range** to change how far you see above and below. The leftmost position uses the renderer’s normal range.
+* Drag **Extra shaft depth** to see farther below you in the nearest 3 × 3 chunk columns. This control requires Sodium 0.8.15 and a nonzero vertical range.
+* Use the left and right arrow keys for one-section steps. The readout shows the range in blocks after applying the horizontal cap.
+* **Done** saves both values and refreshes terrain once if the settings changed in a Long Descent Overworld. Terrain may take a moment to reappear. **Cancel** or Escape discards edits. **Defaults** selects 10 and 2, then **Done** applies them.
+
+A fresh client config renders the camera's current section plus up to **10 sections above and below** it (about 160 blocks each way). With Sodium 0.8.15, the nearest 3 × 3 chunk columns extend **two sections farther down** for a total of up to **12 sections below** (about 192 blocks). Minecraft's horizontal render distance caps both ranges. Fog and terrain can still shorten the visible distance.
 
 These settings apply only to the Long Descent Overworld, including the Nether below Y −1000. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
 
-**Existing client configs keep their saved values.** To use the new defaults on an existing installation, close Minecraft, update the following entries in `config/long-descent-client.toml` and restart.
+**Existing client configs keep their saved values.** For manual configuration, close Minecraft before editing `config/long-descent-client.toml`. The default entries are shown below.
 
 ```toml
 verticalSections = 10

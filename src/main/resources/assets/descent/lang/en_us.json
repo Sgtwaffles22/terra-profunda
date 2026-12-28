@@ -336,5 +336,22 @@
   "descent.guide.projects": "Town projects",
   "descent.guide.projects.body": "Use a Builder's Yard. Supply 16 stone bricks, 4 iron ingots and 6 bread per stage. Clear space ahead for builders. Supply and demand change prices.",
   "descent.guide.ruins": "Iron Colossus",
-  "descent.guide.ruins.body": "The east works lie beyond rubble. Avoid the steam ring and dodge the charge when its plates fall. Defeat the guardian before rebuilding the factory."
+  "descent.guide.ruins.body": "The east works lie beyond rubble. Avoid the steam ring and dodge the charge when its plates fall. Defeat the guardian before rebuilding the factory.",
+  "key.descent.view": "Open Long Descent view settings",
+  "descent.view.title": "Vertical View Distance",
+  "descent.view.reset": "Defaults",
+  "descent.view.range": "Vertical range   %s sections  \u00b7  %s blocks",
+  "descent.view.shaft": "Extra shaft depth   +%s sections  \u00b7  +%s blocks",
+  "descent.view.rangeOff": "Vertical range   Renderer default",
+  "descent.view.shaftOff": "Extra shaft depth   Off",
+  "descent.view.above": "Above you   %s blocks",
+  "descent.view.below": "Below you nearby   %s blocks",
+  "descent.view.limit": "Render distance   %s chunks",
+  "descent.view.normal": "Using the renderer\u2019s normal range",
+  "descent.view.capped": "Limited by horizontal render distance",
+  "descent.view.near": "Extra depth applies in the nearest 3 \u00d7 3 chunks",
+  "descent.view.sodium": "Extra shaft depth requires Sodium 0.8.15",
+  "descent.view.unloaded": "Client settings are unavailable",
+  "descent.view.rangeTip": "Each section adds 16 blocks above and below you. Longer views can use more memory. Move fully left to disable the mod\u2019s limit.",
+  "descent.view.shaftTip": "Add depth below the nearest 3 \u00d7 3 chunks with Sodium 0.8.15. Horizontal render distance caps the total."
 }

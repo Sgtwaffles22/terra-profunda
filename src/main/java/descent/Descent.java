@@ -83,6 +83,7 @@ public final class Descent {
   public Descent(IEventBus bus, ModContainer container) {
     if (FMLEnvironment.dist == Dist.CLIENT) {
       VerticalRender.register(container);
+      descent.client.ViewScreen.register(bus, container);
       descent.client.CreatureRenderers.register(bus);
       descent.client.CabinRenderer.register(bus);
     }
