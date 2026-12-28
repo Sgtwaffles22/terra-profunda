@@ -11,6 +11,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.*;
 import net.minecraft.util.FormattedCharSequence;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.*;
 
 /** Exercise Minecraft buttons without launching a graphics context. */
 public final class WorldMenuProbe {
@@ -39,7 +41,11 @@ public final class WorldMenuProbe {
     for (int i = 0; i < presets.size(); i++) {
       String id = presets.get(i);
       var options = new WorldChoices<>(presets, id, v -> v);
-      require(options.size() == 6 && options.result().equals(id));
+      require(options.size() == 5);
+      for (int row = 0; row < options.size(); row++)
+        require(!options.entry(row).equals("descent:beyond"));
+      if (i == 5) require(options.selected() == -1 && options.result() == null);
+      else require(options.result().equals(id));
       require(options.hadal(options.selected()) == (i >= 1 && i <= 4));
       options.choose(1);
       for (boolean large : new boolean[] {true, false})
@@ -47,7 +53,7 @@ public final class WorldMenuProbe {
           options.large(large);
           options.integrated(integrated);
           require(options.result().equals(presets.get((large ? 3 : 1) + (integrated ? 0 : 1))));
-          options.choose(4);
+          options.choose(3);
           require(options.result().equals("other:hadal"));
           options.choose(1);
           require(options.large() == large && options.integrated() == integrated);
@@ -56,20 +62,81 @@ public final class WorldMenuProbe {
     var filtered = new ArrayList<>(presets);
     filtered.remove(3);
     var limited = new WorldChoices<>(filtered, "minecraft:debug_all_block_states", v -> v);
+    filtered.remove("descent:beyond");
     require(limited.result() == null && limited.size() == filtered.size());
     for (int i = 0; i < filtered.size(); i++) {
       limited.choose(i);
       require(!limited.hadal(i) && limited.result().equals(filtered.get(i)));
     }
-    for (int h : new int[] {180, 240, 300, 450, 1080})
-      for (int count : new int[] {1, 6, 12, 83}) {
+    var crowded =
+        new WorldChoices<>(
+            List.of(
+                "minecraft:normal",
+                "minecraft:flat",
+                "other:oceans",
+                "descent:beyond",
+                "other:beyond",
+                "descent:long_descent",
+                "descent:large_oceans_vanilla",
+                "descent:large_oceans",
+                "descent:hadal_vanilla",
+                "descent:hadal"),
+            "other:beyond",
+            v -> v);
+    require(crowded.hadal(1) && crowded.entry(2).equals("descent:long_descent"));
+    require(crowded.entry(3).equals("minecraft:flat") && crowded.result().equals("other:beyond"));
+    require(new WorldChoices<>(List.of("descent:beyond"), "descent:beyond", v -> v).size() == 0);
+    for (int h : new int[] {180, 230, 240, 300, 450, 1080})
+      for (int count : new int[] {0, 1, 6, 12, 83}) {
         var b = WorldChoices.Layout.at(320, h, 132, 96, count);
         require(b.x() >= 0 && b.x() + b.width() <= 320 && b.y() >= 0 && b.y() + b.height() <= h);
-        require(b.visible() >= 1 && b.visible() <= count);
+        require(b.visible() >= Math.min(1, count) && b.visible() <= count);
       }
   }
 
+  // A UI batch can defer the parent labels until after the menu draws.
+  // The picker must never submit those widgets in the first place.
+  static void backdrop() throws Exception {
+    ClassNode type = new ClassNode();
+    try (var stream = WorldMenuProbe.class.getResourceAsStream("WorldTypeMenu.class")) {
+      new ClassReader(stream).accept(type, ClassReader.SKIP_DEBUG);
+    }
+    boolean background = false;
+    for (var method : type.methods)
+      for (var insn : method.instructions)
+        if (insn instanceof MethodInsnNode call
+            && call.owner.equals("net/minecraft/client/gui/screens/Screen")) {
+          require(!call.name.equals("render") && !call.name.equals("renderWithTooltip"));
+          if (call.name.equals("renderBackground")) background = true;
+        }
+    require(background);
+  }
+
+  static void layout(WorldTypeMenu menu) {
+    var widgets =
+        menu.children().stream()
+            .filter(AbstractWidget.class::isInstance)
+            .map(AbstractWidget.class::cast)
+            .filter(w -> w.visible)
+            .toList();
+    for (int i = 0; i < widgets.size(); i++) {
+      var a = widgets.get(i);
+      require(
+          a.getX() >= 0
+              && a.getY() >= 0
+              && a.getRight() <= menu.width
+              && a.getBottom() <= menu.height);
+      for (var b : widgets.subList(0, i))
+        require(
+            a.getRight() <= b.getX()
+                || b.getRight() <= a.getX()
+                || a.getBottom() <= b.getY()
+                || b.getBottom() <= a.getY());
+    }
+  }
+
   public static void main(String[] args) throws Exception {
+    backdrop();
     model();
     try {
       Class.forName("com.ibm.icu.text.ArabicShapingException");
@@ -111,6 +178,13 @@ public final class WorldMenuProbe {
       menu.width = parent.width;
       menu.height = parent.height;
       menu.init();
+      layout(menu);
+      var labels =
+          menu.children().stream()
+              .filter(StringWidget.class::isInstance)
+              .map(StringWidget.class::cast)
+              .toList();
+      require(labels.size() == 4 && !labels.get(2).visible && !labels.get(3).visible);
       var boxes =
           menu.children().stream()
               .filter(Checkbox.class::isInstance)
@@ -131,8 +205,15 @@ public final class WorldMenuProbe {
               && boxes.get(1).visible
               && !boxes.get(0).selected()
               && boxes.get(1).selected());
+      layout(menu);
+      require(labels.get(2).visible && labels.get(3).visible);
+      var coast = labels.get(2).getMessage();
+      var nether = labels.get(3).getMessage();
       boxes.get(0).onPress();
       boxes.get(1).onPress();
+      require(
+          !labels.get(2).getMessage().equals(coast) && !labels.get(3).getMessage().equals(nether));
+      layout(menu);
       require(result.get() == null);
       switch (pass) {
         case 0 -> {
@@ -164,7 +245,7 @@ public final class WorldMenuProbe {
           buttons.get(1).onPress();
           require(!boxes.get(0).visible);
           done.onPress();
-          require(result.get() == entries.get(5));
+          require(result.get() == entries.get(6));
         }
         case 4 -> {
           buttons.get(0).onPress();

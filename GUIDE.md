@@ -2,21 +2,20 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.3.1 · World Type Picker** groups the four Hadal presets in a dropdown. Existing worlds and terrain generation are unchanged.
+**3.3.2 · World Type Picker** keeps the world settings behind the menu hidden while it is open. The picker shows the current coastline and Nether choices beneath the checkboxes.
 
-1. Open **Create New World → World → World Type** and choose **Hadal Depths**.
+1. Open **Create New World → World → World Type** and choose **Hadal Depths (Deep Oceans)**.
 2. Check **Large Oceans** for wider seas and scattered islands. Leave it unchecked for normal coastlines.
 3. Check **Integrated Nether** for a Nether that begins at Y −1777 in the Overworld. Uncheck it for a separate Nether and normal portal travel.
 4. Select **Done** to confirm. Cancel, Escape or a click outside discards the draft.
 
 The default when first choosing Hadal Depths is regular oceans with the integrated Nether. Open the dropdown again to review your choices. Use the mouse wheel or page buttons to browse a long list. Keyboard users can open it with Enter or Space, move between rows with the arrow keys, and use Tab and Space for the checkboxes. The usual alternate list is available by holding Alt while opening the menu.
 
-The Long Descent, Beyond Bedrock, vanilla and other mods’ presets remain separate. If a data pack removes any of the four Hadal presets from the active list, the remaining variants appear individually.
+Choose **The Long Descent (Classic)** for the original generator. Vanilla and other mods’ presets remain separate. If a data pack removes any of the four Hadal presets from the active list, the remaining variants appear individually.
 
 | World type | Dedicated server level type | Nether begins | Bottom |
 |---|---|---:|---:|
 | The Long Descent | `descent:long_descent` | −1000 | −2000 |
-| Beyond Bedrock | `descent:beyond` | −1000 | −2032 |
 | Hadal Depths – Integrated Nether | `descent:hadal` | −1777 | −2032 |
 | Hadal Depths – Vanilla Nether | `descent:hadal_vanilla` | Separate dimension | −2032 |
 | Large Oceans – Integrated Nether | `descent:large_oceans` | −1777 | −2032 |
@@ -73,7 +72,7 @@ When upgrading a 3.x world, back it up first and replace the core and each insta
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.1.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.2.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -182,7 +181,7 @@ Machinery uses scheduled work and does not force-load the receiving town. Empty 
 
 ## Beyond Bedrock
 
-**Start a new world** with the Beyond Bedrock world type, or set `level-type=descent:beyond` before first generation on a dedicated server. The ceiling is still Y 319. There are 147 sections per chunk. Existing worlds keep their original floor, including in new chunks. Avoid switching the dimension type of a saved world. The classic `descent:long_descent` preset remains available for compatibility.
+Beyond Bedrock has been removed from the new-world picker. Existing worlds retain the `descent:beyond` preset for compatibility. The ceiling is still Y 319. There are 147 sections per chunk. Existing worlds keep their original floor, including in new chunks. Avoid switching the dimension type of a saved world. The classic `descent:long_descent` preset remains available for compatibility.
 
 Travel to the vault by following the directions below. Stand on its station at Y −1985 and use the red half with an empty hand to continue down to Y −2022. The pale half returns you to the previous stop. A glass tube surrounds the moving car one block north of the stations. You can also mine through the basalt under the lava sea. There is no bedrock divider at −2000.
 
@@ -213,7 +212,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.3.1.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.3.2.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Select [Hadal Depths](#hadal-depths) and use the two checkboxes to choose ocean size and Nether mode. The earlier world types remain available.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 

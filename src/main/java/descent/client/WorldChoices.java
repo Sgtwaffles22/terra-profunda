@@ -14,6 +14,12 @@ final class WorldChoices<T> {
           "descent:large_oceans", new Options(true, true),
           "descent:large_oceans_vanilla", new Options(true, false));
 
+  private static int priority(String key) {
+    if ("minecraft:normal".equals(key)) return 0;
+    if (PRESETS.containsKey(key)) return 1;
+    return "descent:long_descent".equals(key) ? 2 : 3;
+  }
+
   private final Map<Options, T> variants = new HashMap<>();
   private final List<T> rows = new ArrayList<>();
   private int hadal = -1;
@@ -21,6 +27,13 @@ final class WorldChoices<T> {
   private Options draft = new Options(false, true);
 
   WorldChoices(List<T> entries, T current, Function<T, String> id) {
+    // Work on a copy. The extended list and data packs may still include
+    // the legacy key even though it is no longer in the normal preset tag.
+    entries =
+        entries.stream()
+            .filter(e -> !"descent:beyond".equals(id.apply(e)))
+            .sorted(Comparator.comparingInt(e -> priority(id.apply(e))))
+            .toList();
     for (T entry : entries) {
       var options = PRESETS.get(id.apply(entry));
       if (options != null) variants.put(options, entry);
@@ -90,11 +103,12 @@ final class WorldChoices<T> {
   /** Keep the menu under the World Type button whenever there is room. */
   record Layout(int x, int y, int width, int height, int visible) {
     static Layout at(int screenWidth, int screenHeight, int anchorX, int anchorBottom, int count) {
-      int width = Math.min(262, screenWidth - 8);
-      int extra = 60;
+      int width = Math.min(282, screenWidth - 8);
+      // Title, margins, two checkboxes with status lines, and footer.
+      int extra = 92;
       int room =
-          Math.max(screenHeight - anchorBottom - 6, Math.min(screenHeight - 8, extra + 5 * 20));
-      int visible = Math.clamp((room - extra) / 20, 1, Math.min(9, count));
+          Math.max(screenHeight - anchorBottom - 6, Math.min(screenHeight - 8, extra + 4 * 20));
+      int visible = Math.min(count, Math.clamp((room - extra) / 20, 1, 9));
       int height = visible * 20 + extra;
       return new Layout(
           Math.clamp(anchorX, 4, screenWidth - width - 4),

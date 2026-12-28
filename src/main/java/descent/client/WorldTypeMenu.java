@@ -24,6 +24,7 @@ final class WorldTypeMenu extends Screen {
   private WorldChoices.Layout box;
   private int first = -1, panelBottom;
   private Checkbox large, integrated;
+  private StringWidget seaStatus, netherStatus, range;
   private Button previous, next, done, cancel;
 
   static void register() {
@@ -144,6 +145,16 @@ final class WorldTypeMenu extends Screen {
             0,
             choices.size() - box.visible());
     rows.clear();
+    addRenderableWidget(
+        new StringWidget(box.x() + 8, box.y() + 6, box.width() - 94, 12, title, font)
+            .alignLeft()
+            .setColor(0xffdc87));
+    range =
+        addRenderableWidget(
+            new StringWidget(
+                    box.x() + box.width() - 84, box.y() + 6, 76, 12, Component.empty(), font)
+                .alignRight()
+                .setColor(0xc2c8ce));
     for (int i = 0; i < box.visible(); i++) {
       final int slot = i;
       rows.add(
@@ -164,7 +175,11 @@ final class WorldTypeMenu extends Screen {
                 .maxWidth(half)
                 .selected(choices.large())
                 .tooltip(Tooltip.create(text("large.info")))
-                .onValueChange((b, value) -> choices.large(value))
+                .onValueChange(
+                    (b, value) -> {
+                      choices.large(value);
+                      updateStatus();
+                    })
                 .build());
     integrated =
         addRenderableWidget(
@@ -172,8 +187,19 @@ final class WorldTypeMenu extends Screen {
                 .maxWidth(half)
                 .selected(choices.integrated())
                 .tooltip(Tooltip.create(text("nether.info")))
-                .onValueChange((b, value) -> choices.integrated(value))
+                .onValueChange(
+                    (b, value) -> {
+                      choices.integrated(value);
+                      updateStatus();
+                    })
                 .build());
+    seaStatus =
+        addRenderableWidget(
+            new StringWidget(half - 2, 10, Component.empty(), font).alignLeft().setColor(0x96dfdb));
+    netherStatus =
+        addRenderableWidget(
+            new StringWidget(half - 2, 10, Component.empty(), font).alignLeft().setColor(0x96dfdb));
+    updateStatus();
     boolean scroll = box.visible() < choices.size();
     previous =
         addRenderableWidget(
@@ -200,22 +226,47 @@ final class WorldTypeMenu extends Screen {
     refresh();
   }
 
+  private void updateStatus() {
+    seaStatus.setMessage(text(choices.large() ? "wide" : "regular"));
+    netherStatus.setMessage(text(choices.integrated() ? "underground" : "separate"));
+  }
+
   private void refresh() {
-    int x = box.x() + 6, y = box.y() + 6;
-    large.visible = integrated.visible = false;
+    int x = box.x() + 6, y = box.y() + 22;
+    range.setMessage(
+        Component.literal(
+            rows.isEmpty()
+                ? ""
+                : (first + 1) + "–" + (first + rows.size()) + " / " + choices.size()));
+    seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = false;
     for (int i = 0; i < rows.size(); i++) {
       var row = rows.get(i);
       int index = first + i;
       boolean selected = index == choices.selected();
-      var name = choices.hadal(index) ? text("hadal") : choices.entry(index).describePreset();
+      var entry = choices.entry(index);
+      boolean classic =
+          entry.preset() != null
+              && entry
+                  .preset()
+                  .unwrapKey()
+                  .map(k -> k.location().toString().equals("descent:long_descent"))
+                  .orElse(false);
+      var name =
+          choices.hadal(index) ? text("hadal") : classic ? text("classic") : entry.describePreset();
+      row.setTooltip(
+          choices.hadal(index)
+              ? Tooltip.create(text("hadal.info"))
+              : classic ? Tooltip.create(text("classic.info")) : null);
       row.setMessage(selected ? Component.literal("✔  ").append(name).withColor(0xffdc87) : name);
       row.setPosition(x, y);
       y += 20;
       if (selected && choices.hadal(index)) {
-        large.visible = integrated.visible = true;
+        seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = true;
         large.setPosition(x + 2, y + 3);
         integrated.setPosition(box.x() + box.width() / 2 + 2, y + 3);
-        y += 24;
+        seaStatus.setPosition(large.getX(), y + 24);
+        netherStatus.setPosition(integrated.getX(), y + 24);
+        y += 40;
       }
     }
     y += 4;
@@ -238,6 +289,10 @@ final class WorldTypeMenu extends Screen {
 
   @Override
   protected void setInitialFocus() {
+    if (rows.isEmpty()) {
+      setInitialFocus(cancel);
+      return;
+    }
     setInitialFocus(rows.get(Math.clamp(choices.selected() - first, 0, rows.size() - 1)));
   }
 
@@ -287,7 +342,9 @@ final class WorldTypeMenu extends Screen {
 
   @Override
   public void renderBackground(GuiGraphics g, int x, int y, float tick) {
-    parent.render(g, -1, -1, tick);
+    // The seed and switch labels can be batched at a higher depth by
+    // client mods. Only draw the backdrop while the popup owns the input.
+    super.renderBackground(g, x, y, tick);
     g.flush();
     g.fill(0, 0, width, height, 0x75000000);
     g.fill(box.x(), box.y(), box.x() + box.width(), panelBottom, 0xff15161b);

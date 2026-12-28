@@ -21,12 +21,11 @@
 
 ## World types
 
-Choose your world type when creating a new world. The build ceiling remains Y 319.
+Choose your world type when creating a new world. The table lists the server presets behind each selection. The build ceiling remains Y 319.
 
 | World type | Dedicated server `level-type` | Nether begins | World floor |
 |---|---|---:|---:|
 | The Long Descent | `descent:long_descent` | −1000 | −2000 |
-| Beyond Bedrock | `descent:beyond` | −1000 | −2032 |
 | Hadal Depths – Integrated Nether | `descent:hadal` | −1777 | −2032 |
 | Hadal Depths – Vanilla Nether | `descent:hadal_vanilla` | Separate dimension | −2032 |
 | Large Oceans – Integrated Nether | `descent:large_oceans` | −1777 | −2032 |
@@ -39,7 +38,7 @@ Hadal Depths keeps regular Minecraft coastlines; Large Oceans expands seas and a
 1. Install [NeoForge](https://neoforged.net/) for Minecraft **1.21.1** and use Java 21. The tested NeoForge build is **21.1.269**.
 2. Download the core JAR from the [latest release](https://github.com/Sgtwaffles22/the-long-descent/releases/latest), or extract the complete ZIP for the core and all four companions.
 3. Put the JARs you want in the instance's `mods` directory. Use matching versions and the same companion selection on clients and server.
-4. In **Create New World → World → World Type**, choose a Descent preset. From 3.3.1, select **Hadal Depths**, choose the **Large Oceans** and **Integrated Nether** checkboxes, then select **Done**. For a dedicated server, set `level-type` in `server.properties` before first generation.
+4. In **Create New World → World → World Type**, choose a Descent preset. Select **Hadal Depths (Deep Oceans)** to configure **Large Oceans** and **Integrated Nether**, or **The Long Descent (Classic)** for the original generator. Select **Done**. For a dedicated server, set `level-type` in `server.properties` before first generation.
 
 The core works on its own. It adds terrain, caves, ores, reef, portal rules and performance settings without custom mobs, equipment, machines or a guidebook. **Create is optional.**
 
@@ -60,7 +59,7 @@ For a 2.3.4 save, follow the [migration instructions](GUIDE.md#upgrading-from-23
 
 | Topic | Guide |
 |---|---|
-| World generation and deep oceans | [Hadal Depths](GUIDE.md#hadal-depths) · [Beyond Bedrock](GUIDE.md#beyond-bedrock) |
+| World generation and deep oceans | [Hadal Depths](GUIDE.md#hadal-depths) |
 | Gameplay and exploration | [Field Guide](GUIDE.md#miners-field-guide) · [Equipment](GUIDE.md#expedition-equipment) · [Boss challenges](GUIDE.md#creatures-and-boss-challenges) |
 | Industry and settlements | [Railways](GUIDE.md#railways) · [Lifts](GUIDE.md#riding-the-lift) · [Settlements](GUIDE.md#underground-settlements) |
 | Configuration and compatibility | [Performance](GUIDE.md#client-and-server-performance) · [Nether mechanics](GUIDE.md#nether-mechanics) · [Ore compatibility](GUIDE.md#ore-compatibility) |
