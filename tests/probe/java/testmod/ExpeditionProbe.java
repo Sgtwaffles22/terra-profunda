@@ -57,6 +57,38 @@ final class ExpeditionProbe {
             new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Rider"),
             ClientInformation.createDefault());
     p.connection = connection;
+    var bell = BuiltInRegistries.ITEM.get(ResourceLocation.parse("descent:resonance_bell"));
+    var stack = new net.minecraft.world.item.ItemStack(bell, 3);
+    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+    for (int y : new int[] {-210, -790, -1710}) {
+      BlockPos altar = new BlockPos(56, y, 55);
+      MechanicsProbe.arena(l, altar);
+      l.setBlock(altar, Blocks.CHISELED_DEEPSLATE.defaultBlockState(), 2);
+      p.setPos(Vec3.atBottomCenterOf(altar.east(2)));
+      var ctx =
+          new net.minecraft.world.item.context.UseOnContext(
+              p, net.minecraft.world.InteractionHand.MAIN_HAND, MechanicsProbe.hit(altar));
+      var result = bell.useOn(ctx);
+      if (y == -210) {
+        require(!result.consumesAction() && stack.getCount() == 3, "bell wasted");
+        continue;
+      }
+      var group =
+          l.getEntitiesOfClass(
+              Denizens.Keeper.class, new net.minecraft.world.phys.AABB(altar).inflate(5));
+      require(
+          result.consumesAction() && group.size() == 1,
+          "summon " + y + " " + result + " " + l.getDifficulty());
+      var boss = group.getFirst();
+      require(
+          boss.getMaxHealth() == (y < -1000 ? 175 : 110) && boss.getTarget() == p, "boss stats");
+      require(!bell.useOn(ctx).consumesAction(), "duplicate boss");
+      var loot = l.getServer().reloadableRegistries().getLootTable(boss.getLootTable());
+      require(loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "missing boss loot");
+      boss.discard();
+    }
+    require(stack.getCount() == 1, "bell consumption");
+    System.out.println("PROBE expedition two bosses, depth lock, duplicate prevention and loot");
     BlockPos bottom = new BlockPos(53, -1030, 53), top = bottom.above(60);
     var station =
         BuiltInRegistries.BLOCK

@@ -39,5 +39,14 @@
   "biome.descent.subterranean_lakes": "Subterranean Lakes",
   "biome.descent.forgotten_forest": "Forgotten Forest",
   "biome.descent.frozen_abyss": "Frozen Abyss",
-  "biome.descent.magma_fissures": "Magma Fissures"
+  "biome.descent.magma_fissures": "Magma Fissures",
+  "item.descent.resonance_bell": "Resonance Bell",
+  "item.descent.foreman_seal": "Foreman Seal",
+  "item.descent.cinder_crown": "Cinder Crown",
+  "descent.bell.space": "Leave room above the altar and finish nearby fights first.",
+  "descent.bell.depth": "Use in Rime territory (Y \u2212640 to \u2212999) or the Cinder depths (Y \u22121660 and below) outside Peaceful.",
+  "entity.descent.lost_foreman": "Lost Foreman",
+  "entity.descent.cinder_king": "Cinder King",
+  "entity.descent.frost_weaver": "Frost Weaver",
+  "entity.descent.ember_wisp": "Ember Wisp"
 }
