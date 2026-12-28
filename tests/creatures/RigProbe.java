@@ -95,6 +95,30 @@ public class RigProbe implements VertexConsumer {
   public static void main(String[] args) throws Exception {
     var sink = new RigProbe();
     sink.lifts();
+    for (var job :
+        List.of(
+            "miner",
+            "engineer",
+            "blacksmith",
+            "cartographer",
+            "settlement_guard",
+            "deep_merchant",
+            "hollowed",
+            "ironbound_raider",
+            "ashen_legion",
+            "iron_sovereign")) {
+      var rig = load(job);
+      rig.market(0, 0, 0, 0, 0, 0, 0, -1, 3, 1);
+      var idle = sink.mesh(rig);
+      for (int n = 1; n <= 80; n++) {
+        rig.market(
+            n, n * .38f, .8f, .3f, .1f, (n % 15) / 15f, n % 22, n % 30, 3 - (n % 4), 1 + n % 3);
+        if (sink.mesh(rig).equals(idle)) throw new AssertionError(job + " static");
+      }
+      rig.market(0, 0, 0, 0, 0, 0, 0, -1, 3, 1);
+      if (!sink.mesh(rig).equals(idle)) throw new AssertionError(job + " leaked pose");
+    }
+    System.out.println("RIG all 10 settlement characters, 800 animation samples");
     for (String id : IDS) {
       var rig = load(id);
       var idle = sink.sample(rig, 0, 0, 0, -1, false);

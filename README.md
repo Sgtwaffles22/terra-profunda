@@ -2,14 +2,14 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.2.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.2.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.3.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.3.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.2.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.3.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -112,6 +112,42 @@ When a boss raises his weapon and the anvil sounds, get outside the particle rin
 
 Look for **Miner’s Rest** between Y −132 and −451. Two taiga villagers share a copper-roofed workshop with beds, tools and a supply chest. Deeper down, a **Lost Depot** has broken walls, old rails and abandoned mineshaft loot at Y −565 to −863. Both use registered structure sets, require structure generation and appear in fresh chunks. With command permission, use `/descent locate descent:miners_rest` or `/descent locate descent:lost_depot` for coordinates.
 
+### Underground Civilizations
+
+In 1.3.0 and later, look in fresh chunks with structure generation enabled. The lantern on each street corner bears the town's crest. Four trading pavilions surround a monument. The north side has a rail siding and the south has a lift to a viewing gallery. Create adds a second line of track. Bring your own rolling stock.
+
+![Models of six inhabitants, three hostile factions and the Iron Sovereign](docs/civilizations.png)
+
+| Settlement | Approximate district | Landmark | Command ID |
+|---|---|---|---|
+| Miner’s Outpost | −100 to −350 | Timber winch | `miners_outpost` |
+| Crystal Haven | −350 to −600 | Amethyst spires | `crystal_haven` |
+| Ironforge City | −600 to −800 | Smelter chimneys and lower arena | `ironforge_city` |
+| Frosthold | −800 to −950 | Ice towers and battlements | `frosthold` |
+| Ember Citadel | −1100 to −1500 | Red brick and basalt court | `ember_citadel` |
+| Forgotten Capital | −1700 to −1950 | Crumbled copper roofs | `forgotten_capital` |
+
+Use `/descent locate descent:ironforge_city` with command permission. Substitute any ID in the table. The coordinates identify the center monument. Approach a few blocks to one side. Structure set files in `data/descent/worldgen/structure_set` control spacing and separation.
+
+**Trading** — Right-click a resident. Each has four starting offers and two unlocks at 5 and 12 local trust. Each trade earns one trust. Close and reopen the shop to see new offers. The town shares your reputation across professions. Other players have their own scores. Stock is per merchant, saved with the entity and replenished on the next shop visit after 24,000 game ticks.
+
+**Jobs** — Sneak and interact empty-handed for a request, then repeat holding the requested stack. A supply contract pays three emeralds and four trust once per in-game day per profession. Sneaking at the guard starts the defense event immediately.
+
+| Resident | Specialty | Job |
+|---|---|---|
+| Miner | Lighting, tools, copper and TNT | 8 raw iron |
+| Engineer | Lift components and optional Create parts | Spend one Deepsteel Ingot to restore the east workshop for six emeralds and seven trust |
+| Blacksmith | Weapons, armor, anvils and Deepsteel | 12 copper ingots. Alternatively, sneak with damaged Deepsteel gear and two emeralds in one stack for a repair |
+| Cartographer | Compasses and Survey Charts | 16 paper |
+| Settlement Guard | Arrows, shields and rations | Defeat the attackers and stay within 48 blocks of the guard to earn eight trust and two Machine Plates |
+| Deep Merchant | Nether materials and rare shards | 4 Rime shards |
+
+Use a **Survey Chart** to make a marked map to the next district by depth. Sneak when using it to choose the preceding district. The map name includes the destination's X, Y and Z. The chart stays in your hand if no location is found.
+
+**Factories** — With Create installed, the four upper districts have a working west mill and a damaged east mill. Feed a Long Descent ore block into the top barrel. A waterwheel drives the shaft and millstone. A funnel and hopper move both shards into the lower barrel. Restoring the second mill replaces its broken shaft and furnace. Without Create or below the Nether boundary, restoration opens a smithing station instead. Resident navigation and targeting slow down when nobody is within 64 blocks.
+
+**Defense and boss** — The Hollowed weaken you, Ironbound Raiders strike with hammers, and the Ashen Legion sets targets alight. Help the guards protect the trading streets. Bring armor to Ironforge City's lower lift stop. The Iron Sovereign sheds three visible plates and its steam attacks accelerate at 180 and 90 health. Move out of the cloud ring before the blast. Use a Sovereign Core, a Machine Plate and a stick on a diagonal to craft a Drill Lance. A core surrounded by seven plates with the top center open makes the Sovereign Plate chestpiece.
+
 ## The Deep Wilderness
 
 In fresh chunks, tall chambers and chimneys connect the upper layers. Follow the clay riverbeds near Y −510 for pools and waterfalls. Blackstone basins hold magma near the Nether. Existing saves keep their generated terrain, which can leave seams where new terrain begins.
@@ -131,7 +167,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.2.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.3.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
@@ -551,7 +587,7 @@ export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-2
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and four creature meshes, checks the shaft clearance and samples 160 poses per creature without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and four creature meshes, checks the shaft clearance and samples 160 poses per creature without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Use `--java /absolute/path/to/java` to select a runtime.
 

@@ -53,6 +53,20 @@ public final class CreateWinch extends KineticBlock implements EntityBlock {
     return type == TYPE.get() ? (level, pos, state, be) -> ((Drive) be).tick() : null;
   }
 
+  static BlockState outlet(BlockState state) {
+    return state
+        .setValue(
+            com.simibubi.create.content.logistics.funnel.AbstractDirectionalFunnelBlock.FACING,
+            Direction.EAST)
+        .setValue(com.simibubi.create.content.logistics.funnel.FunnelBlock.EXTRACTING, true);
+  }
+
+  static BlockState track(BlockState state) {
+    return state.setValue(
+        com.simibubi.create.content.trains.track.TrackBlock.SHAPE,
+        com.simibubi.create.content.trains.track.TrackShape.XO);
+  }
+
   public static final class Drive extends KineticBlockEntity implements LiftWorks.Drive {
     Drive(BlockPos pos, BlockState state) {
       super(TYPE.get(), pos, state);

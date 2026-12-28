@@ -89,6 +89,91 @@ final class Rig {
     return f * f * (3 - 2 * f);
   }
 
+  void market(
+      float time,
+      float stride,
+      float speed,
+      float yaw,
+      float pitch,
+      float swing,
+      float greeting,
+      float steam,
+      int plates,
+      int phase) {
+    for (var j : joints) j.resetPose();
+    float step = sin(stride * .67f) * clamp(speed);
+    float breathe = sin(time * .12f),
+        hit = sin(clamp(swing) * 3.14159f),
+        nod = sin(greeting * .1428f);
+    var face = get("face");
+    var body = get("body");
+    var arm = get("armr");
+    var off = get("arml");
+    var tool = get("tool");
+    var token = get("token");
+    get("hips").y -= Math.abs(step) * .6f;
+    get("legl").xRot = step * .69f;
+    get("legr").xRot = -step * .69f;
+    body.y += breathe * .18f;
+    body.yRot = hit * .38f + step * .1f;
+    face.xRot = pitch * .67f + nod * .27f;
+    face.yRot = yaw * .8f;
+    arm.xRot = .42f * step - .25f - hit * 1.26f;
+    off.xRot = -.39f * step - .18f - nod * .8f;
+    arm.zRot = .12f + breathe * .03f;
+    off.zRot = -.12f - breathe * .03f;
+    var cape = parts.get("cape");
+    if (cape != null) cape.xRot += .33f * speed + .08f * breathe;
+    tool.xRot = -arm.xRot * .7f - .76f * hit;
+    switch (id) {
+      case "miner", "hollowed" -> {
+        token.xRot = -off.xRot + .23f + .3f * step;
+        token.zRot = .18f * breathe;
+        arm.xRot -= .38f * nod;
+      }
+      case "engineer" -> {
+        tool.zRot = .36f * sin(time * .19f) + nod;
+        off.xRot -= .36f;
+        arm.xRot -= .4f;
+      }
+      case "blacksmith" -> {
+        arm.xRot -= .56f * (1 + sin(time * .27f));
+        tool.xRot += .17f * breathe;
+      }
+      case "cartographer" -> {
+        arm.xRot -= .67f + .38f * nod;
+        tool.yRot = -.5f;
+        face.xRot += .22f + .13f * breathe;
+        tool.zRot = .08f * breathe;
+      }
+      case "settlement_guard", "ironbound_raider", "ashen_legion" -> {
+        off.xRot -= .33f + hit * .4f;
+        token.xRot = -off.xRot + .23f;
+        arm.zRot += hit * .36f;
+        tool.zRot += .18f * breathe;
+      }
+      case "deep_merchant" -> {
+        token.xRot = -off.xRot + .23f;
+        token.y += .55f * breathe;
+        tool.zRot = .12f * breathe;
+        arm.xRot -= .38f * nod;
+      }
+      case "iron_sovereign" -> {
+        float charge = ease(steam / 18) * (1 - ease((steam - 21) / 5));
+        body.xRot = .13f + .24f * hit - .23f * charge;
+        for (int i = 0; i < 3; i++)
+          get(i == 0 ? "plate0" : i == 1 ? "plate1" : "plate2").visible = i < plates;
+        arm.xRot -= charge * 1.8f;
+        off.xRot -= charge * 1.8f;
+        arm.zRot += charge * .61f;
+        off.zRot -= charge * .61f;
+        tool.xRot = 0;
+        tool.yRot = time * (.16f + .16f * phase);
+        token.yRot = -tool.yRot;
+      }
+    }
+  }
+
   void cabin(float doors, float height, boolean cargo, boolean wide) {
     for (var joint : joints) joint.resetPose();
     float slide = 6 * ease(doors);

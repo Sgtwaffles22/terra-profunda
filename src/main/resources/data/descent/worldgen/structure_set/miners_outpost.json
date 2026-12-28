@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "descent:miners_outpost",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 18,
+    "separation": 7,
+    "salt": 1302157
+  }
+}

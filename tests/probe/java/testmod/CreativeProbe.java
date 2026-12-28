@@ -41,7 +41,22 @@ final class CreativeProbe {
         }
       }
       require(
-          eggs.equals(Set.of("frost_weaver", "ember_wisp", "lost_foreman", "cinder_king")),
+          eggs.equals(
+              Set.of(
+                  "frost_weaver",
+                  "ember_wisp",
+                  "lost_foreman",
+                  "cinder_king",
+                  "miner",
+                  "engineer",
+                  "blacksmith",
+                  "cartographer",
+                  "settlement_guard",
+                  "deep_merchant",
+                  "hollowed",
+                  "ironbound_raider",
+                  "ashen_legion",
+                  "iron_sovereign")),
           "missing eggs");
       require(expected.equals(actual), "wrong tab entries " + actual);
       var rows = actual.stream().map(i -> registry.getKey(i).getPath()).toList();
@@ -54,6 +69,6 @@ final class CreativeProbe {
     System.out.println(
         "PROBE Creative tab, "
             + expected.size()
-            + " unique items, search, four egg mappings and permission rebuilds");
+            + " unique items, search, egg mappings and permission rebuilds");
   }
 }

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  P",
+    " C ",
+    "S  "
+  ],
+  "key": {
+    "P": {
+      "item": "descent:machine_plate"
+    },
+    "C": {
+      "item": "descent:sovereign_core"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "descent:drill_lance"
+  }
+}

@@ -50,6 +50,7 @@ public final class LocateCommand {
                                               .filter(
                                                   h ->
                                                       h.value() instanceof Refuge
+                                                          || h.value() instanceof Settlement
                                                           || source.rule(h.value()) != null)
                                               .map(h -> h.key().location()),
                                           builder);
@@ -79,6 +80,7 @@ public final class LocateCommand {
         || (key != BuiltinStructures.FORTRESS
             && key != BuiltinStructures.BASTION_REMNANT
             && !(target.value() instanceof Refuge)
+            && !(target.value() instanceof Settlement)
             && strata.rule(target.value()) == null)) {
       source.sendFailure(
           Component.literal("Unknown or inactive underground structure " + key.location()));

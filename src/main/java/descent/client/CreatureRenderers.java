@@ -1,6 +1,6 @@
 package descent.client;
 
-import descent.Denizens;
+import descent.*;
 import java.io.*;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -15,9 +15,20 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class CreatureRenderers {
   public static void register(IEventBus bus) {
     bus.addListener(CreatureRenderers::renderers);
+    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(MarketScreen::open);
   }
 
   private static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+    for (int i = 0; i < Guild.JOBS.size(); i++) {
+      String name = Guild.JOBS.get(i);
+      e.registerEntityRenderer(Guild.person(i), ctx -> new Renderer<>(ctx, name, .36f));
+    }
+    for (int i = 0; i < Guild.FOES.size(); i++) {
+      String name = Guild.FOES.get(i);
+      e.registerEntityRenderer(
+          Guild.foe(i),
+          ctx -> new Renderer<>(ctx, name, name.equals("iron_sovereign") ? .94f : .4f));
+    }
     e.registerEntityRenderer(
         Denizens.WEAVER.get(), ctx -> new Renderer<>(ctx, "frost_weaver", .67f));
     e.registerEntityRenderer(Denizens.EMBER.get(), ctx -> new Renderer<>(ctx, "ember_wisp", .34f));
@@ -71,6 +82,20 @@ public final class CreatureRenderers {
     @Override
     public void setupAnim(T mob, float stride, float speed, float age, float yaw, float pitch) {
       float partial = Math.clamp(age - mob.tickCount, 0, 1);
+      if (mob instanceof Citizen || mob instanceof Invader) {
+        rig.market(
+            age + (mob.getId() & 31),
+            stride,
+            speed,
+            (float) Math.toRadians(yaw),
+            (float) Math.toRadians(pitch),
+            attackTime,
+            mob instanceof Citizen c ? c.greeting(partial) : 0,
+            mob instanceof Invader a ? a.steam(partial) : -1,
+            mob instanceof Invader a ? a.plates() : 0,
+            mob instanceof Invader a ? a.phase() : 0);
+        return;
+      }
       float wave = mob instanceof Denizens.Keeper boss ? boss.waveTime(partial) : -1;
       boolean ember = mob instanceof Denizens.Ember;
       float dodge =

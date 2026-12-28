@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "descent:forgotten_capital",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 7,
+    "salt": 1302312
+  }
+}
