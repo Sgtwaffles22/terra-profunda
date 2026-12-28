@@ -1,4 +1,12 @@
 {
+  "block.descent.lantern_bloom": "Lantern Bloom",
+  "item.descent.lumen_pod": "Lumen Pod",
+  "entity.descent.lantern_moth": "Lantern Moth",
+  "entity.descent.shale_grazer": "Shale Grazer",
+  "entity.descent.gloam_stalker": "Gloam Stalker",
+  "item.descent.lantern_moth_spawn_egg": "Lantern Moth Spawn Egg",
+  "item.descent.shale_grazer_spawn_egg": "Shale Grazer Spawn Egg",
+  "item.descent.gloam_stalker_spawn_egg": "Gloam Stalker Spawn Egg",
   "generator.descent.long_descent": "The Long Descent",
   "generator.descent.long_descent.info": "Dig to Y -1000 to unlock Nether portals. Bedrock lies at Y -2000.",
   "descent.locked": "Portal sealed  \u2022  Reach Y -1000 to unlock. Enter unmounted.",

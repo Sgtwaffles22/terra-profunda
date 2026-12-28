@@ -44,6 +44,9 @@ final class CreativeProbe {
           eggs.equals(
               Set.of(
                   "frost_weaver",
+                  "lantern_moth",
+                  "shale_grazer",
+                  "gloam_stalker",
                   "ember_wisp",
                   "lost_foreman",
                   "cinder_king",

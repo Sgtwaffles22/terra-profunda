@@ -95,6 +95,14 @@ public class RigProbe implements VertexConsumer {
   public static void main(String[] args) throws Exception {
     var sink = new RigProbe();
     sink.lifts();
+    for (String name : List.of("lantern_moth", "shale_grazer", "gloam_stalker")) {
+      var rig = load(name);
+      var rest = sink.sample(rig, 0, 0, 0, 0, false);
+      for (int i = 1; i <= 80; i++)
+        if (rest.equals(sink.sample(rig, i, .8f, .3f, 0, false))) throw new AssertionError(name);
+      if (!rest.equals(sink.sample(rig, 0, 0, 0, 0, false))) throw new AssertionError("pose leak");
+      System.out.println("RIG " + name + " 80 poses passed");
+    }
     for (var job :
         List.of(
             "miner",

@@ -388,7 +388,12 @@ public final class Terrain {
             }
             if (space > 0) {
               stone = palette.floor;
-              if (space >= 5
+              if (space >= 4
+                  && y > -990
+                  && (palette == WOOD || palette == MUSHROOM || palette == JEWEL)
+                  && ((x * 41 + z * 83 + y * 59) & 127) == 0)
+                put(x, y + 1, z, Wildlife.BLOOM.get());
+              else if (space >= 5
                   && palette.spire != null
                   && rng.nextInt(palette.floor == BASALT ? 9 : 34) == 0) {
                 int h = rng.nextInt(2, Math.min(space, 9));

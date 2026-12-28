@@ -93,6 +93,7 @@ public final class Descent {
     Refuge.register(bus);
     Settlement.register(bus);
     Guild.register(bus, BLOCKS, ITEMS);
+    Wildlife.register(bus, BLOCKS, ITEMS);
     Denizens.register(bus, ITEMS);
     ExpeditionGear.register(ITEMS);
     mineral("verdite", MobEffects.NIGHT_VISION, 120, 1);

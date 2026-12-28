@@ -19,6 +19,11 @@ public final class CreatureRenderers {
   }
 
   private static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+    e.registerEntityRenderer(Wildlife.MOTH.get(), ctx -> new Renderer<>(ctx, "lantern_moth", .16f));
+    e.registerEntityRenderer(
+        Wildlife.GRAZER.get(), ctx -> new Renderer<>(ctx, "shale_grazer", .54f));
+    e.registerEntityRenderer(
+        Wildlife.HUNTER.get(), ctx -> new Renderer<>(ctx, "gloam_stalker", .43f));
     for (int i = 0; i < Guild.JOBS.size(); i++) {
       String name = Guild.JOBS.get(i);
       e.registerEntityRenderer(Guild.person(i), ctx -> new Renderer<>(ctx, name, .36f));

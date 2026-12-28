@@ -2,14 +2,22 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.3.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.3.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.4.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.4.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+
+## The Living Depths
+
+Look for **Lantern Blooms** on mossy forest, mushroom and opal cave floors in newly generated chunks. Use a glowing, mature bloom to gather two edible Lumen Pods. It regrows over two stages. Lantern Moths pollinate it faster. Move a bloom to your base for a garden that does not spawn wildlife.
+
+Shale Grazers nibble ripe blooms when injured. Lure one with a pod, then feed it to heal it and collect amethyst once per minute per grazer. Gloam Stalkers follow the herd and will attack players too. Wild blooms check for nearby players, clear space, local wildlife density and the mob-spawning rule before introducing animals. Stalkers require a grazer nearby and stay out of Peaceful.
+
+Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.3.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.4.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -167,7 +175,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.3.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.4.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 

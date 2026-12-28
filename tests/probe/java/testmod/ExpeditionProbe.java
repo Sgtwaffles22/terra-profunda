@@ -261,6 +261,7 @@ final class ExpeditionProbe {
         "PROBE physical lift 1896-block trip through Y -1000, occupancy and right-click");
     LiftProbe.check(l, p);
     GuildProbe.check(l, p);
+    WildProbe.check(l, p);
     l.setChunkForced(3, 3, false);
     System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
   }

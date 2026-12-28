@@ -201,6 +201,23 @@ final class Rig {
     speed = clamp(speed);
     float hit = sin(clamp(swing) * 3.141593f);
     switch (id) {
+      case "lantern_moth" -> {
+        get("body").y += sin(time * .21f) * .8f;
+        get("head").yRot = yaw * .5f;
+        float flap = sin(time * 1.24f) * .76f + .23f;
+        get("wing0").zRot = flap;
+        get("wing1").zRot = -flap;
+      }
+      case "shale_grazer", "gloam_stalker" -> {
+        get("body").y += sin(time * .12f) * .17f + cos(stride * 1.5f) * speed * .38f;
+        get("head").xRot = pitch * .6f + sin(time * .14f) * .12f + hit * .6f;
+        get("head").yRot = yaw * .61f;
+        get("body").z -= hit * 3;
+        get("tail").yRot = sin(time * .19f) * .45f;
+        float step = cos(stride * .75f) * speed * .79f;
+        get("leg0").xRot = get("leg3").xRot = step;
+        get("leg1").xRot = get("leg2").xRot = -step;
+      }
       case "frost_weaver" -> weaver(time, stride, speed, yaw, pitch, hit);
       case "ember_wisp" -> wisp(time, yaw, pitch, charged, dodge);
       case "lost_foreman", "cinder_king" ->
