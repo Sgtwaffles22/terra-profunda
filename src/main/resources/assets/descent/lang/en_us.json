@@ -48,5 +48,9 @@
   "entity.descent.lost_foreman": "Lost Foreman",
   "entity.descent.cinder_king": "Cinder King",
   "entity.descent.frost_weaver": "Frost Weaver",
-  "entity.descent.ember_wisp": "Ember Wisp"
+  "entity.descent.ember_wisp": "Ember Wisp",
+  "item.descent.deepsteel_ingot": "Deepsteel Ingot",
+  "item.descent.foreman_pick": "Foreman Pick",
+  "item.descent.cinder_blade": "Cinder Blade",
+  "item.descent.descent_boots": "Descent Boots"
 }

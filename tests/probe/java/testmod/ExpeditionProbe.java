@@ -57,6 +57,39 @@ final class ExpeditionProbe {
             new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Rider"),
             ClientInformation.createDefault());
     p.connection = connection;
+    java.util.function.Function<String, net.minecraft.world.item.ItemStack> kit =
+        name ->
+            new net.minecraft.world.item.ItemStack(
+                BuiltInRegistries.ITEM.get(ResourceLocation.parse("descent:" + name)));
+    for (String item :
+        new String[] {
+          "lift_station",
+          "deepsteel_ingot",
+          "foreman_pick",
+          "cinder_blade",
+          "descent_boots",
+          "resonance_bell"
+        }) {
+      require(
+          !kit.apply(item).isEmpty()
+              && l.getRecipeManager().byKey(ResourceLocation.parse("descent:" + item)).isPresent(),
+          "missing recipe " + item);
+    }
+    var pick = kit.apply("foreman_pick");
+    require(pick.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()), "wrong tier");
+    pick.getItem()
+        .mineBlock(pick, l, Blocks.DEEPSLATE.defaultBlockState(), new BlockPos(55, -655, 55), p);
+    require(p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED), "no haste");
+    var target = Denizens.WEAVER.get().create(l);
+    var blade = kit.apply("cinder_blade");
+    blade.getItem().hurtEnemy(blade, target, p);
+    require(target.isOnFire(), "blade");
+    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, kit.apply("descent_boots"));
+    var fall = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 13, 1);
+    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(fall);
+    require(fall.getDistance() == 5, "fall reduction");
+    System.out.println(
+        "PROBE expedition recipes, equipment effects, tools and boot fall reduction");
     l.setChunkForced(3, 3, true);
     var chunks = l.getChunkSource();
     long deadline = System.nanoTime() + 30_000_000_000L;

@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.16.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.17.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.16.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.17.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -32,6 +32,16 @@ I C I
 3. Stand on a station. With an empty hand, right-click the **pale half to go up** or the **red half to go down**. The nearest matching station is the next stop.
 
 The moving platform carries one passenger at a time and accelerates to 12 blocks per second at 20 TPS. Sneak to cancel and return to the departure landing. A blocked route prevents departure. A blockage during travel sends you back. Keep the stations in place and guard exposed shaft edges. No power or Create dependency is required. The lift leaves the shaft empty when idle.
+
+## Expedition equipment
+
+Use an iron ingot on either side of a Violet Opal shard, with Bloodstone above and Rime below, to forge two **Deepsteel Ingots**. Deepsteel repairs all three items in an anvil.
+
+| Equipment | Crafting grid, top to bottom | Effect |
+|---|---|---|
+| Foreman Pick | Ingot, Foreman Seal, ingot across the top. Center a stick in each remaining row. | Netherite mining tier. Breaking suitable blocks below Y −64 grants five seconds of Haste. |
+| Descent Boots | Two ingots over two Ghostglass shards, leaving the middle column empty. | Diamond protection. Subtracts eight blocks from effective fall distance. Long shafts are still dangerous. |
+| Cinder Blade | Cinder Crown at the top, Sunheart between ingots, blaze rod at the bottom. | Ignites targets for four seconds. |
 
 ## Creatures and boss challenges
 
@@ -67,7 +77,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 0.16.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.17.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 

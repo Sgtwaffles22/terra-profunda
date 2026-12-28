@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "IOI",
+    " R "
+  ],
+  "key": {
+    "B": {
+      "item": "descent:bloodstone_shard"
+    },
+    "O": {
+      "item": "descent:violet_opal_shard"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "descent:rime_shard"
+    }
+  },
+  "result": {
+    "id": "descent:deepsteel_ingot",
+    "count": 2
+  }
+}

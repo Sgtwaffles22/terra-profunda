@@ -89,6 +89,7 @@ public final class Descent {
     sources.register(bus);
     Refuge.register(bus);
     Denizens.register(bus, ITEMS);
+    ExpeditionGear.register(ITEMS);
     mineral("verdite", MobEffects.NIGHT_VISION, 120, 1);
     mineral("violet_opal", MobEffects.DIG_SPEED, 75, 2);
     mineral("rime", MobEffects.FIRE_RESISTANCE, 90, 1);
