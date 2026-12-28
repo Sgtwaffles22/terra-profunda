@@ -83,6 +83,7 @@ public class Probe {
       return;
     }
     CreativeProbe.check(l);
+    GuideProbe.check(l);
     DimensionProbe.check(l);
     StorageProbe.check(l);
     ReefProbe.check(l);

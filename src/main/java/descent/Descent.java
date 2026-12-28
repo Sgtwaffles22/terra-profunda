@@ -97,6 +97,7 @@ public final class Descent {
     Wildlife.register(bus, BLOCKS, ITEMS);
     Denizens.register(bus, ITEMS);
     ExpeditionGear.register(ITEMS);
+    FieldGuide.register(ITEMS, ATTACHMENTS);
     mineral("verdite", MobEffects.NIGHT_VISION, 120, 1);
     mineral("violet_opal", MobEffects.DIG_SPEED, 75, 2);
     mineral("rime", MobEffects.FIRE_RESISTANCE, 90, 1);
@@ -120,7 +121,10 @@ public final class Descent {
   }
 
   private static void tick(PlayerTickEvent.Post e) {
-    if (e.getEntity() instanceof ServerPlayer p) Gates.tick(p);
+    if (e.getEntity() instanceof ServerPlayer p) {
+      Gates.tick(p);
+      FieldGuide.retry(p);
+    }
   }
 
   private static void spawn(FinalizeSpawnEvent e) {

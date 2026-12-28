@@ -2,9 +2,17 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.0.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.0.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.1.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.1.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+
+## Miner's Field Guide
+
+On your first login to either Long Descent preset, the server gives you a **Miner's Field Guide**. Returning players receive it on the first login after updating to 2.1.0. Each player gets one automatic copy per save. With a full inventory, free a slot and the book arrives within a second at normal tick speed. Death and reconnects do not grant more copies.
+
+Hold the teal book and right-click in the air. The cover shows your current block Y and world floor. Click a teal chapter title to choose a topic. Use **Topics** or **Home** to jump back, or flip pages with the built-in arrows. The guide covers first supplies, settlement jobs, Survey Charts, lift construction, Create power, Nether hazards, boss challenges and the Abyss Vault. Beyond Bedrock includes the reef and Heart upgrade. The original preset explains its floor instead.
+
+Craft a replacement with **one ordinary book and one torch** anywhere in the crafting grid. You can also find it in the Creative tab or use `/give @s descent:field_guide`. No companion book mod is required. Edit the English text in `assets/descent/lang/en_us.json` and regenerate the animated icon with `python3 tools/guide.py`. The `--test-models` option also checks page links, translations and the 14-line layout with Minecraft's text splitter and estimated English glyph widths.
 
 ## Beyond Bedrock
 
@@ -39,7 +47,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.0.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.1.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -197,7 +205,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.0.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.1.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
