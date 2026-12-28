@@ -2,7 +2,7 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.3.3](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.3) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.3.4](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.4) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Railways](#railways) · [Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
@@ -120,7 +120,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.3.3.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.3.4.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -285,22 +285,25 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.3.3 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.3.4 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 
 Open **Mods → The Long Descent → Config**. To open the sliders while playing, assign **Open Long Descent view settings** under **Options → Controls → Key Binds → Miscellaneous**. The shortcut starts unbound to avoid conflicts with other mods.
 
 * Drag **Vertical range** to change how far you see above and below. The leftmost position uses the renderer’s normal range.
-* Drag **Extra shaft depth** to see farther below you in the nearest 3 × 3 chunk columns. The far-right position selects **Full depth** across all loaded columns. This control requires Sodium 0.8.15 and a nonzero vertical range.
+* Drag **Extra shaft depth** to see farther below you in the nearest 3 × 3 chunk columns. The far-right position selects **Full depth** and reveals a **Distant terrain** button. This control requires Sodium 0.8.15 and a nonzero vertical range.
 * Use the left and right arrow keys for one-section steps. The readout shows the effective range in blocks or **To the world floor**.
 * **Done** saves both values and refreshes terrain once if the settings changed in a Long Descent Overworld. Terrain may take a moment to reappear. **Cancel** or Escape discards edits. **Defaults** selects 10 and 2, then **Done** applies them.
 
 A fresh client config renders the camera's current section plus up to **10 sections above and below** it (about 160 blocks each way). With Sodium 0.8.15, the nearest 3 × 3 chunk columns extend **two sections farther down** for a total of up to **12 sections below** (about 192 blocks). Minecraft's horizontal render distance caps both ranges. Fog and terrain can still shorten the visible distance.
 
-**Deep pits with Sodium 0.8.15** — Select **Full depth**, press **Done** and look steeply down. The mod registers sections to the bottom of the world, keeps the horizontal distance test and extends the camera clipping plane. Terrain fog in air fades back as you tilt down between 25° and 55°. Water, lava, powder snow, Blindness and Darkness keep their fog. The mode does not add lighting or reveal terrain behind solid blocks.
+**Deep pits with Sodium 0.8.15** — Select **Full depth**, choose the distant terrain mode, press **Done** and look steeply down. The mod extends the camera clipping plane and fades terrain fog back between 25° and 55° of downward tilt. Water, lava, powder snow, Blindness and Darkness retain their fog.
 
-**Performance** — Full depth can increase memory use and terrain work substantially. The closest nine columns load first. Give the outer walls time to fill in. Try reducing the horizontal render distance if movement stutters. The downward range in Full depth still reaches the floor. Move the shaft slider one step left for the previous limited mode.
+* **Adaptive** is the default in 2.3.4, including for existing Full depth users. Sodium keeps the nearest 3 × 3 chunk columns detailed down to the floor. Elsewhere it handles about 192–256 blocks below the camera. Farther down, cached tiles approximate exposed pit floors and walls using loaded surface heights and block map colors. Each cell covers 4 × 4 blocks. Changes can take a few seconds to appear as tiles refresh. Only changed tiles need a fresh GPU upload.
+* **Full detail** restores the 2.3.3 behavior. It registers all loaded columns to the world floor. Use this if distant caves, overhangs, bridges, or thin structures are important. Adaptive can simplify or omit these features and shows approximate lighting.
+
+In a headless Beyond Bedrock test at Y 109 with a 32-chunk radius, the same 65 × 65 square registered 119,371 Sodium sections in Adaptive and 621,075 in Full detail. At the default budget the initial fill took 423 and 2,109 simulated frames respectively. These counts exclude the simplified surface pass. Actual FPS depends on the GPU, installed mods and terrain.
 
 These settings apply only to the Long Descent Overworld, including the Nether below Y −1000. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
 
@@ -309,11 +312,13 @@ These settings apply only to the Long Descent Overworld, including the Nether be
 ```toml
 verticalSections = 10
 shaftSections = 2
+adaptiveDepth = true
 sectionBudget = 256
 ```
 
 * **verticalSections** accepts 0–32. Zero restores the renderer’s usual behavior and disables the shaft extension.
-* **shaftSections** accepts 0–16. Values 1–15 add sections to nearby Sodium columns up to the horizontal cap. In 2.3.3, **16 selects Full depth**, including for existing configs saved at 16. Zero disables the extension. Other renderers ignore this option.
+* **shaftSections** accepts 0–16. Values 1–15 add sections to nearby Sodium columns up to the horizontal cap. Since 2.3.3, **16 selects Full depth**, including for existing configs saved at 16. Zero disables the extension. Other renderers ignore this option.
+* **adaptiveDepth** controls distant geometry in Full depth. Set it to `false` for Full detail.
 * **sectionBudget** accepts 64–4096. This is a soft target for Sodium section additions and removals per frame. Lower it to spread out distant work, or increase it if terrain takes too long to appear after a teleport. Each column finishes together, the closest 3 × 3 ready columns take priority, and unloads run immediately.
 
 While riding, Sodium prioritizes two extra sections ahead of the car in the nearest 3 × 3 chunk columns and halves the normal background update budget. The standard renderer allows one extra vertical section within the view distance. These adjustments expire shortly after motion stops.

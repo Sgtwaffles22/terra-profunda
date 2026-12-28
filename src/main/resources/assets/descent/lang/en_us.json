@@ -356,5 +356,8 @@
   "descent.view.shaftTip": "1\u201315 adds depth near you, limited by render distance. Slide to the far right to see down to the world floor across loaded terrain. Requires Sodium 0.8.15.",
   "descent.view.full": "Full depth  \u00b7  All loaded columns",
   "descent.view.floor": "Below you   To the world floor",
-  "descent.view.cost": "Full depth uses more memory and terrain work"
+  "descent.view.cost": "Full depth uses more memory and terrain work",
+  "descent.view.adaptive": "Distant terrain  \u00b7  Adaptive",
+  "descent.view.native": "Distant terrain  \u00b7  Full detail",
+  "descent.view.detailTip": "Adaptive uses simplified distant surfaces for open pits. Select Full detail for deep covered caves, overhangs and fine structures. Full detail costs more memory and frame time."
 }

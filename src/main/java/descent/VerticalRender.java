@@ -12,7 +12,11 @@ public final class VerticalRender {
   public static final int MAX_RADIUS = 32, MAX_SHAFT = 16;
   public static final Range DEFAULTS = new Range(10, 2);
 
-  public record Range(int sections, int shaft) {
+  public record Range(int sections, int shaft, boolean adaptive) {
+    public Range(int sections, int shaft) {
+      this(sections, shaft, true);
+    }
+
     public Range {
       if (sections < 0 || sections > MAX_RADIUS || shaft < 0 || shaft > MAX_SHAFT)
         throw new IllegalArgumentException("Vertical distance outside config range");
@@ -33,6 +37,7 @@ public final class VerticalRender {
 
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
+  private static final ModConfigSpec.BooleanValue ADAPTIVE;
   private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT;
 
   static {
@@ -59,6 +64,12 @@ public final class VerticalRender {
                 "16 renders to the floor in all loaded columns. Zero disables extra depth. Restart"
                     + " after editing.")
             .defineInRange("shaftSections", DEFAULTS.shaft(), 0, MAX_SHAFT);
+    ADAPTIVE =
+        builder
+            .comment(
+                "In Full depth, simplify distant pit floors and walls while keeping nearby terrain"
+                    + " detailed.")
+            .define("adaptiveDepth", true);
     SPEC = builder.build();
   }
 
@@ -75,13 +86,14 @@ public final class VerticalRender {
   }
 
   public static Range current() {
-    return loaded() ? new Range(RADIUS.get(), SHAFT.get()) : DEFAULTS;
+    return loaded() ? new Range(RADIUS.get(), SHAFT.get(), ADAPTIVE.get()) : DEFAULTS;
   }
 
   public static boolean save(Range next) {
     if (!loaded() || next.equals(current())) return false;
     RADIUS.set(next.sections());
     SHAFT.set(next.shaft());
+    ADAPTIVE.set(next.adaptive());
     SPEC.save();
     return true;
   }
@@ -129,9 +141,19 @@ public final class VerticalRender {
             budget);
     int shaft = range.below(horizontal, true) - effective;
     if (range.fullDepth())
-      LogUtils.getLogger().info("Long Descent full depth down to Y {}", level.getMinBuildHeight());
+      LogUtils.getLogger()
+          .info(
+              "Long Descent full depth down to Y {}, adaptive {}",
+              level.getMinBuildHeight(),
+              range.adaptive());
     return new VerticalWindow(
-        level.getMinSection(), level.getMaxSection(), effective, budget, shaft, range.fullDepth());
+        level.getMinSection(),
+        level.getMaxSection(),
+        effective,
+        budget,
+        shaft,
+        range.fullDepth(),
+        range.adaptive());
   }
 
   private static int direction;

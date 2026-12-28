@@ -28,6 +28,7 @@ abstract class SodiumWindowMixin implements VerticalWindow.Sections {
       @Coerce Object sort,
       @Coerce Object commands,
       CallbackInfo ci) {
+    ShaftSight.reset();
     if (level instanceof Level world) descent$window = VerticalRender.sodium(world, horizontal);
     ShaftSight.active = descent$window != null && descent$window.fullDepth;
   }
@@ -49,7 +50,7 @@ abstract class SodiumWindowMixin implements VerticalWindow.Sections {
   // Sodium has processed readiness events, and has not yet built the visibility graph.
   @Inject(method = "prepareFrame(Lorg/joml/Vector3dc;)V", at = @At("RETURN"), require = 0)
   private void descent$frame(Vector3dc camera, CallbackInfo ci) {
-    ShaftSight.active = descent$window != null && descent$window.fullDepth;
     if (descent$window != null) descent$window.frame(camera, this, VerticalRender.motion());
+    ShaftSight.update(descent$window);
   }
 }

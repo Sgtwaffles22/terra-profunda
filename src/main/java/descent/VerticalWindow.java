@@ -49,6 +49,12 @@ public final class VerticalWindow {
 
   private final int min, max, radius, budget, shaft;
   public final boolean fullDepth;
+  public final boolean adaptive;
+
+  public int detailFloor() {
+    return bottom * 16;
+  }
+
   private final Long2ObjectOpenHashMap<Column> ready = new Long2ObjectOpenHashMap<>();
   private final Column[] rings = new Column[65];
   private int lastMotion, lastX, lastZ, bottom, top, ring = rings.length;
@@ -59,11 +65,13 @@ public final class VerticalWindow {
   }
 
   public VerticalWindow(int min, int max, int radius, int budget, int shaft) {
-    this(min, max, radius, budget, shaft, false);
+    this(min, max, radius, budget, shaft, false, false);
   }
 
-  VerticalWindow(int min, int max, int radius, int budget, int shaft, boolean fullDepth) {
+  VerticalWindow(
+      int min, int max, int radius, int budget, int shaft, boolean fullDepth, boolean adaptive) {
     this.fullDepth = fullDepth;
+    this.adaptive = fullDepth && adaptive;
     if (shaft < 0) throw new IllegalArgumentException();
     this.shaft = fullDepth ? 0 : shaft;
     if (min >= max || radius < 1 || budget < 1) throw new IllegalArgumentException();
@@ -95,15 +103,22 @@ public final class VerticalWindow {
   public void frame(Vector3dc camera, Sections out, int motion) {
     int x = SectionPos.posToSectionCoord(camera.x()), z = SectionPos.posToSectionCoord(camera.z());
     int center = Math.clamp(SectionPos.posToSectionCoord(camera.y()), min, max - 1);
-    int low = fullDepth ? min : Math.max(min, center - radius),
+    // Bound the depth of Sodium's connected visibility graph. Align the transition
+    // to four-section bands so moving a few blocks does not rebuild distant walls.
+    int
+        low =
+            adaptive
+                ? Math.max(min, (center & ~3) - 12)
+                : fullDepth ? min : Math.max(min, center - radius),
         high = Math.min(max, center + radius + 1);
-    int shaftLow = Math.max(min, low - shaft - (motion < 0 ? 2 : 0));
+    int shaftLow = adaptive ? min : Math.max(min, low - shaft - (motion < 0 ? 2 : 0));
     int shaftHigh = Math.min(max, high + (motion > 0 ? 2 : 0));
     if (changed
         || lastMotion != motion
         || bottom != low
         || top != high
-        || ((motion != 0 || shaft > 0 || ring < rings.length) && (x != lastX || z != lastZ))) {
+        || ((adaptive || motion != 0 || shaft > 0 || ring < rings.length)
+            && (x != lastX || z != lastZ))) {
       changed = false;
       lastMotion = motion;
       bottom = low;

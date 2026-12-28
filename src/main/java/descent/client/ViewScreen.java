@@ -23,12 +23,14 @@ public final class ViewScreen extends Screen {
   private final boolean sodium;
   private Range draft;
   private Slider shaft;
+  private Button detail;
   private int left, top;
   private static final int GOLD = 0xffffc47a, TEAL = 0xff87ead6;
 
   public static void register(IEventBus bus, ModContainer container) {
     container.registerExtensionPoint(
         IConfigScreenFactory.class, (mod, parent) -> new ViewScreen(parent));
+    PitRenderer.register();
     bus.addListener(ViewScreen::keys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::tickKeys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::terrainFog);
@@ -86,7 +88,8 @@ public final class ViewScreen extends Screen {
             false,
             draft.sections(),
             n -> {
-              draft = new Range(n, draft.shaft());
+              draft = new Range(n, draft.shaft(), draft.adaptive());
+              detail.visible = sodium && draft.fullDepth();
               shaft.active = sodium && n > 0;
             }));
     shaft =
@@ -96,8 +99,23 @@ public final class ViewScreen extends Screen {
                 top + 58,
                 true,
                 draft.shaft(),
-                n -> draft = new Range(draft.sections(), n)));
+                n -> {
+                  draft = new Range(draft.sections(), n, draft.adaptive());
+                  detail.visible = sodium && draft.fullDepth();
+                }));
     shaft.active = sodium && draft.sections() > 0;
+    detail =
+        addRenderableWidget(
+            Button.builder(
+                    detailLabel(),
+                    b -> {
+                      draft = new Range(draft.sections(), draft.shaft(), !draft.adaptive());
+                      b.setMessage(detailLabel());
+                    })
+                .bounds(left + 12, top + 152, 260, 20)
+                .build());
+    detail.setTooltip(Tooltip.create(text("detailTip")));
+    detail.visible = sodium && draft.fullDepth();
     addRenderableWidget(
         Button.builder(
                 text("reset"),
@@ -117,6 +135,10 @@ public final class ViewScreen extends Screen {
                     .build())
             .active =
         VerticalRender.loaded();
+  }
+
+  private Component detailLabel() {
+    return text(draft.adaptive() ? "adaptive" : "native");
   }
 
   private void apply() {
@@ -167,15 +189,14 @@ public final class ViewScreen extends Screen {
         y + 112,
         full || down > up ? GOLD : TEAL);
     g.drawString(font, text("limit", horizontal), x + 53, y + 131, 0xffadc2d1);
+    if (full) return;
     Component note =
         !VerticalRender.loaded()
             ? text("unloaded")
             : draft.sections() == 0
                 ? text("normal")
-                : full
-                    ? text("cost")
-                    : capped ? text("capped") : sodium ? text("near") : text("sodium");
-    g.drawCenteredString(font, note, x + 142, y + 158, capped || full ? GOLD : 0xffbbcfdd);
+                : capped ? text("capped") : sodium ? text("near") : text("sodium");
+    g.drawCenteredString(font, note, x + 142, y + 158, capped ? GOLD : 0xffbbcfdd);
   }
 
   static final class Slider extends AbstractSliderButton {

@@ -274,7 +274,8 @@ public final class VerticalProbe {
     factory.setAccessible(true);
     int min = level.getMinSection();
     field.set(
-        manager, factory.invoke(null, level, 32, new descent.VerticalRender.Range(32, 16), 256));
+        manager,
+        factory.invoke(null, level, 32, new descent.VerticalRender.Range(32, 16, false), 256));
     for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) add.invoke(manager, x, z);
     added = removed = 0;
     var pos = new Vector3d(.5, 109.5, .5);
@@ -316,6 +317,43 @@ public final class VerticalProbe {
         remove.invoke(manager, x, z);
       }
     require(active.isEmpty(), "pit unload");
+    field.set(
+        manager, factory.invoke(null, level, 32, new descent.VerticalRender.Range(32, 16), 256));
+    for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) add.invoke(manager, x, z);
+    added = removed = frames = 0;
+    int detail = 9 * level.getSectionsCount() + (65 * 65 - 9) * 28;
+    while (active.size() < detail) {
+      frame.invoke(manager, pos);
+      if (frames == 0) verify(0, 0, min, 19);
+      require(++frames <= 500, "adaptive convergence");
+    }
+    require(descent.ShaftSight.adaptive && descent.ShaftSight.floor == -128, "detail cutoff");
+    require(added == detail && removed == 0 && detail < count / 4, "adaptive registration");
+    for (int i = 0; i < 100; i++) frame.invoke(manager, pos);
+    require(added == detail && removed == 0, "stationary adaptive churn");
+    System.out.println(
+        "PROBE Adaptive 32 chunks "
+            + added
+            + " sections, "
+            + frames
+            + " frames, stationary churn 0");
+    pos.x = 16.5;
+    for (int i = 0; i < 6; i++) frame.invoke(manager, pos);
+    verify(2, 0, min, 19);
+    verify(-1, 0, -8, 19);
+    pos.y = -1539.5;
+    for (int i = 0; i < 1500; i++) frame.invoke(manager, pos);
+    verify(1, 0, min, -65);
+    verify(8, 8, -112, -65);
+    pos.y = level.getMinBuildHeight() + 1;
+    for (int i = 0; i < 1500; i++) frame.invoke(manager, pos);
+    for (int x = -32; x <= 32; x++)
+      for (int z = -32; z <= 32; z++) {
+        verify(x, z, min, min + 32);
+        remove.invoke(manager, x, z);
+      }
+    require(active.isEmpty(), "adaptive unload");
+
     type.getConstructors()[0].newInstance(level, 12, null, null);
     require(
         !(boolean) distance.invoke(null, eye, floor, 512f) && (float) far.invoke(renderer) == 768f,
