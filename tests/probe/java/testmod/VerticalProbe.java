@@ -86,6 +86,21 @@ public final class VerticalProbe {
     w.frame(camera, sink);
     require(active.isEmpty(), "resurrected section");
     travel();
+    var shaft = new VerticalWindow(-125, 20, 6, 256, 5);
+    shaft.add(0, 0);
+    shaft.add(3, 0);
+    shaft.frame(new Vector3d(0, 0, 0), sink);
+    verify(0, 0, -11, 6);
+    verify(3, 0, -6, 6);
+    shaft.frame(new Vector3d(49, 0, 0), sink);
+    verify(3, 0, -11, 6);
+    verify(0, 0, -6, 6);
+    shaft.frame(new Vector3d(49, -1999, 0), sink);
+    verify(3, 0, -125, -119);
+    shaft.remove(0, 0, sink);
+    shaft.remove(3, 0, sink);
+    require(active.isEmpty(), "shaft leaked sections");
+    System.out.println("PROBE nearby shaft extension, crossing and floor clamp");
   }
 
   // Change direction and destination faster than the far rings can drain.

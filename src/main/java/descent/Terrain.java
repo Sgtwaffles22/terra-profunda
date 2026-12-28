@@ -219,11 +219,12 @@ public final class Terrain {
     for (int y = -2000; y <= -64; y += 4, index += 25) {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
-      double d = big.at(y / 21.) + .43 * detail.at(y / 9.) + .34 * hall - (y <= -1000 ? .15 : .29);
+      double fine = detail.at(y / 9.);
+      double d = big.at(y / 21.) + .43 * fine + .34 * hall - (y <= -1000 ? .15 : .29);
       d = Math.max(d, .25 - shaft);
       if (y > -1000) {
         double height = (y - center) / 124.;
-        d = Math.max(d, 1 - radial - height * height + .14 * detail.at(y / 9.));
+        d = Math.max(d, 1 - radial - height * height + .14 * fine);
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
         if (y < -904) d += .12 * (-904 - y) / 96.;
       }
@@ -336,8 +337,24 @@ public final class Terrain {
         double top = plane(grid, 484 * 25 + p, u, w);
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
-          Palette cell = material(x, -1997 + 4 * k, z);
+          // Linear interpolation cannot cross zero when both endpoints are on the same side.
+          // Keep the transition cell on the original path for lights, bedrock, lava and plants.
+          if (k >= 13 && space > 0 && base > 0 && top > 0) {
+            space += 4;
+            top = base;
+            continue;
+          }
+          Palette cell = underground[k * 16 + (z >> 2) * 4 + (x >> 2)];
           Palette bottom = material(x, -2000 + 4 * k, z);
+          if (space == 0 && cell == bottom && top <= 0 && base <= 0 && pending[k >> 2] != null) {
+            int lo = -2000 + 4 * k, start = Math.floorMod(lo + offset, 29);
+            if ((start <= 1 || start >= 5 && start <= 25)
+                && pending[k >> 2].solidRun(
+                    x, lo, z, (start < 5 ? cell.seam : cell.rock).defaultBlockState())) {
+              top = base;
+              continue;
+            }
+          }
           for (int j = 3; j >= 0; j--) {
             int y = -2000 + 4 * k + j;
             // The exact boundary block belongs to the lower band.

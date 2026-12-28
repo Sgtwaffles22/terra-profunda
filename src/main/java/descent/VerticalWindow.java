@@ -47,13 +47,19 @@ public final class VerticalWindow {
     }
   }
 
-  private final int min, max, radius, budget;
+  private final int min, max, radius, budget, shaft;
   private final Long2ObjectOpenHashMap<Column> ready = new Long2ObjectOpenHashMap<>();
   private final Column[] rings = new Column[65];
   private int lastX, lastZ, bottom, top, ring = rings.length;
   private boolean changed;
 
   public VerticalWindow(int min, int max, int radius, int budget) {
+    this(min, max, radius, budget, 0);
+  }
+
+  public VerticalWindow(int min, int max, int radius, int budget, int shaft) {
+    if (shaft < 0) throw new IllegalArgumentException();
+    this.shaft = shaft;
     if (min >= max || radius < 1 || budget < 1) throw new IllegalArgumentException();
     this.min = min;
     this.max = max;
@@ -80,10 +86,11 @@ public final class VerticalWindow {
     int x = SectionPos.posToSectionCoord(camera.x()), z = SectionPos.posToSectionCoord(camera.z());
     int center = Math.clamp(SectionPos.posToSectionCoord(camera.y()), min, max - 1);
     int low = Math.max(min, center - radius), high = Math.min(max, center + radius + 1);
+    int shaftLow = Math.max(min, low - shaft);
     if (changed
         || bottom != low
         || top != high
-        || (ring < rings.length && (x != lastX || z != lastZ))) {
+        || ((shaft > 0 || ring < rings.length) && (x != lastX || z != lastZ))) {
       changed = false;
       bottom = low;
       top = high;
@@ -93,8 +100,9 @@ public final class VerticalWindow {
       ring = rings.length;
       for (Column c : ready.values()) {
         c.next = null;
-        if (c.lo == low && c.hi == high) continue;
+
         int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
+        if (c.lo == (d <= 1 ? shaftLow : low) && c.hi == high) continue;
         c.next = rings[d];
         rings[d] = c;
         ring = Math.min(ring, d);
@@ -111,7 +119,7 @@ public final class VerticalWindow {
       if (remaining <= 0 && ring > 1) break;
       rings[ring] = c.next;
       c.next = null;
-      remaining -= c.move(bottom, top, out);
+      remaining -= c.move(ring <= 1 ? shaftLow : bottom, top, out);
     }
   }
 }

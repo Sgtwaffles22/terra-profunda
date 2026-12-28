@@ -18,7 +18,7 @@ public final class VerticalRender {
   private static final int DEFAULT_RADIUS = 6;
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
-  private static final ModConfigSpec.IntValue RADIUS, BUDGET;
+  private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT;
 
   static {
     var builder = new ModConfigSpec.Builder();
@@ -36,6 +36,14 @@ public final class VerticalRender {
                 "Nearby columns and chunk unloads take priority. Increase for faster terrain"
                     + " catch-up.")
             .defineInRange("sectionBudget", DEFAULT_BUDGET, 64, 4096);
+    SHAFT =
+        builder
+            .comment(
+                "Extra sections below the camera in the nearest 3 by 3 Sodium columns for open"
+                    + " shafts.",
+                "Capped by horizontal distance. Zero keeps the standard range. Restart after"
+                    + " editing.")
+            .defineInRange("shaftSections", 0, 0, 16);
     SPEC = builder.build();
   }
 
@@ -70,7 +78,9 @@ public final class VerticalRender {
             "Long Descent Sodium vertical range {} sections each way, budget {}",
             effective,
             budget);
-    return new VerticalWindow(level.getMinSection(), level.getMaxSection(), effective, budget);
+    int shaft = SPEC.isLoaded() ? Math.min(SHAFT.get(), horizontal - effective) : 0;
+    return new VerticalWindow(
+        level.getMinSection(), level.getMaxSection(), effective, budget, shaft);
   }
 
   private VerticalRender() {}

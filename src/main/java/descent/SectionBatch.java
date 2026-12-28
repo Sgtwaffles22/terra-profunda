@@ -37,6 +37,20 @@ final class SectionBatch {
     return true;
   }
 
+  // Four consecutive stone blocks in the same section, with a single palette lookup.
+  boolean solidRun(int x, int y, int z, BlockState state) {
+    int id = 1;
+    while (id < count && states[id] != state) id++;
+    if (id == count) {
+      if (count == states.length || !state.getFluidState().isEmpty() || state.isAir()) return false;
+      states[count++] = state;
+    }
+    int row = (y & 15) * 16 + z;
+    long mask = ~(15L << (x * 4)), bits = (long) id << (x * 4);
+    for (int i = row; i < row + 64; i += 16) rows[i] = (rows[i] & mask) | bits;
+    return true;
+  }
+
   private boolean uniform() {
     if (count != 2) return false;
     for (long row : rows) if (row != 0x1111111111111111L) return false;
