@@ -57,6 +57,10 @@ public final class Settlement extends Structure {
 
   private final int index;
 
+  public int district() {
+    return index;
+  }
+
   private Settlement(StructureSettings config, int i) {
     super(config);
     index = i;
@@ -343,6 +347,23 @@ public final class Settlement extends Structure {
         spawn(3, 7, 1, 6, false);
         spawn(4, 3, 1, 0, false);
         spawn(5, -3, 1, 0, false);
+        spawn(6, -2, 1, -8, false);
+        spawn(7, 2, 1, -8, false);
+        put(-2, 1, -11, Industry.block(Industry.Kind.WORKSHOP));
+        put(
+            -1,
+            1,
+            -11,
+            Industry.block(Industry.Kind.ROLLER_BELT)
+                .defaultBlockState()
+                .setValue(Industry.FACE, Direction.WEST));
+        put(
+            0,
+            1,
+            -11,
+            Industry.block(Industry.Kind.ROLLER_BELT)
+                .defaultBlockState()
+                .setValue(Industry.FACE, Direction.WEST));
         if (city >= 4 || city == 2) spawn(city == 2 ? 1 : city == 4 ? 2 : 0, 14, 1, 3, true);
         createChest(
             level,

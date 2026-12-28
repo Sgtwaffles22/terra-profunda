@@ -103,10 +103,10 @@ PALETTE.update(sand='73392b ca7953 f9c693',umber='39141c 8e4534 d78753',lime='34
                rust='52132d a63826 fa8c44',wax='90602c eabb78 fff2ba',whisker='272433 6b5a62 a28d77')
 
 def worker(id,i):
-    gear=['denim','teal','rust','moss','azure','royal','soot','steel','garnet','iron'][i]
-    trim=['bronze','brass','steel','leather','iron','brass','iron','bronze','brass','brass'][i]
-    gem=['sun','cyan','fire','sun','polar','cyan','cyan','ember','fire','fire'][i]
-    wide=i in (2,4,7,9)
+    gear=['denim','teal','rust','moss','azure','royal','soot','steel','garnet','iron','teal','umber'][i]
+    trim=['bronze','brass','steel','leather','iron','brass','iron','bronze','brass','brass','steel','brass'][i]
+    gem=['sun','cyan','fire','sun','polar','cyan','cyan','ember','fire','fire','cyan','sun'][i]
+    wide=i in (2,4,7,9,11)
     w=12 if i==9 else 10 if wide else 8
     hips=part('hips',pivot=(0,13,0))
     body=part('body',hips,(0,-1,0))
@@ -210,6 +210,38 @@ def worker(id,i):
                 d=7-depth
                 box(drill,'brass' if depth%2 else 'iron',0,depth*2,0,d,2,d)
                 box(drill,'ember',0,depth*2,-d/2,2,1,1)
+    elif i==10:
+        box(face,'steel',0,-8,0,9,2,9)
+        box(face,'bronze',0,-9,0,7,1,7)
+        box(face,'teal',0,-4,-4,9,3,2)
+        for s in (-1,1):
+            box(face,'cyan',s*2,-4,-5,2,1,1)
+            box(body,'bronze',s*3,-6,4,2,9,3)
+            box(body,'cyan',s*3,-10,4,2,2,2)
+        box(body,'leather',0,-3,-3,7,10,2)
+        box(tool,'bronze',0,0,0,2,10,2)
+        for s in (-1,1):box(tool,'steel',s*2,-6,0,2,5,2)
+        box(tool,'brass',0,-5,0,5,2,2)
+        cog=part('ratchet',token)
+        for s in (-1,1):
+            box(cog,'brass',s*3,0,0,2,3,2)
+            box(cog,'brass',0,s*3,0,3,2,2)
+        box(cog,'bronze',0,0,0,6,6,2)
+        box(cog,'cyan',0,0,-1,2,2,1)
+    elif i==11:
+        box(face,'brass',0,-7,0,11,3,10)
+        box(face,'rust',0,-9,0,9,2,8)
+        box(face,'iron',0,-7,-5,5,4,2)
+        box(face,'sun',0,-7,-6.5,3,2,1)
+        box(face,'whisker',0,-1,-4,8,4,3)
+        box(face,'umber',0,1,-4,6,3,2)
+        for s in (-1,1):box(body,'amber',s*3,-5,-3.5,2,9,1,'hazard')
+        box(tool,'bronze',0,0,0,2,15,2)
+        box(tool,'steel',0,-7,0,4,4,11)
+        box(tool,'brass',0,-7,-6,4,4,2)
+        box(token,'leather',0,0,0,6,8,2)
+        box(token,'canvas',0,0,-1,5,6,1)
+        box(token,'sun',0,-3,-2,3,1,1)
     elif i==3:
         box(tool,'wax',0,0,-1,7,8,1)
         box(tool,'moss',0,0,-1.55,4,4,1)

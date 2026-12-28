@@ -77,5 +77,18 @@ public final class VerticalRender {
         level.getMinSection(), level.getMaxSection(), effective, budget, shaft);
   }
 
+  private static int direction;
+  private static long until = System.nanoTime();
+
+  static void riding(double velocity) {
+    if (Math.abs(velocity) < .015) return;
+    direction = velocity > 0 ? 1 : -1;
+    until = System.nanoTime() + 350_000_000L;
+  }
+
+  public static int motion() {
+    return until - System.nanoTime() > 0 ? direction : 0;
+  }
+
   private VerticalRender() {}
 }

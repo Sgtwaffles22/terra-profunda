@@ -48,6 +48,37 @@ final class GuideProbe {
     join(a);
     require(inv.countItem(book) == 1, "duplicate on relog");
     inv.clearContent();
+    descent.Journal.note(a, "scanned");
+    var pages = new ArrayList<>(descent.GuidePages.build(level.getMinBuildHeight(), -750));
+    descent.FieldNotes.journal(pages, descent.Journal.read(a));
+    descent.FieldNotes.recipes(pages, level);
+    var reached = new HashSet<Integer>();
+    var pending = new ArrayDeque<Integer>();
+    pending.add(1);
+    int[] hovers = {0};
+    while (!pending.isEmpty()) {
+      int i = pending.remove();
+      if (!reached.add(i)) continue;
+      pages
+          .get(i - 1)
+          .visit(
+              (style, part) -> {
+                if (style.getClickEvent() != null)
+                  pending.add(Integer.parseInt(style.getClickEvent().getValue()));
+                if (style.getHoverEvent() != null) hovers[0]++;
+                return Optional.empty();
+              },
+              net.minecraft.network.chat.Style.EMPTY);
+    }
+    require(
+        reached.size() == pages.size() && hovers[0] > 80,
+        "recipe page graph " + reached.size() + "/" + pages.size() + " " + hovers[0]);
+    System.out.println(
+        "PROBE interactive recipes, journal, "
+            + reached.size()
+            + " linked pages and "
+            + hovers[0]
+            + " hover targets");
     var tag = a.saveWithoutId(new CompoundTag());
     var loaded = new Probe.TestPlayer(level, a.getGameProfile());
     loaded.load(tag);
@@ -56,6 +87,8 @@ final class GuideProbe {
     var respawn = new Probe.TestPlayer(level, a.getGameProfile());
     respawn.restoreFrom(loaded, false);
     join(respawn);
+    require(descent.Journal.read(respawn).getBoolean("scanned"), "journal lost");
+
     require(respawn.getInventory().countItem(book) == 0, "death reset");
     var b = player(level, "Packed");
     var bags = b.getInventory();

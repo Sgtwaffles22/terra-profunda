@@ -96,6 +96,7 @@ final class LiftProbe {
           "pair arrival " + p.position() + partner.position());
       System.out.println(
           "PROBE lift panel range, label, paired riders, direct travel past intermediate station");
+      IndustryProbe.lifts(l, p, partner, a, b);
       var src = l.getCapability(Capabilities.ItemHandler.BLOCK, a.west(), Direction.NORTH);
       var dst = l.getCapability(Capabilities.ItemHandler.BLOCK, b.west(), Direction.UP);
       require(src != null && dst != null, "dock capability");
@@ -145,6 +146,7 @@ final class LiftProbe {
                   .byKey(ResourceLocation.parse("descent:lift_winch"))
                   .isPresent(),
           "winch recipe");
+      IndustryProbe.run(l, p, create);
       if (!create) return;
       var winch = block("descent:lift_winch");
       l.setBlock(a.below(), winch.defaultBlockState(), 3);

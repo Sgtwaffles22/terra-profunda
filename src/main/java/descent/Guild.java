@@ -28,7 +28,14 @@ import net.neoforged.neoforge.registries.*;
 public final class Guild {
   public static final List<String> JOBS =
       List.of(
-          "miner", "engineer", "blacksmith", "cartographer", "settlement_guard", "deep_merchant");
+          "miner",
+          "engineer",
+          "blacksmith",
+          "cartographer",
+          "settlement_guard",
+          "deep_merchant",
+          "machinist",
+          "mining_foreman");
   public static final List<String> FOES =
       List.of("hollowed", "ironbound_raider", "ashen_legion", "iron_sovereign");
   static final Map<String, DeferredHolder<EntityType<?>, EntityType<Citizen>>> PEOPLE =

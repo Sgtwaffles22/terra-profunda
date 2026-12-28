@@ -89,6 +89,17 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
       Player user,
       InteractionHand hand,
       BlockHitResult hit) {
+    if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
+      if (user instanceof ServerPlayer p
+          && user.mayBuild()
+          && l.mayInteract(p, pos)
+          && l.getBlockEntity(pos) instanceof Sign sign) {
+        sign.paint(dye.getDyeColor().getTextureDiffuseColor());
+        stack.consume(1, user);
+        flash(p.serverLevel(), pos);
+      }
+      return ItemInteractionResult.sidedSuccess(l.isClientSide);
+    }
     if (!stack.is(Items.PAPER) || !stack.has(DataComponents.CUSTOM_NAME))
       return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     if (user instanceof ServerPlayer p
@@ -119,6 +130,17 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
   }
 
   public static final class Sign extends BlockEntity {
+    private int tint = -1;
+
+    public int tint() {
+      return tint;
+    }
+
+    public void paint(int color) {
+      tint = color;
+      rename(label);
+    }
+
     private String label = "";
 
     Sign(BlockPos pos, BlockState state) {
@@ -139,12 +161,14 @@ public final class LiftPanel extends HorizontalDirectionalBlock implements Entit
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
       super.saveAdditional(tag, lookup);
       tag.putString("Label", label);
+      tag.putInt("Tint", tint);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
       super.loadAdditional(tag, lookup);
       label = tag.getString("Label");
+      tint = tag.contains("Tint") ? tag.getInt("Tint") : -1;
     }
 
     @Override

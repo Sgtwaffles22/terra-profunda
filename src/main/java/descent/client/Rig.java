@@ -131,6 +131,19 @@ final class Rig {
         token.zRot = .18f * breathe;
         arm.xRot -= .38f * nod;
       }
+      case "machinist" -> {
+        get("ratchet").zRot = time * .16f;
+        arm.xRot -= .63f + .22f * sin(time * .32f);
+        off.xRot -= .5f;
+        tool.zRot = .27f * sin(time * .32f);
+      }
+      case "mining_foreman" -> {
+        off.xRot -= 1f;
+        token.xRot = .7f;
+        face.xRot += .33f + .18f * breathe;
+        arm.xRot -= .4f + .65f * nod;
+        tool.zRot = .3f * breathe;
+      }
       case "engineer" -> {
         tool.zRot = .36f * sin(time * .19f) + nod;
         off.xRot -= .36f;

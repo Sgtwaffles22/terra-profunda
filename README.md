@@ -2,9 +2,9 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. Choose **The Long Descent – Beyond Bedrock** to reach **Y −2032** in the same Overworld. The original preset keeps its Y −2000 floor.
 
-[Download 2.1.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.1.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 2.2.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.2.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
-[Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
+[Industrial Depths](#industrial-depths--220) · [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
 ## Miner's Field Guide
 
@@ -13,6 +13,32 @@ On your first login to either Long Descent preset, the server gives you a **Mine
 Hold the teal book and right-click in the air. The cover shows your current block Y and world floor. Click a teal chapter title to choose a topic. Use **Topics** or **Home** to jump back, or flip pages with the built-in arrows. The guide covers first supplies, settlement jobs, Survey Charts, lift construction, Create power, Nether hazards, boss challenges and the Abyss Vault. Beyond Bedrock includes the reef and Heart upgrade. The original preset explains its floor instead.
 
 Craft a replacement with **one ordinary book and one torch** anywhere in the crafting grid. You can also find it in the Creative tab or use `/give @s descent:field_guide`. No companion book mod is required. Edit the English text in `assets/descent/lang/en_us.json` and regenerate the animated icon with `python3 tools/guide.py`. The `--test-models` option also checks page links, translations and the 14-line layout with Minecraft's text splitter and estimated English glyph widths.
+
+**Recipes** opens the crafting patterns loaded for this mod. Hover a grid number to see its ingredient. Click teal ingredients for their own recipes. **Journal** records the lowest sampled depth, up to 128 biomes and 64 towns with coordinates, plus work goals and three boss victories. It is personal, persists through death and updates when you reopen the book. Revisit previously explored areas to log them.
+
+## Industrial Depths · 2.2.0
+
+![Machinist, Mining Foreman and the three rotating assemblies](docs/industrial-depths.png)
+
+### Cut a 5 × 5 lift shaft
+
+1. Use the **Ore Scanner** to find the closest tagged ore or Descent deposit. It reads loaded terrain within eight blocks horizontally, ten below and six above. Scans recharge in three seconds. For a one-block pilot hole use the **Drill Rig** with coal or charcoal. One fuel item powers twelve cuts. Take the rig down before installing the larger machine.
+2. Place the **Vertical Tunnel Borer** at the center of the proposed shaft. Its first cut is directly below it. With Create installed, put a **Crown Drive** directly on top and feed a spinning vertical shaft into it **from above**. Allow 16 stress units per RPM. At 32 RPM it takes about 15 ticks per layer. Without Create the borer accepts coal or charcoal and cuts two layers per fuel item.
+3. Right-click the borer with **Shaft Braces** and **Lift Stations**. For the first two landings, load **20 braces and 6 stations**. Four braces occupy the corners every fourth layer. Three north-facing stations go along the south side at layers 4, 20, 36 and every 16 thereafter. Their car lanes run through the center row.
+4. Empty both hands, stand outside the cut and sneak-right-click the borer to start or stop. Right-click without sneaking to take a stack and read the status. A hopper or Create funnel can drain the 27 output slots. Feed supplies from outside the cut. The owner must stay online in that dimension. Keep the machine and the surrounding 7 × 7 area loaded.
+5. A redstone signal at the machine stops cutting on its next work cycle. The cutter retracts on stopping. Clear the cause, then restart by hand. For a **Crew** lift, place a panel behind the western station at the first landing and face north. Stop the cutter before entering the shaft.
+
+The machine tests a full layer and reserves space for its drops before excavating. It stops for nearby fluids, a falling roof, a living occupant at the head, missing supplies, full storage, unbreakable blocks, containers and unsupported blocks. It uses a diamond pickaxe for block loot and checks player interaction permission and NeoForge break events. It cannot tell a player-built stone wall from natural stone. Survey first, protect the rim and back up valuable worlds. Liquids and loose blocks can still enter a completed shaft. Claim mods and unusual modded blocks need pack-specific testing.
+
+### Workshops and deliveries
+
+Fresh settlements have a **Foundry Workshop**, two **Roller Belts**, a Machinist and a Mining Foreman. You can build a workshop in an existing town. Use it to claim it. Ownership controls direct interactions and contract setup. Hopper and funnel access remains open, so protect the area on shared servers.
+
+* Supply raw iron, copper or gold plus coal or charcoal. Each fuel item processes eight units. A spinning Crown Drive above the workshop can replace fuel. Take results by hand or extract from its item handler.
+* Face the receiving inventory as you place a Roller Belt. Feed it by hand, hopper or funnel. It forwards a stack to the next accepting inventory and keeps any remainder. Feed a Freight Dock to send the goods by lift.
+* Use a **Waybill** at the receiving workshop first, then at your workshop in another settlement. Supply eight iron ingots to the sending workshop. It earns one emerald and sends six ingots to the receiver. The other two cover shipping. Keep feeding iron to repeat. One parcel can wait per destination, including when its chunk is unloaded. Use a fresh bill twice on the sending workshop to clear its outgoing route.
+
+Machinery uses scheduled work and does not force-load the receiving town. Empty belts, idle furnaces and stopped drills sleep. A backed-up belt or contract retries at a lower frequency.
 
 ## Beyond Bedrock
 
@@ -47,7 +73,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-2.1.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-2.2.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -100,9 +126,14 @@ Every addition in this diagram is optional. Leave two air blocks above the stati
 * **Call** an empty car from the nearest other stop with the lower button or a rising redstone signal on the panel. To choose its origin, select that floor in the display and press Call. It waits with open doors for 20 seconds. Board using the station or panel. Calling is optional.
 * **Pair** requires a second station immediately to the right at each end as you face the shaft. Face all four the same way and clear a 2 × 1 shaft. The first rider chooses Pair from the left station. The second stands on the right station and right-clicks it with an empty hand within five seconds. The car leaves early when both riders are aboard.
 
+* **Crew** works like Pair with three adjacent stations at each end. Start at the leftmost stop. Each friend boards from their own station. Use dye on the departure panel to tint the car.
+* **Fast** sends a single rider directly to the selected floor. A normal station reaches 27 blocks per second at 20 TPS. With Create the maximum is 32 blocks per second at sufficient RPM.
+* **Cart** carries one unoccupied minecart. Set the cart on the departure station and clear the destination. Ordinary rails can lie on top of both stations. Select Cart from the panel while standing beside the track.
+* **Landing Gates** sit in the shaft one block above station level. Face the shaft to place each one. The gate opens for a passing car and closes after the area clears. Power the departure station to brake a car, then cut the signal to resume. A stall longer than ten seconds aborts the trip.
+
 ### Moving cargo
 
-Place a Freight Dock behind each station at floor level. Right-click with a stack to load it or with an empty hand to retrieve it. Choose a destination and press **Freight**. A rising redstone pulse on a loaded dock under a panel sends to the nearest other dock on that line. Ties favor the upper stop. A comparator reads 15 when the dock contains items. NeoForge item handlers allow automation with hoppers and Create funnels.
+Place a Freight Dock behind each station at floor level. Right-click with a stack to load it or with an empty hand to retrieve it. Choose a destination and press **Load**. A rising redstone pulse on a loaded dock under a panel sends to the nearest other dock on that line. Ties favor the upper stop. A comparator reads 15 when the dock contains items. NeoForge item handlers allow automation with hoppers and Create funnels.
 
 The car carries one stack per trip. During travel the source keeps the stack. On arrival the server checks that it still matches and the entire shipment fits before moving it. If a route is blocked or the receiving inventory fills, the lift leaves the source alone. Pause other automation that changes the source stack while shipping. The lift does not force-load chunks.
 
@@ -179,6 +210,8 @@ Use `/descent locate descent:ironforge_city` with command permission. Substitute
 | Cartographer | Compasses and Survey Charts | 16 paper |
 | Settlement Guard | Arrows, shields and rations | Defeat the attackers and stay within 48 blocks of the guard to earn eight trust and two Machine Plates |
 | Deep Merchant | Nether materials and rare shards | 4 Rime shards |
+| Machinist | Belts, gates, waybills, workshops and pilot rigs | 16 redstone dust |
+| Mining Foreman | Braces, stations, scanners, Machine Plates and borers | 16 coal |
 
 Use a **Survey Chart** to make a marked map to the next district by depth. Sneak when using it to choose the preceding district. The map name includes the destination's X, Y and Z. The chart stays in your hand if no location is found.
 
@@ -205,9 +238,11 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 2.1.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 2.2.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
+
+While riding, Sodium prioritizes two extra sections ahead of the car in the nearest 3 × 3 chunk columns and halves the normal background update budget. The standard renderer allows one extra vertical section within the view distance. These adjustments expire shortly after motion stops. Station searches skip sections without matching stations.
 
 For a longer view down a shaft in Sodium 0.8.15, set `shaftSections` in `config/long-descent-client.toml` to 4 and restart. This adds up to 64 blocks below the nearest 3 × 3 chunk columns, capped by horizontal range. It defaults to zero so the six-section setting stays in effect. Other renderers ignore this option.
 
@@ -627,7 +662,7 @@ export DESCENT_CLIENT="/path/to/launcher/libraries/net/minecraft/client/1.21.1-2
 python3 build.py build/deps/libraries --test-models
 ```
 
-The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle and 17 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
+The JAR is under `build/`. The optional `--test-models` check bakes the lift, spindle, three rotating machine parts and 19 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` last for the industrial art and recipes. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
 Run the optional integration tests on Linux with Java 21. Add `--beyond` to any server run to exercise the Y −2032 preset. Without it, tests use the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 

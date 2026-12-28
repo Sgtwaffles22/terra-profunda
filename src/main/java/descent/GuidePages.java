@@ -9,7 +9,8 @@ public final class GuidePages {
   private static final String[][] CHAPTERS = {
     {"pack", "dig", "minerals", "wild", "towns", "charts", "jobs", "mill", "ironforge"},
     {"station", "clear", "shaft", "panel", "freight", "power", "steel", "bell", "duel"},
-    {"cross", "hazards", "portal", "deep", "vault", "seals", "heart", "reef", "upgrade"}
+    {"cross", "hazards", "portal", "deep", "vault", "seals", "heart", "reef", "upgrade"},
+    {"survey", "drill", "borer", "brace", "cut", "crew", "transport", "factory", "contract"}
   };
 
   private static MutableComponent text(String key, Object... args) {
@@ -69,7 +70,7 @@ public final class GuidePages {
       }
       menu.append("\n").append(link("home", 1));
     }
-    start.append("\n").append(text("hint"));
+    start.append(text("hint")).append("\n");
     return List.copyOf(pages);
   }
 

@@ -98,6 +98,7 @@ public final class Descent {
     Denizens.register(bus, ITEMS);
     ExpeditionGear.register(ITEMS);
     FieldGuide.register(ITEMS, ATTACHMENTS);
+    Journal.register(ATTACHMENTS);
     mineral("verdite", MobEffects.NIGHT_VISION, 120, 1);
     mineral("violet_opal", MobEffects.DIG_SPEED, 75, 2);
     mineral("rime", MobEffects.FIRE_RESISTANCE, 90, 1);
@@ -106,6 +107,7 @@ public final class Descent {
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
     mineral("echo_opal", MobEffects.DAMAGE_RESISTANCE, 30, 2);
     ITEMS.registerSimpleBlockItem(STATION);
+    Industry.register(bus, BLOCKS, ITEMS);
     LiftWorks.register(bus, BLOCKS, ITEMS);
     ENTITIES.register(bus);
     ATTACHMENTS.register(bus);
@@ -124,6 +126,7 @@ public final class Descent {
     if (e.getEntity() instanceof ServerPlayer p) {
       Gates.tick(p);
       FieldGuide.retry(p);
+      Journal.track(p);
     }
   }
 

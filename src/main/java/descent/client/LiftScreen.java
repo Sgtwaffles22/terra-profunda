@@ -16,7 +16,7 @@ public final class LiftScreen extends Screen {
   private int page, selected = -1;
   private static final int ROWS = 5;
   private final Button[] floors = new Button[ROWS];
-  private final Button[] commands = new Button[4];
+  private final Button[] commands = new Button[Action.values().length];
   private Button prev, next;
 
   private LiftScreen(Directory d) {
@@ -102,9 +102,9 @@ public final class LiftScreen extends Screen {
       int i = mode.ordinal();
       commands[i] =
           key(
-              13 + 56 * i,
+              12 + 32 * i,
               166,
-              54,
+              31,
               "",
               b -> {
                 PacketDistributor.sendToServer(
@@ -112,7 +112,9 @@ public final class LiftScreen extends Screen {
                 onClose();
               });
       String key = "descent.lift." + mode.name().toLowerCase(java.util.Locale.ROOT);
-      commands[i].setMessage(Component.translatable(key + ".button"));
+      commands[i].setMessage(
+          Component.literal(
+              new String[] {"Ride", "Pair", "Load", "Call", "Crew", "Fast", "Cart"}[i]));
       commands[i].setTooltip(Tooltip.create(Component.translatable(key + ".hint")));
     }
     refresh();

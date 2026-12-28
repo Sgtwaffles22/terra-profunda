@@ -153,6 +153,8 @@ public final class Vault extends Structure {
         var gift = new ItemStack(HEART.get());
         if (!p.addItem(gift)) p.drop(gift, false);
         l.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 1.4f);
+        if (p instanceof net.minecraft.server.level.ServerPlayer reader)
+          Journal.note(reader, "heart");
         p.displayClientMessage(Component.translatable("descent.seal.open"), true);
       } else if (mark >= 5 && step < 3) {
         int progress = mark == step + 5 ? step + 1 : 0;

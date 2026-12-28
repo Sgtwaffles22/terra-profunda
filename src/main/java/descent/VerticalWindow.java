@@ -50,7 +50,7 @@ public final class VerticalWindow {
   private final int min, max, radius, budget, shaft;
   private final Long2ObjectOpenHashMap<Column> ready = new Long2ObjectOpenHashMap<>();
   private final Column[] rings = new Column[65];
-  private int lastX, lastZ, bottom, top, ring = rings.length;
+  private int lastMotion, lastX, lastZ, bottom, top, ring = rings.length;
   private boolean changed;
 
   public VerticalWindow(int min, int max, int radius, int budget) {
@@ -83,15 +83,22 @@ public final class VerticalWindow {
   }
 
   public void frame(Vector3dc camera, Sections out) {
+    frame(camera, out, 0);
+  }
+
+  public void frame(Vector3dc camera, Sections out, int motion) {
     int x = SectionPos.posToSectionCoord(camera.x()), z = SectionPos.posToSectionCoord(camera.z());
     int center = Math.clamp(SectionPos.posToSectionCoord(camera.y()), min, max - 1);
     int low = Math.max(min, center - radius), high = Math.min(max, center + radius + 1);
-    int shaftLow = Math.max(min, low - shaft);
+    int shaftLow = Math.max(min, low - shaft - (motion < 0 ? 2 : 0));
+    int shaftHigh = Math.min(max, high + (motion > 0 ? 2 : 0));
     if (changed
+        || lastMotion != motion
         || bottom != low
         || top != high
-        || ((shaft > 0 || ring < rings.length) && (x != lastX || z != lastZ))) {
+        || ((motion != 0 || shaft > 0 || ring < rings.length) && (x != lastX || z != lastZ))) {
       changed = false;
+      lastMotion = motion;
       bottom = low;
       top = high;
       lastX = x;
@@ -102,14 +109,14 @@ public final class VerticalWindow {
         c.next = null;
 
         int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
-        if (c.lo == (d <= 1 ? shaftLow : low) && c.hi == high) continue;
+        if (c.lo == (d <= 1 ? shaftLow : low) && c.hi == (d <= 1 ? shaftHigh : high)) continue;
         c.next = rings[d];
         rings[d] = c;
         ring = Math.min(ring, d);
       }
     }
     // Always finish a column. Process the camera's 3x3 neighborhood immediately.
-    int remaining = budget;
+    int remaining = motion == 0 ? budget : Math.max(1, budget / 2);
     while (ring < rings.length) {
       Column c = rings[ring];
       if (c == null) {
@@ -119,7 +126,7 @@ public final class VerticalWindow {
       if (remaining <= 0 && ring > 1) break;
       rings[ring] = c.next;
       c.next = null;
-      remaining -= c.move(ring <= 1 ? shaftLow : bottom, top, out);
+      remaining -= c.move(ring <= 1 ? shaftLow : bottom, ring <= 1 ? shaftHigh : top, out);
     }
   }
 }

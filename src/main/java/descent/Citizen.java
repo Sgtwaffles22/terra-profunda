@@ -173,6 +173,7 @@ public final class Citizen extends AbstractVillager {
   @Override
   protected void rewardTradeXp(MerchantOffer o) {
     if (getTradingPlayer() != null) credit(getTradingPlayer(), 1);
+    if (getTradingPlayer() instanceof ServerPlayer p) Journal.note(p, "traded");
     if (level() instanceof ServerLevel l) ExperienceOrb.award(l, position(), 2);
   }
 
@@ -254,9 +255,11 @@ public final class Citizen extends AbstractVillager {
           case 1 -> Guild.item("deepsteel_ingot");
           case 2 -> COPPER_INGOT;
           case 3 -> PAPER;
+          case 6 -> REDSTONE;
+          case 7 -> COAL;
           default -> Guild.item("rime_shard");
         };
-    int count = new int[] {8, 1, 12, 16, 0, 4}[j];
+    int count = new int[] {8, 1, 12, 16, 0, 4, 16, 16}[j];
     if (l.getGameTime() < data.getLong("Ready" + j)) {
       p.displayClientMessage(Component.translatable("descent.contract.wait"), true);
       return;
@@ -342,6 +345,22 @@ public final class Citizen extends AbstractVillager {
         sell(4, SHIELD, 1);
         sell(8, CROSSBOW, 1);
         sell(14, GOLDEN_APPLE, 1);
+      }
+      case 6 -> {
+        deal(IRON_INGOT, 8, EMERALD, 1, 12);
+        sell(2, Guild.item("roller_belt"), 4);
+        sell(3, Guild.item("landing_gate"), 2);
+        sell(6, Guild.item("waybill"), 1);
+        sell(14, Guild.item("workshop"), 1);
+        sell(18, Guild.item("drill_rig"), 1);
+      }
+      case 7 -> {
+        deal(RAW_IRON, 10, EMERALD, 2, 12);
+        sell(1, Guild.item("shaft_brace"), 8);
+        sell(4, Guild.item("lift_station"), 3);
+        sell(8, Guild.item("ore_scanner"), 1);
+        sell(12, Guild.item("machine_plate"), 1);
+        sell(36, Guild.item("tunnel_borer"), 1);
       }
       case 5 -> {
         deal(QUARTZ, 10, EMERALD, 2, 12);

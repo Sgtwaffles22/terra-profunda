@@ -95,6 +95,19 @@ public class RigProbe implements VertexConsumer {
   public static void main(String[] args) throws Exception {
     var sink = new RigProbe();
     sink.lifts();
+    for (var part : List.of("cutter", "flywheel", "crown")) {
+      var rig = load(part);
+      var rest = sink.mesh(rig);
+      for (int i = 1; i <= 80; i++) {
+        rig.get("rotor").yRot = i * .145f;
+        var frame = sink.mesh(rig);
+        if (frame.equals(rest)) throw new AssertionError(part + " stationary");
+        for (var v : frame)
+          if (Math.abs(v.x) > 8.01 || Math.abs(v.z) > 8.01 || v.y > 0 || v.y < -16.01)
+            throw new AssertionError(part + " envelope " + v);
+      }
+      System.out.println("RIG " + part + " 80 poses passed");
+    }
     for (String name : List.of("lantern_moth", "shale_grazer", "gloam_stalker")) {
       var rig = load(name);
       var rest = sink.sample(rig, 0, 0, 0, 0, false);
@@ -107,6 +120,8 @@ public class RigProbe implements VertexConsumer {
         List.of(
             "miner",
             "engineer",
+            "machinist",
+            "mining_foreman",
             "blacksmith",
             "cartographer",
             "settlement_guard",
@@ -126,7 +141,7 @@ public class RigProbe implements VertexConsumer {
       rig.market(0, 0, 0, 0, 0, 0, 0, -1, 3, 1);
       if (!sink.mesh(rig).equals(idle)) throw new AssertionError(job + " leaked pose");
     }
-    System.out.println("RIG all 10 settlement characters, 800 animation samples");
+    System.out.println("RIG all 12 settlement characters, 960 animation samples");
     for (String id : IDS) {
       var rig = load(id);
       var idle = sink.sample(rig, 0, 0, 0, -1, false);

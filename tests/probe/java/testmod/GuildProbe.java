@@ -42,6 +42,7 @@ final class GuildProbe {
 
   static void check(ServerLevel l, ServerPlayer player) {
     boolean create = net.neoforged.fml.ModList.get().isLoaded("create");
+    BlockPos office = null;
     for (int i = 0; i < 6; i++) {
       System.out.println("PROBE testing district " + i);
       var name = Settlement.NAMES.get(i);
@@ -64,6 +65,23 @@ final class GuildProbe {
         break;
       }
       require(center != null, "missing " + name);
+      require(
+          l.getBlockState(center.offset(-2, 1, -11)).is(Industry.block(Industry.Kind.WORKSHOP)),
+          "factory " + name);
+      l.getChunkAt(center);
+      player.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(center.above()));
+      player.tickCount = 1000 - Math.floorMod(player.getId(), 20);
+      GuideProbe.tick(player);
+      require(
+          Journal.read(player).contains("town." + center.above().asLong()),
+          "town not recorded "
+              + name
+              + " "
+              + Journal.read(player)
+              + " expected "
+              + center.above().asLong());
+      if (i == 0) office = center.offset(-2, 1, -11);
+      if (i == 1) IndustryProbe.contracts(l, player, office, center.offset(-2, 1, -11));
       var lamp =
           BuiltInRegistries.BLOCK.get(ResourceLocation.parse("descent:" + name + "_lantern"));
       require(l.getBlockState(center.offset(4, 5, -4)).is(lamp), "landmark " + name + " " + center);
@@ -119,7 +137,7 @@ final class GuildProbe {
     }
     var home = new BlockPos(53, -900, 53);
     player.setPos(53, -900, 53);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 8; i++) {
       var c = Guild.person(i).create(l);
       c.settle(home);
       c.moveTo(home, 0, 0);
@@ -163,6 +181,6 @@ final class GuildProbe {
     }
     require(chief.phase() == 3, "phase");
     System.out.println(
-        "PROBE 36 trades, payments, restorable stock, trust, contracts, three boss phases");
+        "PROBE 48 trades, payments, restorable stock, trust, contracts, three boss phases");
   }
 }

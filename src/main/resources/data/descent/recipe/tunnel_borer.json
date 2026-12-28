@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XMX",
+    "PUP",
+    "XHX"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "M": {
+      "item": "descent:machine_plate"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "U": {
+      "item": "descent:drill_rig"
+    },
+    "X": {
+      "item": "descent:deepsteel_ingot"
+    }
+  },
+  "result": {
+    "id": "descent:tunnel_borer",
+    "count": 1
+  }
+}

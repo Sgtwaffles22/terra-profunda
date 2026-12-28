@@ -51,6 +51,8 @@ final class CreativeProbe {
                   "lost_foreman",
                   "cinder_king",
                   "miner",
+                  "machinist",
+                  "mining_foreman",
                   "engineer",
                   "blacksmith",
                   "cartographer",

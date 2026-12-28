@@ -41,6 +41,13 @@ public final class VerticalProbe {
     if (Boolean.getBoolean("descentprobe.sodium")) sodium(level);
     int bottom = level.getMinSection();
     var w = new VerticalWindow(bottom, 20, 6, 256);
+    w.add(0, 0);
+    w.frame(new Vector3d(0, 64, 0), sink, -1);
+    verify(0, 0, -4, 10);
+    w.frame(new Vector3d(0, 64, 0), sink, 1);
+    verify(0, 0, -2, 12);
+    w.remove(0, 0, sink);
+    require(active.isEmpty(), "moving window unload");
     for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.add(x, z);
     added = removed = 0;
     var camera = new Vector3d(-0.1, 64, -0.1);

@@ -48,7 +48,10 @@ public final class LiftWorks {
             () -> BlockEntityType.Builder.of(FreightDock.Store::new, DOCK.get()).build(null));
     bus.addListener(LiftWorks::capabilities);
     bus.addListener(LiftNetwork::register);
-    if (ModList.get().isLoaded("create")) CreateWinch.register(blocks, items);
+    if (ModList.get().isLoaded("create")) {
+      CreateWinch.register(blocks, items);
+      CrownDrive.register(blocks, items);
+    }
     TYPES.register(bus);
   }
 

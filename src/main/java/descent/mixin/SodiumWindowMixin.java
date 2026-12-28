@@ -47,6 +47,6 @@ abstract class SodiumWindowMixin implements VerticalWindow.Sections {
   // Sodium has processed readiness events, and has not yet built the visibility graph.
   @Inject(method = "prepareFrame(Lorg/joml/Vector3dc;)V", at = @At("RETURN"), require = 0)
   private void descent$frame(Vector3dc camera, CallbackInfo ci) {
-    if (descent$window != null) descent$window.frame(camera, this);
+    if (descent$window != null) descent$window.frame(camera, this, VerticalRender.motion());
   }
 }

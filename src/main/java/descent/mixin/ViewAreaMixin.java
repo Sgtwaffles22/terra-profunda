@@ -21,6 +21,8 @@ abstract class ViewAreaMixin implements VerticalRender.View {
   }
 
   public int descent$verticalDistance() {
-    return descent$radius == 0 ? getViewDistance() : Math.min(getViewDistance(), descent$radius);
+    return descent$radius == 0
+        ? getViewDistance()
+        : Math.min(getViewDistance(), descent$radius + Math.abs(VerticalRender.motion()));
   }
 }
