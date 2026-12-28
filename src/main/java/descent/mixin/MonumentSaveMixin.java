@@ -19,6 +19,9 @@ abstract class MonumentSaveMixin {
       CallbackInfoReturnable<CompoundTag> result) {
     var start = (StructureStart) (Object) this;
     if (start.isValid()
+        && start.getPieces().getFirst() instanceof HadalStructures.SeabedPiece piece
+        && piece.descent$anchored()) result.getReturnValue().putBoolean("descent:seabed", true);
+    if (start.isValid()
         && start.getPieces().getFirst() instanceof HadalStructures.Monument m
         && m.descent$placed())
       result
@@ -33,6 +36,11 @@ abstract class MonumentSaveMixin {
       long seed,
       CallbackInfoReturnable<StructureStart> result) {
     var start = result.getReturnValue();
+    if (tag.getBoolean("descent:seabed") && start != null && start.isValid()) {
+      for (var piece : start.getPieces())
+        if (piece instanceof HadalStructures.SeabedPiece sea)
+          sea.descent$anchor(piece.getBoundingBox().minY());
+    }
     if (tag.contains("descent:monument_base", 3)
         && start != null
         && start.isValid()

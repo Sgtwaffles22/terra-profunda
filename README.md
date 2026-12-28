@@ -2,7 +2,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-**3.2.0 · Continental Shelves** adds a shallow sea, an offshore drop and deep basins to both Hadal world types. Choose a preset when you create a new world.
+**3.3.0 · Seabed Structures** anchors submerged shipwrecks and ocean ruins to the seabed and blocks the view of the sky through deep water in both Hadal world types. Choose a preset when you create a new world.
 
 | World type | Dedicated server level type | Nether begins | Bottom |
 |---|---|---:|---:|
@@ -26,6 +26,12 @@ Sail away from the nearest coast to reach the drop. The generator estimates dist
 | Trenches | Rare, far from land | Up to 1,790 blocks, with the floor at Y −1728 |
 
 In a seed 0 test world, travel south along X −3072 from Z 6212 to Z 7008. Bring Water Breathing and Night Vision. The deepest trench leaves 48 layers above the integrated Nether, including any caves.
+
+**Shipwrecks and ocean ruins** settle onto solid foundations in newly generated Hadal chunks. Separate buildings in a cluster follow the slope, while overlapping layers of a cold ruin share an elevation. Chests and archaeological blocks remain part of the structures. Beached wrecks keep their original placement.
+
+**Deep ocean visibility** works automatically from above the surface, including in previously explored Hadal chunks. A dark blue layer behind the water hides the sky where ocean water runs continuously from Y 62 through Y 32. Shallows and dry openings stay clear. Dive below the surface to see into deeper water. This visual layer changes no blocks, lighting or water physics.
+
+With Sodium 0.8.15 and vertical rendering enabled, the client also skips terrain sections below Y 0 inside continuous stretches of deep water. It keeps a border near land and gaps. Diving restores the usual vertical range, with the closest sections loaded first.
 
 **Ocean monuments** stand on a level stone terrace at the seabed. **Trial chambers** are buried below the deepest part of their surroundings, with rock over the rooms. Sites that cannot fit above the Nether boundary are skipped.
 
@@ -52,7 +58,7 @@ When upgrading a 3.x world, back it up first and replace the core and each insta
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.2.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.3.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -192,7 +198,7 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.2.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-3.3.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
 3. Select [Hadal Depths](#hadal-depths) for deep oceans, or select one of the earlier world types listed above.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 

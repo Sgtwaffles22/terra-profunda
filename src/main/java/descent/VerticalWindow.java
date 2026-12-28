@@ -7,6 +7,22 @@ import org.joml.Vector3dc;
 
 /** One per Sodium renderer, owned by its render thread. Never retains chunks or mesh data. */
 public final class VerticalWindow {
+  public interface Ocean {
+    int revision();
+
+    boolean hidden(int x, int z);
+  }
+
+  private Ocean ocean;
+  private int revision;
+  private boolean surface;
+
+  public void ocean(Ocean ocean) {
+    this.ocean = ocean;
+    surface = false;
+    changed = true;
+  }
+
   public interface Sections {
     void onSectionAdded(int x, int y, int z);
 
@@ -15,7 +31,7 @@ public final class VerticalWindow {
 
   private static final class Column {
     final int x, z;
-    int lo, hi; // resident half-open interval, initially empty
+    int lo, hi, target; // resident half-open interval, initially empty
     Column next;
 
     Column(int x, int z) {
@@ -113,6 +129,13 @@ public final class VerticalWindow {
         high = Math.min(max, center + radius + 1);
     int shaftLow = adaptive ? min : Math.max(min, low - shaft - (motion < 0 ? 2 : 0));
     int shaftHigh = Math.min(max, high + (motion > 0 ? 2 : 0));
+    if (ocean != null) {
+      boolean above = OceanMask.above(camera.y(), true);
+      int v = ocean.revision();
+      if (surface != above || above && revision != v) changed = true;
+      surface = above;
+      revision = v;
+    }
     if (changed
         || lastMotion != motion
         || bottom != low
@@ -131,7 +154,9 @@ public final class VerticalWindow {
         c.next = null;
 
         int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
-        if (c.lo == (d <= 1 ? shaftLow : low) && c.hi == (d <= 1 ? shaftHigh : high)) continue;
+        c.target = d <= 1 ? shaftLow : low;
+        if (surface && c.target < 0 && ocean.hidden(c.x, c.z)) c.target = 0;
+        if (c.lo == c.target && c.hi == (d <= 1 ? shaftHigh : high)) continue;
         c.next = rings[d];
         rings[d] = c;
         ring = Math.min(ring, d);
@@ -148,7 +173,7 @@ public final class VerticalWindow {
       if (remaining <= 0 && ring > 1) break;
       rings[ring] = c.next;
       c.next = null;
-      remaining -= c.move(ring <= 1 ? shaftLow : bottom, ring <= 1 ? shaftHigh : top, out);
+      remaining -= c.move(c.target, ring <= 1 ? shaftHigh : top, out);
     }
   }
 }

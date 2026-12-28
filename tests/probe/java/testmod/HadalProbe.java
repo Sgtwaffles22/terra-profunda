@@ -28,10 +28,12 @@ final class HadalProbe {
     require(loaded.hadal && loaded.integrated == source.integrated, "mode lost in saved generator");
     int best = HadalOcean.floor(climate, -3072, 7008);
     BlockPos target = new BlockPos(-3072, best, 7008);
+    WreckSurvey.scan(l);
     CoastSurvey.scan(l, climate);
     System.out.println("PROBE predicted trench " + target);
     require(best == HadalOcean.FLOOR, "deepest trench");
     var c = l.getChunkAt(target);
+    OceanProbe.check(c);
 
     int found = 0;
     int dry = 0;

@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="descent"
-version="3.2.0"
+version="3.3.0"
 displayName="The Long Descent"
 description="Six strata beneath the Overworld. Explore Hadal oceans with an integrated or separate Nether, or choose classic depths."
 [[mixins]]

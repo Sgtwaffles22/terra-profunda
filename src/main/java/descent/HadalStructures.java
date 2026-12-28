@@ -17,6 +17,50 @@ import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
 public final class HadalStructures {
   private HadalStructures() {}
 
+  public interface SeabedPiece {
+    void descent$anchor(int y);
+
+    boolean descent$anchored();
+  }
+
+  // Cold ruins contain several overlaid templates. Keep all overlapping pieces
+  // at one elevation, but let separate buildings in the cluster follow the slope.
+  private static void settle(GenerationContext ctx, java.util.List<StructurePiece> pieces) {
+    var remaining = new java.util.ArrayList<>(pieces);
+    while (!remaining.isEmpty()) {
+      var group = new java.util.ArrayList<StructurePiece>();
+      group.add(remaining.removeFirst());
+      for (int i = 0; i < group.size(); i++) {
+        var b = group.get(i).getBoundingBox();
+        for (int k = remaining.size() - 1; k >= 0; k--) {
+          var other = remaining.get(k);
+          if (other.getBoundingBox().intersects(b.minX(), b.minZ(), b.maxX(), b.maxZ()))
+            group.add(remaining.remove(k));
+        }
+      }
+      var center =
+          BoundingBox.encapsulatingBoxes(
+                  group.stream().map(StructurePiece::getBoundingBox).toList())
+              .orElseThrow()
+              .getCenter();
+      int x = center.getX(), z = center.getZ();
+      int y = HadalOcean.floor(ctx.randomState().sampler(), x, z) + 1;
+      if (y > 0)
+        y =
+            Math.min(
+                y,
+                ctx.chunkGenerator()
+                    .getBaseHeight(
+                        x,
+                        z,
+                        Heightmap.Types.OCEAN_FLOOR_WG,
+                        ctx.heightAccessor(),
+                        ctx.randomState()));
+      int base = Math.clamp(y, HadalOcean.FLOOR + 1, 54);
+      for (var piece : group) ((SeabedPiece) piece).descent$anchor(base);
+    }
+  }
+
   public interface Monument {
     void descent$place(int base);
 
@@ -27,13 +71,25 @@ public final class HadalStructures {
       Structure structure, GenerationContext ctx, GenerationStub stub) {
     var registry = ctx.registryAccess().registryOrThrow(Registries.STRUCTURE);
     boolean monument = registry.get(BuiltinStructures.OCEAN_MONUMENT) == structure;
-    if (!monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure)
+    boolean seabed =
+        structure == registry.get(BuiltinStructures.SHIPWRECK)
+            || structure == registry.get(BuiltinStructures.OCEAN_RUIN_COLD)
+            || structure == registry.get(BuiltinStructures.OCEAN_RUIN_WARM);
+    if (!seabed && !monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure)
       return Optional.of(stub);
     var builder = stub.getPiecesBuilder();
     if (builder.isEmpty()) return Optional.empty();
     var climate = ctx.randomState().sampler();
     var box = builder.getBoundingBox();
     int dy;
+    if (seabed) {
+      var pieces = builder.build().pieces();
+      if (pieces.stream().allMatch(SeabedPiece.class::isInstance)) settle(ctx, pieces);
+      return Optional.of(
+          new GenerationStub(
+              stub.position().atY(pieces.getFirst().getBoundingBox().minY()),
+              Either.right(builder)));
+    }
     if (monument) {
       var center = box.getCenter();
       int floor = HadalOcean.floor(climate, center.getX(), center.getZ());
@@ -63,11 +119,20 @@ public final class HadalStructures {
     var registry = structures.registryAccess().registryOrThrow(Registries.STRUCTURE);
     var trial = registry.get(BuiltinStructures.TRIAL_CHAMBERS);
     var monument = registry.get(BuiltinStructures.OCEAN_MONUMENT);
-    for (var start : structures.startsForStructure(c.getPos(), s -> s == trial || s == monument)) {
+    var wreck = registry.get(BuiltinStructures.SHIPWRECK);
+    var warm = registry.get(BuiltinStructures.OCEAN_RUIN_WARM);
+    var cold = registry.get(BuiltinStructures.OCEAN_RUIN_COLD);
+    for (var start :
+        structures.startsForStructure(
+            c.getPos(), s -> s == trial || s == monument || s == wreck || s == warm || s == cold)) {
+      var prepared = new java.util.HashSet<BoundingBox>();
       for (var piece : start.getPieces()) {
         if (start.getStructure() == trial) surround(c, piece.getBoundingBox());
         else if (piece instanceof Monument m && m.descent$placed())
-          terrace(c, piece.getBoundingBox(), climate);
+          terrace(c, piece.getBoundingBox(), climate, 3);
+        else if (piece instanceof SeabedPiece m
+            && m.descent$anchored()
+            && prepared.add(piece.getBoundingBox())) terrace(c, piece.getBoundingBox(), climate, 0);
       }
     }
   }
@@ -93,7 +158,7 @@ public final class HadalStructures {
       }
   }
 
-  private static void terrace(ChunkAccess c, BoundingBox box, Climate.Sampler climate) {
+  private static void terrace(ChunkAccess c, BoundingBox box, Climate.Sampler climate, int margin) {
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
     int bed = box.minY() - 1;
     var map = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
@@ -102,10 +167,10 @@ public final class HadalStructures {
     int highest = bed;
     for (int x = 0; x < 16; x++)
       for (int z = 0; z < 16; z++) {
-        if (x + x0 < box.minX() - 3
-            || x + x0 > box.maxX() + 3
-            || z + z0 < box.minZ() - 3
-            || z + z0 > box.maxZ() + 3) continue;
+        if (x + x0 < box.minX() - margin
+            || x + x0 > box.maxX() + margin
+            || z + z0 < box.minZ() - margin
+            || z + z0 > box.maxZ() + margin) continue;
         int old = map.getHighestTaken(x, z);
         highest = Math.max(highest, old);
         // Fill the downhill side all the way to rock. Cut into the uphill side.
@@ -125,10 +190,10 @@ public final class HadalStructures {
           (qx, qy, qz, s) -> {
             int x = qx * 4 + 2, z = qz * 4 + 2, h = qy * 4 + 2;
             if (h >= bed
-                && x >= box.minX() - 3
-                && x <= box.maxX() + 3
-                && z >= box.minZ() - 3
-                && z <= box.maxZ() + 3) return c.getNoiseBiome(qx, 15, qz);
+                && x >= box.minX() - margin
+                && x <= box.maxX() + margin
+                && z >= box.minZ() - margin
+                && z <= box.maxZ() + margin) return c.getNoiseBiome(qx, 15, qz);
             return section.getNoiseBiome(qx & 3, qy & 3, qz & 3);
           },
           climate,

@@ -77,6 +77,8 @@ public final class VerticalRender {
     container.registerConfig(ModConfig.Type.CLIENT, SPEC, "long-descent-client.toml");
   }
 
+  public static VerticalWindow.Ocean ocean;
+
   public interface View {
     int descent$verticalDistance();
   }
@@ -129,7 +131,9 @@ public final class VerticalRender {
     if (sodium.isPresent() && !supportedVersion(sodium.get().getModInfo().getVersion().toString()))
       return null;
     int budget = SPEC.isLoaded() ? BUDGET.get() : DEFAULT_BUDGET;
-    return window(level, horizontal, range, budget);
+    var result = window(level, horizontal, range, budget);
+    if (ocean != null && Depth.hadal(level)) result.ocean(ocean);
+    return result;
   }
 
   private static VerticalWindow window(Level level, int horizontal, Range range, int budget) {

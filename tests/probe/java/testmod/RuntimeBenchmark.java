@@ -69,18 +69,26 @@ final class RuntimeBenchmark {
     require(reused == RenderSnapshots.enabled(), "renderer injection missing");
     var state = chunk.getSection(index).getStates();
     var pos = q.getY() & 15;
+    var tracker = (descent.OceanMask.Tracker) state;
+    int rev = tracker.descent$waterRevision();
     var copy = RenderSnapshots.copy(state);
+    require(rev == tracker.descent$waterRevision(), "read invalidated ocean mask");
     state.set(6, pos, 6, Blocks.IRON_BLOCK.defaultBlockState());
+    require(rev != tracker.descent$waterRevision(), "stale mask after set");
+    rev = tracker.descent$waterRevision();
     require(
         copy.get(6, pos, 6).is(Blocks.STONE)
             && RenderSnapshots.copy(state).get(6, pos, 6).is(Blocks.IRON_BLOCK),
         "direct set");
     state.getAndSetUnchecked(6, pos, 6, Blocks.GOLD_BLOCK.defaultBlockState());
     require(RenderSnapshots.copy(state).get(6, pos, 6).is(Blocks.GOLD_BLOCK), "unchecked set");
+    require(rev != tracker.descent$waterRevision(), "stale mask after unchecked set");
+    rev = tracker.descent$waterRevision();
     var buf = new FriendlyByteBuf(Unpooled.buffer());
     try {
       copy.write(buf);
       state.read(buf);
+      require(rev != tracker.descent$waterRevision(), "stale mask after packet");
       require(RenderSnapshots.copy(state).get(6, pos, 6).is(Blocks.STONE), "packet read");
     } finally {
       buf.release();
