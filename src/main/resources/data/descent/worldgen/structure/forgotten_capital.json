@@ -8,7 +8,8 @@
     "minecraft:crimson_forest",
     "descent:crimson_rift",
     "descent:soul_catacombs",
-    "descent:cinder_sea"
+    "descent:cinder_sea",
+    "descent:rime_vaults"
   ],
   "district": 5,
   "step": "top_layer_modification",

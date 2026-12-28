@@ -186,6 +186,7 @@ public final class FeatureBridge {
           continue;
         }
         boolean cave = ex.minY >= -999;
+        if (!source.integrated && !cave) continue;
         if (ex.minY < -2026
             || ex.maxY > (cave ? -68 : -1001)
             || ex.minY > ex.maxY
@@ -220,8 +221,10 @@ public final class FeatureBridge {
                   Set.copyOf(targets),
                   steps.getOrDefault(pf, 9),
                   mode,
-                  ex.minY,
-                  ex.maxY,
+                  source.height(ex.minY),
+                  cave
+                      ? source.height(ex.maxY)
+                      : Math.min(source.top() - 1, source.height(ex.maxY)),
                   ex.attempts,
                   settings.maxAttemptsPerFeature,
                   Sampling.of(pf, ex.attempts, id)));

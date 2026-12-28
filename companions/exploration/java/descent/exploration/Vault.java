@@ -97,10 +97,14 @@ public final class Vault extends Structure implements descent.api.Landmark {
 
     public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
       var stack = p.getItemInHand(h);
-      if (!descent.api.NetherRegion.underground(l, p.blockPosition())
+      if (!(descent.api.NetherRegion.underground(l, p.blockPosition())
+              || (Depth.separate(l) && p.getBlockY() <= Depth.HADAL_TOP))
           || p.getCooldowns().isOnCooldown(this)) {
         if (!l.isClientSide)
-          p.displayClientMessage(Component.translatable("descent.heart.sleep"), true);
+          p.displayClientMessage(
+              Component.translatable(
+                  Depth.separate(l) ? "descent.heart.separate" : "descent.heart.sleep"),
+              true);
         return InteractionResultHolder.fail(stack);
       }
       if (!l.isClientSide) {

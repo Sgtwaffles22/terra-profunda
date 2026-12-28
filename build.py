@@ -236,6 +236,10 @@ def probe(args, libs, cp, neo):
             launch = '-Ddescent.lightSnapshots=false\n-Ddescent.renderSnapshots=0\n-Ddescent.repeatLookups=false\n' + launch
         if args.benchmark:
             launch = '-Ddescentprobe.benchmark=true\n' + launch
+        if args.vanilla_nether:
+            launch = "-Ddescentprobe.separate=true\n" + launch
+        if args.hadal:
+            launch = "-Ddescentprobe.hadal=true\n" + launch
         if args.beyond:
             launch = '-Ddescentprobe.beyond=true\n' + launch
         if args.test_mobs:
@@ -317,6 +321,8 @@ def main():
     parser.add_argument('--mod', action='append', type=Path, default=[], help='Extra mod for --test (repeatable)')
     parser.add_argument('--test-biomes', action='store_true', help='Include test biome tags and overrides')
     parser.add_argument('--test-structures', action='store_true', help='Add test structures and overrides')
+    parser.add_argument('--vanilla-nether', action='store_true', help='Test Hadal with the separate vanilla Nether')
+    parser.add_argument('--hadal', action='store_true', help='Test the Hadal Depths preset')
     parser.add_argument('--beyond', action='store_true', help='Run probes in the expanded Overworld')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
     parser.add_argument('--test-features', action='store_true', help='Add placement and depth tests')
@@ -339,6 +345,10 @@ def main():
         parser.error("Use --test --modules for terrain-only integration tests")
     if args.sodium_renderer and not args.render_client:
         parser.error('--sodium-renderer requires --render-client')
+    if args.vanilla_nether:
+        args.hadal = True
+    if args.hadal:
+        args.beyond = True
     if args.render_client and not args.runtime_benchmark:
         parser.error('--render-client requires --runtime-benchmark')
     libs = args.libraries.resolve()

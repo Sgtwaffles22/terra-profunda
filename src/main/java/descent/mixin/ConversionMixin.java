@@ -18,6 +18,7 @@ abstract class ConversionMixin {
     Entity entity = (Entity) (Object) this;
     if (entity.getBlockY() <= -1000
         && entity.level() instanceof ServerLevel level
-        && Gates.active(level)) cir.setReturnValue(false);
+        && Gates.integrated(level)
+        && entity.getBlockY() <= descent.Depth.netherTop(level)) cir.setReturnValue(false);
   }
 }

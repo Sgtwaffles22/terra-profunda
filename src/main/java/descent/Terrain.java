@@ -79,9 +79,11 @@ public final class Terrain {
   private final int x0, z0, shift;
   private final long seed;
   private final ChunkAccess c;
+  private final Strata profile;
   private final SplittableRandom rng;
 
-  private Terrain(ChunkAccess c, long seed) {
+  private Terrain(ChunkAccess c, long seed, Strata profile) {
+    this.profile = profile;
     this.c = c;
     shift = (Depth.ORIGINAL - c.getMinBuildHeight()) >> 4;
     this.seed = seed;
@@ -92,7 +94,7 @@ public final class Terrain {
 
   public static void build(
       ChunkAccess c, long seed, StructureManager structures, RegistryAccess access, Strata source) {
-    var terrain = new Terrain(c, seed);
+    var terrain = new Terrain(c, seed, source);
     terrain.fill(source);
     if (!structures.shouldGenerateStructures() || !c.hasAnyStructureReferences()) return;
     var registry = access.registryOrThrow(Registries.STRUCTURE);
@@ -117,8 +119,8 @@ public final class Terrain {
   // Carve only the local chunk, while the deep geology is still being generated.
   // Leave a floor for the bastion. Fortress bridges can extend their piers downward.
   private void openCavern(BoundingBox box, boolean bridge, boolean support) {
-    boolean cave = box.minY() > -1000;
-    int ceiling = cave ? -68 : -1001, bottom = cave ? -999 : -1951;
+    boolean cave = !profile.integrated || box.minY() > profile.top();
+    int ceiling = cave ? -68 : profile.top() - 1, bottom = cave ? profile.top() + 1 : -1951;
     if (box.maxY() > ceiling || box.minY() < bottom) return;
     int reach = bridge ? 8 : 6;
     int minX = Math.max(x0, box.minX() - reach), maxX = Math.min(x0 + 15, box.maxX() + reach);
@@ -221,15 +223,28 @@ public final class Terrain {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
       double fine = detail.at(y / 9.);
-      double d = big.at(y / 21.) + .43 * fine + .34 * hall - (y <= -1000 ? .15 : .29);
+      double d = big.at(y / 21.) + .43 * fine + .34 * hall - (y <= profile.top() ? .15 : .29);
       d = Math.max(d, .25 - shaft);
-      if (y > -1000) {
+      if (y > profile.top()) {
         double height = (y - center) / 124.;
         d = Math.max(d, 1 - radial - height * height + .14 * fine);
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
-        if (y < -904) d += .12 * (-904 - y) / 96.;
+        if (y < profile.top() + 96) d += .12 * (profile.top() + 96 - y) / 96.;
       }
-      if (y < -1032 && y > -1984) {
+      if (profile.integrated && profile.hadal && y < -1784 && y > -1984) {
+        // Use vertically compact vaults with room for bridges and the sea.
+        double axis = y > -1836 ? -1810 : y > -1898 ? -1869 : -1930;
+        double dy = (y - axis - rift * .26) / 23.;
+        d = Math.max(d, 1. - dy * dy - 1.28 * ridge * ridge + .18 * hall);
+        if (y < -1940)
+          d =
+              Math.max(
+                  d,
+                  Math.min(1, Math.min((-1940 - y) / 10., (y + 1984) / 20.))
+                      - .32
+                      - .95 * ridge * ridge
+                      + .12 * hall);
+      } else if (!profile.hadal && y < -1032 && y > -1984) {
         double centerY = y > -1320 ? -1178 : y > -1660 ? -1486 : -1836;
         double halfHeight = y > -1320 ? 39 : y > -1660 ? 51 : 73;
         double dy = (y - centerY - rift) / halfHeight;
@@ -277,7 +292,8 @@ public final class Terrain {
   private final Palette[] underground = new Palette[16 * 484];
 
   private Palette material(int x, int y, int z) {
-    if (y % 4 == 0 && (y == -1000 || y == -640 || y == -320)) return LAYERS[Strata.band(y)];
+    if (y % 4 == 0 && (profile.hadal ? y == -1836 : (y == -1000 || y == -640 || y == -320)))
+      return LAYERS[profile.terrainBand(y)];
     return underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)];
   }
 
@@ -288,8 +304,8 @@ public final class Terrain {
         for (int x = 0; x < 16; x += 4) {
           var holder = c.getNoiseBiome((x0 + x) >> 2, y >> 2, (z0 + z) >> 2);
           var key = holder.unwrapKey().orElseThrow();
-          if (y >= -1000) {
-            Palette palette = LAYERS[Strata.band(y + 1)];
+          if (!profile.integrated || y >= (profile.hadal ? -1776 : -1000)) {
+            Palette palette = LAYERS[profile.terrainBand(y + 1)];
             if (source.caves != null) {
               Block base = source.caves.floors.get(key);
               if (base != null)
@@ -312,7 +328,7 @@ public final class Terrain {
           Block floor = source.floor(key);
           underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] =
               floor == null
-                  ? NETHER.getOrDefault(key, LAYERS[Strata.band(y)])
+                  ? NETHER.getOrDefault(key, LAYERS[profile.terrainBand(y)])
                   : imported.computeIfAbsent(
                       key, k -> new Palette(NETHERRACK, BLACKSTONE, floor, GLOWSTONE, null, null));
         }
@@ -365,7 +381,7 @@ public final class Terrain {
               continue;
             }
             if (mix(base, top, j * .25) > 0) {
-              if (y <= -1952) {
+              if (profile.integrated && y <= -1952) {
                 put(x, y, z, LAVA);
                 space = 0;
               } else {
@@ -376,7 +392,7 @@ public final class Terrain {
             }
             int seam = Math.floorMod(y + offset, 29);
             Block stone = seam < 5 ? palette.seam : palette.rock;
-            if (space >= 12 && y > -990 && rng.nextInt(18) == 0) {
+            if (space >= 12 && y > profile.top() + 10 && rng.nextInt(18) == 0) {
               int length = Math.min(space / 3, rng.nextInt(3, 14));
               for (int t = 0; t < length; t++)
                 put(
@@ -390,7 +406,7 @@ public final class Terrain {
             if (space > 0) {
               stone = palette.floor;
               if (space >= 4
-                  && y > -990
+                  && y > profile.top() + 10
                   && (palette == WOOD || palette == MUSHROOM || palette == JEWEL)
                   && ((x * 41 + z * 83 + y * 59) & 127) == 0)
                 put(x, y + 1, z, descent.api.Links.bloom.get());
@@ -430,14 +446,14 @@ public final class Terrain {
     }
     if (shift != 0) abyss();
     waterways();
-    underworld();
+    if (profile.integrated) underworld();
     for (int i = 0; i < 88; i++) {
       int y = rng.nextInt(-1994, -76);
-      vein(y, Descent.ore(Strata.band(y)), rng.nextInt(3, 7));
+      vein(y, Descent.ore(profile.bandAt(y)), rng.nextInt(3, 7));
     }
     for (int i = 0; i < 55; i++)
       vein(
-          rng.nextInt(-994, -78),
+          rng.nextInt(profile.top() + 6, -78),
           switch (rng.nextInt(10)) {
             case 0 -> DEEPSLATE_DIAMOND_ORE;
             case 1, 2 -> DEEPSLATE_GOLD_ORE;
@@ -445,17 +461,25 @@ public final class Terrain {
             default -> DEEPSLATE_IRON_ORE;
           },
           5);
-    for (int i = 0; i < 65; i++)
-      vein(rng.nextInt(-1980, -1006), rng.nextBoolean() ? NETHER_GOLD_ORE : NETHER_QUARTZ_ORE, 7);
-    for (int i = 0; i < 3; i++) vein(rng.nextInt(-1960, -1680), ANCIENT_DEBRIS, 2);
-    boolean keep = rng.nextInt(40) == 0;
+    if (profile.integrated) {
+      for (int i = 0; i < (profile.hadal ? 20 : 65); i++)
+        vein(
+            rng.nextInt(-1980, profile.top() - 6),
+            rng.nextBoolean() ? NETHER_GOLD_ORE : NETHER_QUARTZ_ORE,
+            7);
+      for (int i = 0; i < 3; i++)
+        vein(rng.nextInt(-1960, profile.hadal ? -1902 : -1680), ANCIENT_DEBRIS, 2);
+    }
+    boolean keep = profile.integrated && rng.nextInt(40) == 0;
     for (var rule : OreBridge.rules) {
-      int low = Math.max(rule.low(), c.getMinBuildHeight() + 6);
-      if (low > rule.high()) continue;
+      if (!profile.integrated && rule.high() <= -1000) continue;
+      int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6),
+          high = profile.height(rule.high());
+      if (low > high) continue;
       for (int i = 0; i < rule.attempts(); i++) {
-        int y = rng.nextInt(low, rule.high() + 1);
+        int y = rng.nextInt(low, high + 1);
         var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
-        vein(y, ore, rule.size(), low, rule.high());
+        vein(y, ore, rule.size(), low, high);
       }
     }
     if (keep) outpost();
@@ -527,7 +551,7 @@ public final class Terrain {
             dz = Math.floorMod(wz, 96) - 36 - ((key >>> 4) & 15);
         double r = dx * dx / 400 + dz * dz / 121;
         if (r < 1.6) {
-          int y = -934 - (int) ((key >>> 12) & 31);
+          int y = profile.top() + 66 - (int) ((key >>> 12) & 31);
           for (int t = -3; t <= 0; t++) put(x, y + t, z, t >= -1 && r < 1 ? LAVA : BLACKSTONE);
           for (int t = 1; t <= 16 - 8 * r; t++) put(x, y + t, z, AIR);
         }
@@ -540,7 +564,7 @@ public final class Terrain {
     var random = new SplittableRandom(hash(seed, x0, 180, z0));
     for (int sample = 0; sample < 36; sample++) {
       int x = random.nextInt(1, 15), z = random.nextInt(1, 15);
-      int y = random.nextInt(-1920, -1030);
+      int y = random.nextInt(-1920, profile.top() - 30);
       for (int j = 0; j < 28; j++, y--) {
         if (get(x, y, z) != AIR || get(x, y - 1, z) == AIR) continue;
         if (!get(x, y - 1, z).defaultBlockState().isSolid()) break;
@@ -548,11 +572,11 @@ public final class Terrain {
         while (gap < 48 && get(x, y + gap, z) == AIR) gap++;
         if (gap < 9 || gap == 48) break;
         int reach = random.nextInt(3, Math.min(16, gap - 3));
-        if (y > -1320) {
+        if (y > (profile.hadal ? -1836 : -1320)) {
           // Crimson tendrils descend from the roof, ending in a luminous bulb.
           for (int h = 1; h < reach; h++) put(x, y + gap - h, z, NETHER_WART_BLOCK);
           put(x, y + gap - reach, z, SHROOMLIGHT);
-        } else if (y > -1660) {
+        } else if (y > (profile.hadal ? -1898 : -1660)) {
           // A rib rising from each side of an open corridor.
           if (x < 4 || x > 11 || z < 3 || z > 12) break;
           for (int dz = -2; dz <= 2; dz += 2) {
@@ -586,7 +610,7 @@ public final class Terrain {
   }
 
   private void vein(int y, Block ore, int size, int low, int high) {
-    int x = rng.nextInt(2, 14), z = rng.nextInt(2, 14), b = Strata.band(y);
+    int x = rng.nextInt(2, 14), z = rng.nextInt(2, 14), b = profile.bandAt(y);
     for (int i = 0; i < size; i++) {
       Block t = get(x, y, z);
       Palette m = y < -1994 ? LAYERS[5] : material(x, y, z);
@@ -594,14 +618,14 @@ public final class Terrain {
       int axis = rng.nextInt(3), delta = rng.nextBoolean() ? 1 : -1;
       if (axis == 0) x = Math.clamp(x + delta, 0, 15);
       if (axis == 1) z = Math.clamp(z + delta, 0, 15);
-      if (axis == 2 && y + delta >= low && y + delta <= high && Strata.band(y + delta) == b)
+      if (axis == 2 && y + delta >= low && y + delta <= high && profile.bandAt(y + delta) == b)
         y += delta;
     }
   }
 
   // A small nether-brick keep with wart beds and an active blaze cage.
   private void outpost() {
-    int y = -1110;
+    int y = profile.hadal ? -1812 : -1110;
     for (int x = 1; x <= 14; x++)
       for (int z = 1; z <= 14; z++) {
         boolean wall = x == 1 || x == 14 || z == 1 || z == 14;

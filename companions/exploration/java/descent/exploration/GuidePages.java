@@ -44,7 +44,12 @@ public final class GuidePages {
   }
 
   public static List<Component> build(int floor, int y) {
-    return build(floor, y, loaded("industry"), loaded("inhabitants"), loaded("creatures"));
+    return build(floor, y, false, false);
+  }
+
+  public static List<Component> build(int floor, int y, boolean hadal, boolean separate) {
+    return build(
+        floor, y, loaded("industry"), loaded("inhabitants"), loaded("creatures"), hadal, separate);
   }
 
   static boolean loaded(String name) {
@@ -52,7 +57,13 @@ public final class GuidePages {
   }
 
   public static List<Component> build(
-      int floor, int y, boolean machines, boolean towns, boolean mobs) {
+      int floor,
+      int y,
+      boolean machines,
+      boolean towns,
+      boolean mobs,
+      boolean hadal,
+      boolean separate) {
     boolean expanded = floor == Depth.BEYOND;
     var pages = new ArrayList<Component>();
     var start =
@@ -74,7 +85,9 @@ public final class GuidePages {
       int index = pages.size() + 1;
       var menu = Component.empty().withColor(INK).append(heading(chapter)).append("\n\n");
       pages.add(menu);
-      for (String topic : CHAPTERS[i]) {
+      var topics = new ArrayList<>(List.of(CHAPTERS[i]));
+      if (i == 0 && hadal) topics.set(1, "hadal");
+      for (String topic : topics) {
         boolean available =
             switch (topic) {
               case "station", "clear", "shaft", "panel", "freight", "power" -> machines;
@@ -94,6 +107,20 @@ public final class GuidePages {
               case "factory", "contract" -> towns ? key : key + "Solo";
               default -> key;
             };
+        if (separate
+            && java.util.Set.of("hadal", "cross", "hazards", "portal", "deep", "heart")
+                .contains(key)) {
+          if (key.equals("cross") || key.equals("deep")) key = "separate." + key;
+          body = "separate." + body;
+        } else if (hadal) {
+          if (key.equals("cross")) key = "hadal.cross";
+          body =
+              switch (body) {
+                case "minerals", "cross", "hazards", "portal", "deep", "duel", "charts", "vault" ->
+                    "hadal." + body;
+                default -> body;
+              };
+        }
         menu.append(link(key, pages.size() + 1)).append("\n");
         var page =
             Component.empty()

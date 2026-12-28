@@ -54,7 +54,9 @@ public final class CreaturesMod {
         || m.getBlockY() >= -64
         || m.getType().getCategory() != MobCategory.MONSTER
         || !Gates.active(e.getLevel().getLevel())) return;
-    int b = Strata.band(m.getBlockY());
+    int b =
+        ((Strata) e.getLevel().getLevel().getChunkSource().getGenerator().getBiomeSource())
+            .bandAt(m.getBlockY());
     var hp = m.getAttribute(Attributes.MAX_HEALTH);
     if (hp != null) {
       hp.setBaseValue(hp.getBaseValue() * (1.10 + 0.09 * b));

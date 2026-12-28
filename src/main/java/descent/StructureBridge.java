@@ -100,6 +100,7 @@ public final class StructureBridge {
         var s = registry.get(id);
         var e = entry.getValue();
         boolean cave = e.minY >= -999;
+        if (!source.integrated && !cave) continue;
         if (s == null
             || !placed.contains(s)
             || s.biomes().stream()
@@ -116,7 +117,9 @@ public final class StructureBridge {
           LOG.warn("Skipping {} with invalid depth or chance", id);
           continue;
         }
-        rules.put(s, new Rule(id, e.minY, e.maxY, e.chancePercent, e.carve));
+        rules.put(
+            s,
+            new Rule(id, source.height(e.minY), source.height(e.maxY), e.chancePercent, e.carve));
       }
       LOG.info(
           "Long Descent underground structures: {}",
@@ -158,6 +161,16 @@ public final class StructureBridge {
               .getNoiseBiome(pos.getX() >> 2, y >> 2, pos.getZ() >> 2, ctx.randomState().sampler());
       if (!structure.biomes().contains(biome) || !ctx.validBiome().test(biome)) continue;
       int dy = y - pos.getY();
+      if (ctx.biomeSource() instanceof Strata source
+          && source.hadal
+          && rule.minY > source.top()
+          && HadalOcean.overlaps(
+              ctx.randomState().sampler(),
+              box.minX(),
+              box.minZ(),
+              box.maxX(),
+              box.maxZ(),
+              box.maxY() + dy)) continue;
       builder.offsetPiecesVertically(dy);
       // PoolElementStructurePiece.move updates the template position but leaves the
       // absolute junction heights used by terrain blending at the original altitude.

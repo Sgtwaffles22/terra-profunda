@@ -2,13 +2,43 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-Dig through the old bedrock layer into a single Overworld. The Nether starts at **Y −1000**. Reaching it unlocks your portals. The original preset ends at Y −2000 and Beyond Bedrock reaches **Y −2032**.
+**3.1.0 · Hadal Depths** brings deep oceans and a lower Nether to one continuous Overworld. Choose a preset when you create a new world.
 
-[Download 3.0.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.0.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+| World type | Dedicated server level type | Nether begins | Bottom |
+|---|---|---:|---:|
+| The Long Descent | `descent:long_descent` | −1000 | −2000 |
+| Beyond Bedrock | `descent:beyond` | −1000 | −2032 |
+| Hadal Depths – Integrated Nether | `descent:hadal` | −1777 | −2032 |
+| Hadal Depths – Vanilla Nether | `descent:hadal_vanilla` | Separate dimension | −2032 |
+
+## Hadal Depths
+
+Go to **Create New World → World → World Type**. Choose **Hadal Depths – Integrated Nether** or **Hadal Depths – Vanilla Nether** for each new world. On a dedicated server, use `level-type=descent:hadal` or `level-type=descent:hadal_vanilla` in `server.properties` before first generation. The selection is stored with the world. Existing worlds retain their original generation rules. Changing the level type on an existing server will not convert a save.
+
+Shallow coasts give way to shelves, basins and narrow trenches offshore. The deepest seabed lies at Y −1728, about 1,790 blocks under the water surface. In Integrated Nether mode, there are 48 intervening layers between that floor and the Nether. Those layers can include caves. Bring Water Breathing and Night Vision. In a seed 0 test world, try X −824, Z −472 from the surface.
+
+**Vanilla Nether** keeps the caves, custom ore tiers and reef in the Overworld, with Overworld water and bed rules all the way down. Light an obsidian portal to visit the separate Nether immediately. The core leaves Nether biomes, fortresses, bastions, quartz, ancient debris and Nether-specific mod content to the separate dimension. The Rime Vaults continue into the lower cave layers. The optional Abyss Heart works from Y −1777 down in the Overworld.
+
+**Integrated Nether** occupies the last 256 layers including bedrock. At Y −1776, water and beds still behave as they do in the Overworld. At **Y −1777** each player unlocks portal travel, new water placements evaporate, beds explode and charged respawn anchors work. The portal route stays in the same world. Fortresses and bastions occupy the lower caverns above the lava sea.
+
+| Integrated Hadal layer | Y range |
+|---|---|
+| Moss Hollows | −65 through −532 |
+| Opal Galleries | −533 through −1118 |
+| Rime Vaults | −1119 through −1776 |
+| Crimson Rift | −1777 through −1835 |
+| Soul Catacombs | −1836 through −1897 |
+| Cinder Sea and the reef | −1898 through −2032 |
+
+Depth examples in the remaining sections use the original and Beyond Bedrock coordinates. For Hadal Depths use the table above and the in-game Field Guide if installed. Keep existing integration configuration heights in original coordinates. The core maps those ranges into the new bands. Third-party mods with their own fixed height checks may still need adjustments. Integrations can query `NetherRegion.top(level)` for the local threshold. In Vanilla Nether mode this returns one block below the build floor. For a position check use `NetherRegion.isNether(level, pos)`.
+
+When upgrading a 3.0.0 world, back it up first and replace the core and each installed companion together. Use the same selection of companions on both sides.
+
+[Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Choose your installation
 
-For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.0.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
+For a **new terrain-only world**, install just `the-long-descent-1.21.1-3.1.0.jar` and [choose a world type](#start-a-world). The core provides the cave layers, ores, raw shards, reef, integrated Nether, portal rules, vanilla and modded generation bridges, vertical rendering and performance settings. It adds no custom entities, machines, traders, equipment or guidebook.
 
 For a **2.3.4 save**, use [the migration steps](#upgrading-from-234) before opening the world.
 
@@ -26,7 +56,7 @@ The walkthroughs below describe the full set. Without Exploration, machinery rec
 ## Upgrading from 2.3.4
 
 1. Close Minecraft and the server. Back up the entire world, mods and configuration. Test a copy first.
-2. Remove the 2.3.4 JAR. Extract all **five** 3.0.0 JARs from the complete ZIP into `mods`, or download them individually. Keep the same other mods, including Create if previously used. Never load both versions together.
+2. Remove the 2.3.4 JAR. Extract all **five** matching JARs from the complete ZIP into `mods`, or download them individually. Keep the same other mods, including Create if previously used. Never load both versions together.
 3. Keep the current preset and configuration. The full set uses the original `descent:` registry IDs, including the guide and journal attachments. Check the copy for inventory, trading, machines, lifts and saved progression before continuing with the original.
 4. If anything is missing, stop without accepting removal prompts. Restore the untouched backup with [2.3.4](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v2.3.4) and the original mod set.
 
@@ -148,8 +178,8 @@ Regenerate the models, textures and masks with `python3 tools/wildlife.py`.
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-3.0.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
-3. Choose **Create New World → World → World Type → The Long Descent – Beyond Bedrock**. On a dedicated server, set `level-type=descent:beyond` in `server.properties` before generating a fresh world.
+2. Put `the-long-descent-1.21.1-3.1.0.jar` in the instance's `mods` directory. Use matching companions on the server and all clients. Create is optional.
+3. Select [Hadal Depths](#hadal-depths) for deep oceans, or select one of the earlier world types listed above.
 4. Bring an iron pickaxe or better. Mine the glowing deposits. With Exploration installed, hold use to consume a shard. Stock up on Rime before leaving the ice.
 
 The preset keeps the normal build ceiling of Y 319. Existing saves retain their original generator. Keep a backup and keep the mod installed for any world using this preset. Tall chunks can increase memory use and generation time. Start with a short render distance and increase it gradually.
@@ -331,7 +361,7 @@ A fresh client config renders the camera's current section plus up to **10 secti
 
 In a headless Beyond Bedrock test at Y 109 with a 32-chunk radius, the same 65 × 65 square registered 119,371 Sodium sections in Adaptive and 621,075 in Full detail. At the default budget the initial fill took 423 and 2,109 simulated frames respectively. These counts exclude the simplified surface pass. Actual FPS depends on the GPU, installed mods and terrain.
 
-These settings apply only to the Long Descent Overworld, including the Nether below Y −1000. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
+These settings apply only to the Long Descent Overworld, including the integrated Nether. Horizontal view distance, simulation distance, server tickets and machine ticks stay unchanged. Distant Horizons draws distant terrain separately.
 
 **Existing client configs keep their saved values.** For manual configuration, close Minecraft before editing `config/long-descent-client.toml`. The default entries are shown below.
 
@@ -365,7 +395,7 @@ The automated checks cover moving across a chunk boundary, the world floor, hori
 
 ### Lighting while traveling
 
-Each chunk has 145 sections in the original preset and 147 in Beyond Bedrock. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
+Each chunk has 145 sections in the original preset and 147 in Beyond Bedrock and Hadal Depths. Even a trip through familiar terrain loads and unloads chunks. When lighting changes, Minecraft normally copies an index of every loaded light section for readers. Version 0.11.0 copies a smaller index of chunk columns and replaces only the columns that changed. Earlier snapshots remain readable. This applies to block light and skylight in the Long Descent Overworld on the client and server. It works independently of the terrain renderer.
 
 A headless test with Create 6.0.10 changed one full column in a 25 × 25 area with 90,625 sections. It timed publication of the block light snapshot after the edits. The test used 40 warm-ups and 160 measurements per setting.
 
@@ -462,7 +492,7 @@ The camera controls Nether fog and ambient brightness. Climbing back above the b
 
 ## Nether compatibility
 
-In a Long Descent world, standard Minecraft location predicates see **block Y −1000 through the world floor** as `minecraft:the_nether`. Y −999 and higher still count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
+Standard Minecraft location predicates see the Nether boundary through the world floor as `minecraft:the_nether`. Blocks above the boundary count as `minecraft:overworld`. This applies to existing chunks, even in imported biomes without Nether tags.
 
 * Advancement conditions, loot tables and data packs using location predicates work automatically. An Overworld-only location condition stops matching underground in this range. Other conditions, including explicit height limits, still apply.
 * Crossing the boundary in either direction triggers the corresponding `minecraft:changed_dimension` advancement criteria once per crossing. The check runs per living, non-spectating player on server ticks. Joining underground does not simulate travel.
@@ -764,11 +794,11 @@ python3 build.py build/deps/libraries --test --modules industry inhabitants
 python3 build.py build/deps/libraries --upgrade-from /path/to/the-long-descent-1.21.1-2.3.4.jar --create /path/to/create.jar --beyond
 ```
 
-`--modules` selects which companions are installed in the temporary test instance. An empty list tests core alone. Omitting the flag runs the full suite. The upgrade test writes synthetic 2.3.4 data and reads it in a separate 3.0.0 process. Use `--reuse` only after a fresh full build.
+`--modules` selects which companions are installed in the temporary test instance. An empty list tests core alone. Omitting the flag runs the full suite. The upgrade test writes synthetic 2.3.4 data and reads it in a separate process using the new build. Use `--reuse` only after a fresh full build.
 
 The optional `--test-models` check bakes the lift, spindle, three rotating machine parts, five railway and cabin models and 29 creature meshes, checks shaft clearance and samples motion without a display. To edit the creatures, change `tools/creatures.py` and run `python3 tools/creatures.py` to regenerate the checked-in JSON rigs and PNG atlases. Regenerate the lift art with `python3 tools/lifts.py` and the settlement art with `python3 tools/market.py`. Run `python3 tools/industry.py` for the industrial art and recipes, then `python3 tools/rail.py` for the railway assets, recipes and guide entries. The animations live in `descent/client/Rig.java` and `descent/client/CabinRenderer.java`.
 
-Run the optional integration tests on Linux with Java 21. Add `--beyond` to any server run to exercise the Y −2032 preset. Without it, tests use the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
+Run the optional integration tests on Linux with Java 21. Use `--test --hadal` for the trench, chunk serialization, structure and Nether boundary tests. Use `--test --vanilla-nether` to check the separate dimension and immediate portal access. Use `--test --beyond` for Beyond Bedrock. The default is the original preset. The expanded test checks serialized chunks, the old floor crossing, a deep portal, vault rides and the Heart upgrade. Rebuild the reef art, mining tags and upgrade recipe with `python3 tools/reef.py`. Use `--java /absolute/path/to/java` to select a runtime.
 
 ```sh
 python3 build.py build/deps/libraries --test

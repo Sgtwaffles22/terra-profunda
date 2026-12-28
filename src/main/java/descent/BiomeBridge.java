@@ -56,9 +56,14 @@ final class BiomeBridge {
     final Set<Holder<Biome>> possible;
     final Map<ResourceKey<Biome>, Block> floors;
 
-    private Pool(int percent, Collection<Rule> rules, Set<Holder<Biome>> possible, boolean caves) {
-      bottom = caves ? -248 : Depth.BEYOND >> 2;
-      rows = new Row[(caves ? -18 : -252) - bottom + 1];
+    private Pool(
+        int percent,
+        Collection<Rule> rules,
+        Set<Holder<Biome>> possible,
+        boolean caves,
+        Strata source) {
+      bottom = caves ? (source.hadal ? -442 : -248) : Depth.BEYOND >> 2;
+      rows = new Row[(caves ? -18 : source.hadal ? -447 : -252) - bottom + 1];
       this.percent = percent;
       this.possible = Collections.unmodifiableSet(new LinkedHashSet<>(possible));
       var materials = new HashMap<ResourceKey<Biome>, Block>();
@@ -127,7 +132,7 @@ final class BiomeBridge {
       for (String id : config.exclude) entries.remove(ResourceLocation.parse(id));
       var accepted = new ArrayList<Rule>();
       var possible = new LinkedHashSet<>(source.possibleBiomes());
-      if (config.regionPercent == 0) entries.clear();
+      if (!source.integrated || config.regionPercent == 0) entries.clear();
       for (var entry : entries.entrySet()) {
         var id = entry.getKey();
         if (id.getNamespace().equals("minecraft") || id.getNamespace().equals("descent")) continue;
@@ -156,10 +161,11 @@ final class BiomeBridge {
         }
         if (!compatible(stem.generator(), possible, holder)) continue;
         possible.add(holder);
-        accepted.add(new Rule(holder, ex.minY, ex.maxY, ex.weight, floor));
+        accepted.add(
+            new Rule(holder, source.height(ex.minY), source.height(ex.maxY), ex.weight, floor));
       }
       if (!accepted.isEmpty())
-        source.install(new Pool(config.regionPercent, accepted, possible, false));
+        source.install(new Pool(config.regionPercent, accepted, possible, false, source));
       LOG.info(
           "Long Descent Nether biome pool ({}%): {}",
           config.regionPercent,
@@ -172,7 +178,7 @@ final class BiomeBridge {
     caves(access, stem.generator(), source);
     stem.generator().refreshFeaturesPerStep();
     StructureBridge.load(access, source);
-    MobBridge.load(access, source);
+    if (source.integrated) MobBridge.load(access, source);
     FeatureBridge.load(access, source);
   }
 
@@ -252,9 +258,10 @@ final class BiomeBridge {
         }
         if (!possible.contains(holder) && !compatible(gen, possible, holder)) continue;
         possible.add(holder);
-        accepted.add(new Rule(holder, ex.minY, ex.maxY, ex.weight, floor));
+        accepted.add(
+            new Rule(holder, source.height(ex.minY), source.height(ex.maxY), ex.weight, floor));
       }
-      source.caves = new Pool(config.regionPercent, accepted, possible, true);
+      source.caves = new Pool(config.regionPercent, accepted, possible, true, source);
       LOG.info("Long Descent cave mix: {}", source.caves.floors.keySet());
     } catch (Exception e) {
       LOG.error("Cannot load {}. Using original cave mix.", path, e);

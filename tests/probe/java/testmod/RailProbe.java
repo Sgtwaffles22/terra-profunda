@@ -264,7 +264,16 @@ final class RailProbe {
           l.getBlockState(at).is(Blocks.RAIL)
               && l.isEmptyBlock(at.above())
               && l.isEmptyBlock(at.above(2)),
-          "broken rail " + d + " " + l.getBlockState(at) + " " + l.getBlockState(at.above()));
+          "broken rail "
+              + d
+              + " "
+              + l.getBlockState(at)
+              + " "
+              + l.getBlockState(at.above())
+              + " at "
+              + at
+              + " overhead "
+              + l.getBlockState(at.above(2)));
       if (create)
         require(
             l.getBlockState(at.south()).is(block("create:track")),

@@ -22,7 +22,24 @@ abstract class TerrainMixin {
       ChunkAccess c,
       org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
     if (descent.Depth.supported(c.getMinBuildHeight())
-        && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source)
+        && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source) {
       Terrain.build(c, region.getSeed(), structures, region.registryAccess(), source);
+    }
+  }
+
+  @Inject(method = "applyCarvers", at = @At("RETURN"))
+  private void oceans(
+      WorldGenRegion region,
+      long seed,
+      RandomState random,
+      net.minecraft.world.level.biome.BiomeManager biomes,
+      StructureManager structures,
+      ChunkAccess c,
+      GenerationStep.Carving step,
+      org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    if (step == GenerationStep.Carving.AIR
+        && c.getMinBuildHeight() == Depth.BEYOND
+        && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source
+        && source.hadal) HadalOcean.carve(c, random.sampler(), source);
   }
 }

@@ -33,8 +33,9 @@ final class MechanicsProbe {
   }
 
   static void check(ServerLevel level, ServerPlayer player) {
-    for (int y : new int[] {-999, -1000}) {
-      boolean hot = y <= -1000;
+    int top = descent.Depth.netherTop(level);
+    for (int y : new int[] {top + 1, top}) {
+      boolean hot = y <= top;
       BlockPos p = new BlockPos(40, y, 40);
       arena(level, p);
       require(NetherRegion.mechanicsAt(level, p).ultraWarm() == hot, "heat " + y);
@@ -145,7 +146,7 @@ final class MechanicsProbe {
       }
       System.out.println("PROBE bed and anchor Y " + y);
     }
-    for (int y : new int[] {-990, -1050}) {
+    for (int y : new int[] {top + 10, top - 50}) {
       var start = new BlockPos(41, y, 35);
       for (int x = -1; x <= 9; x++) {
         var pos = start.east(x);
@@ -164,10 +165,10 @@ final class MechanicsProbe {
         reach = x;
         level.getFluidState(pos).tick(level, pos);
       }
-      require(reach == (y <= -1000 ? 7 : 3), "lava reach " + y + " " + reach);
+      require(reach == (y <= top ? 7 : 3), "lava reach " + y + " " + reach);
       System.out.println("PROBE horizontal lava reached " + reach + " blocks at Y " + y);
     }
-    var p = new BlockPos(56, -999, 56);
+    var p = new BlockPos(56, top + 1, 56);
     arena(level, p);
     level.setBlock(p.below(), Blocks.AIR.defaultBlockState(), 3);
     level.setBlock(p, Blocks.WATER.defaultBlockState(), 3);

@@ -2,7 +2,7 @@
 import json
 import shutil
 
-VERSION = '3.0.0'
+VERSION = '3.1.0'
 ADDONS = ('industry', 'inhabitants', 'creatures', 'exploration')
 DESCRIPTIONS = {
     'industry': 'Physical lifts, tunnel borers, railways, freight and optional Create power.',

@@ -8,8 +8,12 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 
 final class StorageProbe {
   static void check(ServerLevel level) {
+    check(level, level.getChunk(0, 0));
+  }
+
+  static void check(ServerLevel level, net.minecraft.world.level.chunk.LevelChunk source) {
     var info = new RegionStorageInfo("probe", level.dimension(), "chunk");
-    var source = level.getChunk(0, 0);
+
     var tag = ChunkSerializer.write(level, source);
     var copy = ChunkSerializer.read(level, level.getPoiManager(), info, source.getPos(), tag);
     for (int i = 0; i < source.getSections().length; i++) {

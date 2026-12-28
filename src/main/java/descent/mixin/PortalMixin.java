@@ -22,14 +22,16 @@ abstract class PortalMixin {
       BlockPos pos,
       net.minecraft.util.RandomSource random,
       CallbackInfo ci) {
-    if (Gates.active(level)) ci.cancel();
+    if (Gates.integrated(level)) ci.cancel();
   }
 
   @Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
   private void check(BlockState state, Level level, BlockPos pos, Entity e, CallbackInfo ci) {
-    if (level instanceof ServerLevel l && Gates.active(l) && !Gates.allowed(e)) {
+    if (level instanceof ServerLevel l && Gates.integrated(l) && !Gates.allowed(e)) {
       if (e instanceof ServerPlayer p && p.tickCount % 20 == 0)
-        p.displayClientMessage(Component.translatable("descent.locked"), true);
+        p.displayClientMessage(
+            Component.translatable("descent.locked", Integer.toString(descent.Depth.netherTop(l))),
+            true);
       ci.cancel();
     }
   }
@@ -37,6 +39,6 @@ abstract class PortalMixin {
   @Inject(method = "getPortalDestination", at = @At("HEAD"), cancellable = true)
   private void route(
       ServerLevel level, Entity e, BlockPos pos, CallbackInfoReturnable<DimensionTransition> ci) {
-    if (Gates.active(level)) ci.setReturnValue(Gates.travel(level, e, pos));
+    if (Gates.integrated(level)) ci.setReturnValue(Gates.travel(level, e, pos));
   }
 }

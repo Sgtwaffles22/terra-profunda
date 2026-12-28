@@ -17,7 +17,9 @@ public final class GuideReader {
         level.dimension() == Level.OVERWORLD && Depth.matches(level)
             ? level.getMinBuildHeight()
             : 0;
-    var pages = new java.util.ArrayList<>(GuidePages.build(floor, player.getBlockY()));
+    var pages =
+        new java.util.ArrayList<>(
+            GuidePages.build(floor, player.getBlockY(), Depth.hadal(level), Depth.separate(level)));
     FieldNotes.journal(pages, Journal.read(player));
     FieldNotes.recipes(pages, level);
     Minecraft.getInstance().setScreen(new BookViewScreen(new BookViewScreen.BookAccess(pages)));

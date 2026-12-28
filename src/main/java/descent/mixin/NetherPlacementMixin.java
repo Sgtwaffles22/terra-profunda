@@ -40,7 +40,8 @@ abstract class NetherPlacementMixin {
       RandomSource random,
       BlockPos origin,
       CallbackInfoReturnable<Stream<BlockPos>> result) {
-    if (!(ctx.generator().getBiomeSource() instanceof Strata)
+    if (!(ctx.generator().getBiomeSource() instanceof Strata source)
+        || !source.integrated
         || !descent.Depth.supported(ctx.getMinBuildHeight())
         || ctx.topFeature().isEmpty()) return;
     var id =
@@ -54,7 +55,7 @@ abstract class NetherPlacementMixin {
     var chunk = ctx.getLevel().getChunk(origin);
     var positions = Stream.<BlockPos>builder();
     var pos = new BlockPos.MutableBlockPos();
-    for (int top = -1001; top > ctx.getMinBuildHeight(); top -= 32) {
+    for (int top = source.top() - 1; top > ctx.getMinBuildHeight(); top -= 32) {
       int attempts = count.sample(random);
       for (int n = 0; n < attempts; n++) {
         int x = origin.getX() + random.nextInt(16), z = origin.getZ() + random.nextInt(16);

@@ -11,7 +11,13 @@ import net.minecraft.world.level.dimension.DimensionType;
 
 /** Position-aware gameplay checks. Never use the result to look up a world or store a position. */
 public final class NetherRegion {
+  /** Highest possible boundary, retained for fast rejection and API compatibility. */
   public static final int TOP = -1000;
+
+  /** One below the build floor if this preset uses a separate Nether. */
+  public static int top(Level level) {
+    return descent.Depth.netherTop(level);
+  }
 
   private NetherRegion() {}
 
@@ -24,7 +30,7 @@ public final class NetherRegion {
       return level.dimension() == Level.NETHER
           || (level.dimension() == Level.OVERWORLD
               && descent.Depth.matches(level)
-              && pos.getY() <= TOP
+              && pos.getY() <= top(level)
               && pos.getY() >= level.getMinBuildHeight());
     }
     return false;
@@ -56,8 +62,10 @@ public final class NetherRegion {
   /** Returns the local dimension for a block Y, including during world generation. */
   public static ResourceKey<Level> dimensionAt(ServerLevelAccessor world, int blockY) {
     var level = world.getLevel();
-    if (blockY <= TOP && blockY >= level.getMinBuildHeight() && Gates.active(level))
-      return Level.NETHER;
+    if (blockY <= TOP
+        && blockY >= level.getMinBuildHeight()
+        && Gates.integrated(level)
+        && blockY <= top(level)) return Level.NETHER;
     return level.dimension();
   }
 }

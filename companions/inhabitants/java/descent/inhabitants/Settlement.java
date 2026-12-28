@@ -75,9 +75,20 @@ public final class Settlement extends Structure implements descent.api.Landmark 
 
   @Override
   protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-    if (!(ctx.biomeSource() instanceof Strata)) return Optional.empty();
+    if (!(ctx.biomeSource() instanceof Strata source)) return Optional.empty();
     int y = TOP[index] - 18 - ctx.random().nextInt(TOP[index] - BOTTOM[index] - 36);
+    if (source.hadal && index >= 4) y = (index == 4 ? -1804 : -1908) - ctx.random().nextInt(19);
     var origin = ctx.chunkPos().getMiddleBlockPosition(y);
+    if (source.hadal && index < 4) {
+      int dx = Links.transport != null ? 80 : 18, dz = Links.transport != null ? 24 : 18;
+      if (HadalOcean.overlaps(
+          ctx.randomState().sampler(),
+          origin.getX() - dx,
+          origin.getZ() - dz,
+          origin.getX() + dx,
+          origin.getZ() + dz,
+          y + 14)) return Optional.empty();
+    }
     return Optional.of(new GenerationStub(origin, b -> b.addPiece(new Market(origin, index))));
   }
 

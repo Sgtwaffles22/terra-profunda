@@ -236,7 +236,7 @@ public final class Citizen extends AbstractVillager implements Links.Resident {
       for (int i = -1; i <= 1; i++) {
         var mob =
             Links.mob(
-                home().getY() <= -1000
+                home().getY() <= Depth.netherTop(l)
                     ? "ashen_legion"
                     : home().getY() < -500 ? "ironbound_raider" : "hollowed",
                 l);

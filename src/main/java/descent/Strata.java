@@ -26,6 +26,12 @@ public final class Strata extends BiomeSource {
               i.group(
                       BiomeSource.CODEC.fieldOf("surface").forGetter((Strata s) -> s.surface),
                       Biome.CODEC.listOf(6, 6).fieldOf("layers").forGetter((Strata s) -> s.layers),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("hadal", false)
+                          .forGetter(s -> s.hadal),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("integrated_nether", true)
+                          .forGetter(s -> s.integrated),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -33,6 +39,27 @@ public final class Strata extends BiomeSource {
           "descent:crimson_rift", List.of("minecraft:crimson_forest", "minecraft:warped_forest"),
           "descent:soul_catacombs", List.of("minecraft:soul_sand_valley"),
           "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
+  public final boolean hadal, integrated;
+
+  public int top() {
+    return hadal ? Depth.HADAL_TOP : -1000;
+  }
+
+  // Existing integration files are authored in classic Y coordinates. Keep the
+  // surface, lava sea and reef fixed and scale the two intervening ranges.
+  public int height(int y) {
+    if (!hadal || y >= -64 || y <= -1952) return y;
+    if (y > -1000) return -64 + (int) Math.round((y + 64) * 1712.0 / 935);
+    return Depth.HADAL_TOP + (int) Math.round((y + 1000) * 175.0 / 952);
+  }
+
+  public int bandAt(int y) {
+    if (!hadal) return band(y);
+    return y > -533
+        ? 0
+        : y > -1119 ? 1 : y > Depth.HADAL_TOP ? 2 : y > -1836 ? 3 : y > -1898 ? 4 : 5;
+  }
+
   private final BiomeSource surface;
   private final List<Holder<Biome>> layers;
   private final List<Holder<Biome>> nether;
@@ -44,8 +71,15 @@ public final class Strata extends BiomeSource {
           Biomes.SOUL_SAND_VALLEY,
           Biomes.BASALT_DELTAS);
 
-  private Strata(BiomeSource surface, List<Holder<Biome>> layers, HolderGetter<Biome> registry) {
+  private Strata(
+      BiomeSource surface,
+      List<Holder<Biome>> layers,
+      boolean hadal,
+      boolean integrated,
+      HolderGetter<Biome> registry) {
     this.surface = surface;
+    this.hadal = hadal;
+    this.integrated = integrated;
     this.layers = List.copyOf(layers);
     this.nether = VANILLA.stream().<Holder<Biome>>map(registry::getOrThrow).toList();
   }
@@ -75,6 +109,7 @@ public final class Strata extends BiomeSource {
   }
 
   boolean undergroundNether(Holder<Biome> h) {
+    if (!integrated) return false;
     return nether.contains(h)
         || layers.subList(3, 6).contains(h)
         || floor(h.unwrapKey().orElseThrow()) != null;
@@ -107,6 +142,8 @@ public final class Strata extends BiomeSource {
   }
 
   protected Stream<Holder<Biome>> collectPossibleBiomes() {
+    if (!integrated)
+      return Stream.concat(surface.possibleBiomes().stream(), layers.stream().limit(3));
     return Stream.concat(
         surface.possibleBiomes().stream(), Stream.concat(layers.stream(), nether.stream()));
   }
@@ -158,7 +195,7 @@ public final class Strata extends BiomeSource {
   public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
     if (y >= -16) return surface.getNoiseBiome(x, y, z, sampler);
     // Leave two cells for Minecraft's fuzzy boundary at the portal threshold.
-    if (y <= -252) {
+    if (integrated && y <= (hadal ? -447 : -252)) {
       long hash = region(x, y, z, climateSalt(sampler));
       var active = pool;
       if (active != null) {
@@ -169,11 +206,16 @@ public final class Strata extends BiomeSource {
       if (choice < nether.size()) return nether.get(choice);
     }
     var mix = caves;
-    if (mix != null && y >= -248 && y <= -18) {
+    if (mix != null && y >= (hadal ? -442 : -248) && y <= -18) {
       long hash = region(x, y, z, climateSalt(sampler) ^ 0x65b94923L);
       var pick = mix.choose(y, hash);
       if (pick != null) return pick;
     }
-    return layers.get(band(y * 4));
+    return layers.get(terrainBand(y * 4));
+  }
+
+  // Keep all six ore tiers in either mode, using cave rock and biomes in the separate preset.
+  int terrainBand(int y) {
+    return integrated ? bandAt(y) : Math.min(2, bandAt(y));
   }
 }

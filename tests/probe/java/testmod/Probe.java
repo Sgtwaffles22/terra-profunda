@@ -90,6 +90,10 @@ public class Probe {
       GenerationBenchmark.run(l);
       return;
     }
+    if (Boolean.getBoolean("descentprobe.hadal")) {
+      HadalProbe.check(l);
+      return;
+    }
     ModulesProbe.check(l);
     CreativeProbe.check(l);
     if (ModulesProbe.has("exploration")) GuideProbe.check(l);

@@ -125,10 +125,11 @@ public final class Guild {
       var stack = player.getItemInHand(hand);
       if (!(level instanceof ServerLevel l)) return InteractionResultHolder.success(stack);
       int i = 0;
-      while (i < 5 && player.getBlockY() <= Settlement.TOP[i]) i++;
+      while (i < 5 && player.getBlockY() <= (Depth.hadal(l) && i == 4 ? -1790 : Settlement.TOP[i]))
+        i++;
       if (player.isShiftKeyDown()) i = Math.max(0, i - 1);
       if (ModList.get().isLoaded("descent_exploration")
-          && player.getBlockY() <= -1850
+          && player.getBlockY() <= (Depth.hadal(l) ? -1890 : -1850)
           && !player.isShiftKeyDown()) i = 6;
       var dest = Settlement.locate(l, player.blockPosition(), i);
       if (dest == null) {

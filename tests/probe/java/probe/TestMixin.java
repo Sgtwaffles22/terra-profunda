@@ -33,7 +33,13 @@ abstract class TestMixin {
     return ResourceKey.create(
         Registries.WORLD_PRESET,
         ResourceLocation.parse(
-            Boolean.getBoolean("descentprobe.beyond") ? "descent:beyond" : "descent:long_descent"));
+            Boolean.getBoolean("descentprobe.separate")
+                ? "descent:hadal_vanilla"
+                : Boolean.getBoolean("descentprobe.hadal")
+                    ? "descent:hadal"
+                    : Boolean.getBoolean("descentprobe.beyond")
+                        ? "descent:beyond"
+                        : "descent:long_descent"));
   }
 
   @Inject(

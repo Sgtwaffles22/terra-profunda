@@ -75,6 +75,12 @@ public final class LocateCommand {
     var target =
         level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(key).orElse(null);
     var strata = (Strata) level.getChunkSource().getGenerator().getBiomeSource();
+    if (!strata.integrated
+        && (key == BuiltinStructures.FORTRESS || key == BuiltinStructures.BASTION_REMNANT)) {
+      source.sendFailure(
+          Component.literal("Use /locate structure in the separate Nether for this world."));
+      return 0;
+    }
     if (target == null
         || (key != BuiltinStructures.FORTRESS
             && key != BuiltinStructures.BASTION_REMNANT

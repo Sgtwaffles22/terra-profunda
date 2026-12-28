@@ -24,6 +24,10 @@ public final class Gates {
         && l.getChunkSource().getGenerator().getBiomeSource() instanceof Strata;
   }
 
+  public static boolean integrated(ServerLevel level) {
+    return active(level) && !Depth.separate(level);
+  }
+
   private static boolean completed(ServerPlayer p, ResourceLocation id) {
     var a = p.serverLevel().getServer().getAdvancements().get(id);
     return a != null && p.getAdvancements().getOrStartProgress(a).isDone();
@@ -35,7 +39,7 @@ public final class Gates {
   }
 
   public static void tick(ServerPlayer p) {
-    if (p.isSpectator() || !p.isAlive() || !active(p.serverLevel())) {
+    if (p.isSpectator() || !p.isAlive() || !integrated(p.serverLevel())) {
       if (p.hasData(Descent.WAS_BELOW)) p.removeData(Descent.WAS_BELOW);
       return;
     }
@@ -98,7 +102,7 @@ public final class Gates {
   }
 
   public static DimensionTransition travel(ServerLevel l, Entity e, BlockPos origin) {
-    if (!allowed(e)) return null;
+    if (!integrated(l) || !allowed(e)) return null;
     var state = l.getBlockState(origin);
     if (state.getBlock() != Blocks.NETHER_PORTAL) return null;
     var axis = state.getValue(NetherPortalBlock.AXIS);
@@ -111,11 +115,14 @@ public final class Gates {
     for (int i = 0;
         i < 20 && l.getBlockState(origin.below()).getBlock() == Blocks.NETHER_PORTAL;
         i++) origin = origin.below();
-    boolean down = origin.getY() > -1000;
+    int boundary = Depth.netherTop(l);
+    boolean down = origin.getY() > boundary;
     int x = origin.getX(), z = origin.getZ();
     // Preserve the horizontal column and prefer existing frames over empty space.
     BlockPos dest = null;
-    for (int y = down ? -1002 : 318; y >= (down ? l.getMinBuildHeight() + 1 : -999); y--) {
+    for (int y = down ? boundary - 2 : 318;
+        y >= (down ? l.getMinBuildHeight() + 1 : boundary + 1);
+        y--) {
       var b = new BlockPos(x, y, z);
       if (l.getBlockState(b).getBlock() == Blocks.NETHER_PORTAL
           && l.getBlockState(b.above()).getBlock() == Blocks.NETHER_PORTAL
@@ -132,7 +139,7 @@ public final class Gates {
                   -60,
                   l.getHeight(
                       net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z));
-      int high = down ? -1004 : 315;
+      int high = down ? boundary - 4 : 315;
       for (int y = down ? high : low; y >= low && y <= high; y += down ? -1 : 1) {
         var b = new BlockPos(x, y, z);
         if (!l.getBlockState(b).isAir()) continue;

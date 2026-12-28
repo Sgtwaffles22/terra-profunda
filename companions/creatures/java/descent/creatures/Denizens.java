@@ -286,11 +286,13 @@ public final class Denizens {
         return InteractionResult.FAIL;
       var l = p.serverLevel();
       int y = pos.getY();
-      boolean king = y <= -1660;
+      boolean ocean = Depth.hadal(l);
+      boolean king = y <= (ocean ? -1898 : -1660);
       if (!Gates.active(l)
-          || (!king && (y > -640 || y <= -1000))
+          || (!king && (y > (ocean ? -1119 : -640) || y <= Depth.netherTop(l)))
           || l.getDifficulty() == Difficulty.PEACEFUL) {
-        p.displayClientMessage(Component.translatable("descent.bell.depth"), true);
+        p.displayClientMessage(
+            Component.translatable(ocean ? "descent.bell.hadal" : "descent.bell.depth"), true);
         return InteractionResult.FAIL;
       }
       boolean iron =

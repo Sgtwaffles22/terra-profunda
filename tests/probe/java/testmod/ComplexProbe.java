@@ -57,7 +57,9 @@ final class ComplexProbe {
             "missing or duplicate complex at " + pos);
         var start = isFort ? fort : bastion;
         var bounds = start.getBoundingBox();
-        require(bounds.maxY() < -1000 && bounds.minY() > -1952, "out of bounds " + bounds);
+        require(
+            bounds.maxY() < descent.Depth.netherTop(l) && bounds.minY() > -1952,
+            "out of bounds " + bounds);
         require(start.getPieces().size() > 1, "truncated complex");
         if (isFort) {
           forts++;
@@ -82,7 +84,7 @@ final class ComplexProbe {
     checkBlock(l, chests, "minecraft:chests/nether_bridge", f.value());
     checkBlock(l, ruins, "minecraft:chests/bastion_", b.value());
     var pig = net.minecraft.world.entity.EntityType.PIGLIN_BRUTE.create(l);
-    pig.setPos(5, -1350, 5);
+    pig.setPos(5, descent.Depth.netherTop(l) - 80, 5);
     require(!pig.isConverting(), "bastion guard converting");
     pig.setPos(5, 65, 5);
     require(pig.isConverting(), "surface rules changed");
@@ -92,7 +94,7 @@ final class ComplexProbe {
     for (ChunkPos pos : candidates) {
       var chunk = l.getChunk(pos.x, pos.z);
       for (var block : chunk.getBlockEntitiesPos()) {
-        if (block.getY() >= -1000) continue;
+        if (block.getY() >= descent.Depth.netherTop(l)) continue;
         var tag = chunk.getBlockEntityNbtForSaving(block, l.registryAccess());
         if (tag == null) continue;
         var id = tag.getString("LootTable");

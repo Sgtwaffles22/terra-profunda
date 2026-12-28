@@ -49,10 +49,17 @@ public class GuideLayout {
                     })
                     + (s.isBold() ? 1 : 0));
     boolean overflow = false;
-    for (int mask = 0; mask < 8; mask++)
+    for (int mask = 0; mask < 24; mask++)
       for (int floor : new int[] {-2032, -2000, 0}) {
         var pages =
-            GuidePages.build(floor, -2024, (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0);
+            GuidePages.build(
+                floor,
+                -2024,
+                (mask & 1) != 0,
+                (mask & 2) != 0,
+                (mask & 4) != 0,
+                mask >= 8 && floor == -2032,
+                mask >= 16 && floor == -2032);
         var book = new BookViewScreen.BookAccess(pages);
         int n = book.getPageCount();
         if (mask == 7 && n != (floor == -2032 ? 51 : 50)) throw new AssertionError(n);

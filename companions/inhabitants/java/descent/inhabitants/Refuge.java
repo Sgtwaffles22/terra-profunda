@@ -66,6 +66,14 @@ public final class Refuge extends Structure implements descent.api.Landmark {
       return Optional.empty();
     int y = inhabited ? -132 - ctx.random().nextInt(320) : -565 - ctx.random().nextInt(299);
     var center = ctx.chunkPos().getMiddleBlockPosition(y);
+    if (((Strata) ctx.biomeSource()).hadal
+        && HadalOcean.overlaps(
+            ctx.randomState().sampler(),
+            center.getX() - 7,
+            center.getZ() - 7,
+            center.getX() + 7,
+            center.getZ() + 7,
+            y + 7)) return Optional.empty();
     return Optional.of(new GenerationStub(center, b -> b.addPiece(new Hall(center, inhabited))));
   }
 

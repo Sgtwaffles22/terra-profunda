@@ -107,7 +107,7 @@ final class MobBridge {
                     && data.getWeight().asInt() > 0)
                   rules.merge(
                       data.type,
-                      new Rule(data, Depth.BEYOND, -1000),
+                      new Rule(data, Depth.BEYOND, source.top()),
                       (a, b) -> a.data.getWeight().asInt() >= b.data.getWeight().asInt() ? a : b);
           }
         }
@@ -120,7 +120,7 @@ final class MobBridge {
                 h -> {
                   var type = h.value();
                   if (!thirdParty(type) || !eligible(type) || nativeTypes.contains(type)) return;
-                  var rule = new Rule(new SpawnerData(type, 5, 1, 2), Depth.BEYOND, -1000);
+                  var rule = new Rule(new SpawnerData(type, 5, 1, 2), Depth.BEYOND, source.top());
                   for (var rules : additions.values()) rules.put(type, rule);
                 });
       }
@@ -155,7 +155,10 @@ final class MobBridge {
         }
         replace.add(type);
         var rule =
-            new Rule(new SpawnerData(type, ex.weight, ex.minCount, ex.maxCount), ex.minY, ex.maxY);
+            new Rule(
+                new SpawnerData(type, ex.weight, ex.minCount, ex.maxCount),
+                source.height(ex.minY),
+                source.height(ex.maxY));
         for (var rules : additions.values()) rules.remove(type);
         for (var h : matches) additions.get(h).put(type, rule);
       }
@@ -207,7 +210,8 @@ final class MobBridge {
         || y < Depth.BEYOND
         || !(event.getLevel() instanceof ServerLevel level)
         || y < level.getMinBuildHeight()
-        || !Gates.active(level)) return;
+        || !Gates.integrated(level)
+        || y > Depth.netherTop(level)) return;
     var pool = ((Strata) level.getChunkSource().getGenerator().getBiomeSource()).mobs;
     // Most packs only modify a few categories. Avoid a second fuzzy biome
     // lookup for every unrelated ambient, water or creature spawn attempt.

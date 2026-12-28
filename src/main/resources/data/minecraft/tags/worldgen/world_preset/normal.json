@@ -1,5 +1,7 @@
 {
   "values": [
+    "descent:hadal",
+    "descent:hadal_vanilla",
     "descent:beyond",
     "descent:long_descent"
   ]
