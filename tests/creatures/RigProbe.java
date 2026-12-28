@@ -95,6 +95,7 @@ public class RigProbe implements VertexConsumer {
   public static void main(String[] args) throws Exception {
     var sink = new RigProbe();
     sink.lifts();
+    WorkerGrip.verify();
     for (var part : List.of("cutter", "flywheel", "crown")) {
       var rig = load(part);
       var rest = sink.mesh(rig);

@@ -89,6 +89,20 @@ final class Rig {
     return f * f * (3 - 2 * f);
   }
 
+  // The wrench and hammer point along local -Y. Aim their heads up and forward
+  // (-Z) after posing the arm, and seat the handle through the center of the glove.
+  private void carryTool(float lift, float pitch) {
+    var arm = get("armr");
+    arm.xRot = -lift;
+    arm.yRot = .52f;
+    arm.zRot = .18f;
+    var tool = get("tool");
+    tool.setPos(0, 3.8f, -.5f);
+    // Limit the back swing so the hammer handle cannot pass through the sleeve.
+    tool.xRot = Math.min(1.97f, pitch - arm.xRot - get("handr").xRot);
+    tool.yRot = .17f;
+  }
+
   void market(
       float time,
       float stride,
@@ -133,16 +147,20 @@ final class Rig {
       }
       case "machinist" -> {
         get("ratchet").zRot = time * .16f;
-        arm.xRot -= .63f + .22f * sin(time * .32f);
-        off.xRot -= .5f;
-        tool.zRot = .27f * sin(time * .32f);
+        float turn = sin(time * .32f);
+        carryTool(.78f + .1f * turn - .18f * step + .19f * hit, .69f - .1f * turn + .18f * hit);
+        off.xRot = -.65f - .18f * step - .38f * nod;
+        token.xRot = -off.xRot + .18f;
+        token.z = -3.2f;
       }
       case "mining_foreman" -> {
-        off.xRot -= 1f;
-        token.xRot = .7f;
+        carryTool(
+            .68f - .16f * step + .22f * nod + .14f * hit,
+            .93f + .05f * breathe - .06f * nod + .07f * hit);
+        off.xRot = -1.08f - .15f * step - .22f * nod;
+        token.xRot = -off.xRot - .15f;
+        token.z = -3.1f;
         face.xRot += .33f + .18f * breathe;
-        arm.xRot -= .4f + .65f * nod;
-        tool.zRot = .3f * breathe;
       }
       case "engineer" -> {
         tool.zRot = .36f * sin(time * .19f) + nod;
