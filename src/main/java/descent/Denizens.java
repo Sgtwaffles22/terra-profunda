@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.*;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.registries.*;
 
@@ -54,6 +55,18 @@ public final class Denizens {
   }
 
   static void register(IEventBus bus, DeferredRegister.Items items) {
+    items.register(
+        "frost_weaver_spawn_egg",
+        () -> new DeferredSpawnEggItem(WEAVER, 0x284160, 0xA2F5FF, new Item.Properties()));
+    items.register(
+        "ember_wisp_spawn_egg",
+        () -> new DeferredSpawnEggItem(EMBER, 0xA03922, 0xFFD449, new Item.Properties()));
+    items.register(
+        "lost_foreman_spawn_egg",
+        () -> new DeferredSpawnEggItem(FOREMAN, 0x414856, 0xC6CED3, new Item.Properties()));
+    items.register(
+        "cinder_king_spawn_egg",
+        () -> new DeferredSpawnEggItem(KING, 0x381823, 0xFF912F, new Item.Properties()));
     bus.addListener(Denizens::attributes);
     bus.addListener(Denizens::placements);
     items.registerItem(

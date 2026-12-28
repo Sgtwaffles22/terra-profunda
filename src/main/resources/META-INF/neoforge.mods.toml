@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="descent"
-version="1.0.0"
+version="1.0.1"
 displayName="The Long Descent"
 description="Six strata beneath the Overworld. Dig into the Nether to awaken your portals."
 [[mixins]]

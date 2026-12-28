@@ -2,14 +2,14 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download 1.0.0](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.0.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download 1.0.1](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v1.0.1) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 [Lift instructions](#riding-the-lift) · [New biomes](#the-deep-wilderness) · [Boss fights](#creatures-and-boss-challenges) · [Equipment](#expedition-equipment) · [Settings](#client-and-server-performance)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-1.0.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-1.0.1.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -18,6 +18,12 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
 
 **Upgrading from 0.12.0 or earlier** — Back up your save. Using a bed at Y −1000 or deeper now causes an explosion, even in an existing base. If your spawn was set there, [set a new spawn](#nether-mechanics) before exploring.
+
+## Creative inventory
+
+Open **The Long Descent** tab with the Lift Station icon. The six ores sit directly above their matching shards, from Verdite through Sunheart. Gear, Deepsteel and boss trophies occupy the right-hand slots. The bottom row contains the Lift Station, Resonance Bell and four spawn eggs. You can also use Creative Search. The dedicated tab replaces the old list in Ingredients.
+
+Spawn eggs let you test Frost Weavers, Ember Wisps, the Lost Foreman and the Cinder King directly. In survival, use the Resonance Bell to challenge bosses. Build a pair of stations to summon the moving lift.
 
 ## Riding the lift
 
@@ -79,7 +85,7 @@ The structure and feature settings below also accept cave ranges. Set both minY 
 
 ## Client and server performance
 
-The 1.0.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 1.0.1 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 

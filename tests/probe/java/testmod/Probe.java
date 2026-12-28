@@ -82,6 +82,7 @@ public class Probe {
       GenerationBenchmark.run(l);
       return;
     }
+    CreativeProbe.check(l);
     DimensionProbe.check(l);
     StorageProbe.check(l);
     BiomeProbe.check(l);

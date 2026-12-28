@@ -55,5 +55,10 @@
   "item.descent.descent_boots": "Descent Boots",
   "descent.lift.tip1": "Place in the floor facing a clear 1 \u00d7 1 shaft. Align red stripes.",
   "descent.lift.tip2": "Stand on top. Use pale for up or red for down. Sneak to cancel.",
-  "descent.bell.tip": "Use on chiseled deepslate at Y \u2212640 to \u2212999 or Y \u22121660 and below."
+  "descent.bell.tip": "Use on chiseled deepslate at Y \u2212640 to \u2212999 or Y \u22121660 and below.",
+  "itemGroup.descent.main": "The Long Descent",
+  "item.descent.frost_weaver_spawn_egg": "Frost Weaver Spawn Egg",
+  "item.descent.ember_wisp_spawn_egg": "Ember Wisp Spawn Egg",
+  "item.descent.lost_foreman_spawn_egg": "Lost Foreman Spawn Egg",
+  "item.descent.cinder_king_spawn_egg": "Cinder King Spawn Egg"
 }

@@ -23,7 +23,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.*;
@@ -101,18 +100,13 @@ public final class Descent {
     ATTACHMENTS.register(bus);
     BLOCKS.register(bus);
     ITEMS.register(bus);
-    bus.addListener(Descent::creative);
+    DescentTab.register(bus, ITEMS);
     NeoForge.EVENT_BUS.addListener(Descent::spawn);
     NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, MobBridge::potential);
     NeoForge.EVENT_BUS.addListener(Descent::tick);
     NeoForge.EVENT_BUS.addListener(OreBridge::reload);
     NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BiomeBridge::start);
     NeoForge.EVENT_BUS.addListener(LocateCommand::register);
-  }
-
-  private static void creative(BuildCreativeModeTabContentsEvent e) {
-    if (e.getTabKey().location().toString().equals("minecraft:ingredients"))
-      ITEMS.getEntries().forEach(i -> e.accept(i.get()));
   }
 
   private static void tick(PlayerTickEvent.Post e) {
