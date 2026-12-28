@@ -97,7 +97,9 @@ public class Probe {
     for (int y : new int[] {-100, -400, -850, -1200, -1500, -1810}) {
       String biome =
           l.getBiome(new BlockPos(8, y, 8)).unwrapKey().orElseThrow().location().toString();
-      if (y > -1000) require(biome.startsWith("descent:"), biome);
+      if (y > -1000)
+        require(
+            !l.getBiome(new BlockPos(8, y, 8)).is(net.minecraft.tags.BiomeTags.IS_NETHER), biome);
       var mobList =
           l.getBiome(new BlockPos(8, y, 8))
               .value()
@@ -226,6 +228,7 @@ public class Probe {
             + down.pos()
             + " and "
             + up.pos());
+    ExpeditionProbe.check(l, friend);
     MechanicsProbe.check(l, friend);
   }
 }

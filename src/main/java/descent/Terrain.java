@@ -47,6 +47,34 @@ public final class Terrain {
               new Palette(SOUL_SOIL, SOUL_SAND, SOUL_SAND, GLOWSTONE, BONE_BLOCK, SOUL_FIRE),
           Biomes.BASALT_DELTAS,
               new Palette(BASALT, BLACKSTONE, BASALT, GLOWSTONE, BASALT, MAGMA_BLOCK));
+  private static final Palette
+      MUSHROOM = new Palette(TUFF, ANDESITE, MYCELIUM, SHROOMLIGHT, MUSHROOM_STEM, RED_MUSHROOM),
+      JEWEL =
+          new Palette(
+              CALCITE,
+              DIORITE,
+              SMOOTH_BASALT,
+              PEARLESCENT_FROGLIGHT,
+              AMETHYST_BLOCK,
+              AMETHYST_CLUSTER),
+      LAKE = new Palette(DEEPSLATE, TUFF, CLAY, SEA_LANTERN, null, null),
+      WOOD = new Palette(TUFF, ROOTED_DIRT, MOSS_BLOCK, SHROOMLIGHT, DARK_OAK_LOG, AZALEA),
+      FROST = new Palette(PACKED_ICE, CALCITE, BLUE_ICE, SEA_LANTERN, BLUE_ICE, null),
+      FISSURE = new Palette(BASALT, BLACKSTONE, MAGMA_BLOCK, SHROOMLIGHT, BASALT, null);
+  private static final Map<String, Palette> CAVES =
+      Map.of(
+          "fungal_depths",
+          MUSHROOM,
+          "crystal_caverns",
+          JEWEL,
+          "subterranean_lakes",
+          LAKE,
+          "forgotten_forest",
+          WOOD,
+          "frozen_abyss",
+          FROST,
+          "magma_fissures",
+          FISSURE);
   private final int x0, z0;
   private final long seed;
   private final ChunkAccess c;
@@ -82,7 +110,9 @@ public final class Terrain {
   // Carve only the local chunk, while the deep geology is still being generated.
   // Leave a floor for the bastion. Fortress bridges can extend their piers downward.
   private void openCavern(BoundingBox box, boolean bridge, boolean support) {
-    if (box.maxY() >= -1000 || box.minY() <= -1952) return;
+    boolean cave = box.minY() > -1000;
+    int ceiling = cave ? -68 : -1001, bottom = cave ? -999 : -1951;
+    if (box.maxY() > ceiling || box.minY() < bottom) return;
     int reach = bridge ? 8 : 6;
     int minX = Math.max(x0, box.minX() - reach), maxX = Math.min(x0 + 15, box.maxX() + reach);
     int minZ = Math.max(z0, box.minZ() - reach), maxZ = Math.min(z0 + 15, box.maxZ() + reach);
@@ -95,13 +125,14 @@ public final class Terrain {
                 - Math.sqrt(dx * dx + dz * dz)
                 + 2 * new NoiseColumn(x / 8., z / 8., 55).at(box.minY() / 9.);
         if (margin < 0) continue;
-        int low = Math.max(-1951, box.minY() - (bridge ? (int) margin : 0));
-        int high = Math.min(-1001, box.maxY() + (int) (margin * 1.5));
+        int low = Math.max(bottom, box.minY() - (bridge ? (int) margin : 0));
+        int high = Math.min(ceiling, box.maxY() + (int) (margin * 1.5));
         int localX = x - x0, localZ = z - z0;
         if (support && dx == 0 && dz == 0) {
           // A shallow shelf supports template floors suspended over an open cave.
-          for (int y = low - 1; y >= Math.max(low - 3, -1951) && get(localX, y, localZ) == AIR; y--)
-            put(localX, y, localZ, NETHERRACK);
+          for (int y = low - 1;
+              y >= Math.max(low - 3, bottom) && get(localX, y, localZ) == AIR;
+              y--) put(localX, y, localZ, cave ? DEEPSLATE : NETHERRACK);
         }
         for (int y = low; y <= high; y++) put(localX, y, localZ, AIR);
       }
@@ -167,11 +198,25 @@ public final class Terrain {
     var first = new NoiseColumn(x / 25., z / 25., 338);
     var second = new NoiseColumn(x / 24., z / 24., 199);
     var halls = new NoiseColumn(x / 65., z / 65., 521);
+    // One jittered chamber per 192-block cell. Radii stay inside their cell so adjacent
+    // chunks agree even across the negative axes. A narrower chimney links two bands.
+    int cx = Math.floorDiv(x, 192), cz = Math.floorDiv(z, 192);
+    long key = hash(seed, cx, 431, cz);
+    double dx = x - (cx * 192 + 80 + (key & 31)), dz = z - (cz * 192 + 80 + ((key >>> 5) & 31));
+    double radial = dx * dx / 4096 + dz * dz / 3025;
+    int center = -288 - (int) ((key >>> 10) & 511);
+    double vent = 1 - (dx * dx + dz * dz) / 100;
     for (int y = -2000; y <= -64; y += 4, index += 25) {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
       double d = big.at(y / 21.) + .43 * detail.at(y / 9.) + .34 * hall - (y <= -1000 ? .15 : .29);
       d = Math.max(d, .25 - shaft);
+      if (y > -1000) {
+        double height = (y - center) / 124.;
+        d = Math.max(d, 1 - radial - height * height + .14 * detail.at(y / 9.));
+        d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
+        if (y < -904) d += .12 * (-904 - y) / 96.;
+      }
       if (y >= -76) d -= 1.6 * (y + 76) / 12.;
       if (y <= -1984) d -= (-1984 - y) * .09;
       grid[index] = d;
@@ -206,20 +251,41 @@ public final class Terrain {
   }
 
   // Cache the actual saved biome per 4x4x4 cell, avoiding a registry lookup per block.
-  private final Palette[] underground = new Palette[16 * 250];
+  private final Palette[] underground = new Palette[16 * 484];
 
   private Palette material(int x, int y, int z) {
-    if (y >= -1000) return LAYERS[Strata.band(y)];
+    if (y % 4 == 0 && (y == -1000 || y == -640 || y == -320)) return LAYERS[Strata.band(y)];
     return underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)];
   }
 
   private void fill(Strata source) {
     var imported = new java.util.HashMap<ResourceKey<Biome>, Palette>();
-    for (int y = -2000; y <= -1004; y += 4)
+    for (int y = -2000; y <= -68; y += 4)
       for (int z = 0; z < 16; z += 4)
         for (int x = 0; x < 16; x += 4) {
           var holder = c.getNoiseBiome((x0 + x) >> 2, y >> 2, (z0 + z) >> 2);
           var key = holder.unwrapKey().orElseThrow();
+          if (y >= -1000) {
+            Palette palette = LAYERS[Strata.band(y + 1)];
+            if (source.caves != null) {
+              Block base = source.caves.floors.get(key);
+              if (base != null)
+                palette =
+                    imported.computeIfAbsent(
+                        key,
+                        k -> {
+                          var own =
+                              k.location().getNamespace().equals("descent")
+                                  ? CAVES.get(k.location().getPath())
+                                  : null;
+                          return own != null
+                              ? own
+                              : new Palette(DEEPSLATE, TUFF, base, SHROOMLIGHT, null, null);
+                        });
+            }
+            underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] = palette;
+            continue;
+          }
           Block floor = source.floor(key);
           underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] =
               floor == null
@@ -271,6 +337,17 @@ public final class Terrain {
             }
             int seam = Math.floorMod(y + offset, 29);
             Block stone = seam < 5 ? palette.seam : palette.rock;
+            if (space >= 12 && y > -990 && rng.nextInt(18) == 0) {
+              int length = Math.min(space / 3, rng.nextInt(3, 14));
+              for (int t = 0; t < length; t++)
+                put(
+                    x,
+                    y + space - t,
+                    z,
+                    palette == FROST
+                        ? BLUE_ICE
+                        : palette == JEWEL ? AMETHYST_BLOCK : DRIPSTONE_BLOCK);
+            }
             if (space > 0) {
               stone = palette.floor;
               if (space >= 5
@@ -278,6 +355,19 @@ public final class Terrain {
                   && rng.nextInt(palette.floor == BASALT ? 9 : 34) == 0) {
                 int h = rng.nextInt(2, Math.min(space, 9));
                 for (int t = 1; t <= h; t++) put(x, y + t, z, palette.spire);
+                if (palette == MUSHROOM || palette == WOOD) {
+                  Block cap = palette == WOOD ? AZALEA_LEAVES : RED_MUSHROOM_BLOCK;
+                  for (int a = Math.max(0, x - 1); a <= Math.min(15, x + 1); a++)
+                    for (int b = Math.max(0, z - 1); b <= Math.min(15, z + 1); b++)
+                      if (a <= x && b <= z)
+                        set(
+                            a,
+                            y + h,
+                            b,
+                            cap == AZALEA_LEAVES
+                                ? cap.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true)
+                                : cap.defaultBlockState());
+                }
                 if (palette.spire == CRIMSON_STEM) put(x, y + h + 1, z, SHROOMLIGHT);
               } else if (space >= 2
                   && palette.plant != null
@@ -294,6 +384,7 @@ public final class Terrain {
       if (pending[i] != null) pending[i].install(c.getSections(), i);
       pending[i] = null;
     }
+    waterways();
     for (int i = 0; i < 88; i++) {
       int y = rng.nextInt(-1994, -76);
       vein(y, Descent.ore(Strata.band(y)), rng.nextInt(3, 7));
@@ -320,6 +411,45 @@ public final class Terrain {
       }
     }
     if (keep) outpost();
+  }
+
+  // A lined river follows a continuous meander. Wide bends form lakes, with a
+  // waterfall on the inside of selected bends. Basalt pools sit above the Nether.
+  private void waterways() {
+    double phase = (seed & 65535) * .0001;
+    for (int x = 0; x < 16; x++) {
+      int wx = x + x0;
+      double bend = Math.sin(wx * .027 + phase);
+      double width = 4 + 12 * Math.pow(Math.max(0, bend), 4);
+      double mid = 98 + 28 * bend + 12 * Math.sin(wx * .061 + phase);
+      for (int z = 0; z < 16; z++) {
+        int wz = z + z0;
+        double dist = Math.abs(Math.floorMod(wz, 192) - mid);
+        if (dist <= width + 4) {
+          int y = -510, depth = (int) Math.floor((width - dist) * .38);
+          boolean stream = depth >= 0;
+          int bed = stream ? y - depth - 1 : y;
+          for (int b = bed - 2; b <= bed; b++) put(x, b, z, b == bed ? CLAY : TUFF);
+          for (int b = bed + 1; b <= y; b++) put(x, b, z, WATER);
+          for (int b = 1; b <= 6 + (int) (width - dist); b++) put(x, y + b, z, AIR);
+          if (Math.floorMod(wx, 100) == 0 && Math.floorMod(wz, 192) == Math.round(mid) && stream) {
+            put(x, y + 25, z, GLOWSTONE);
+            put(x, y + 24, z, WATER);
+            for (int b = 1; b < 24; b++)
+              set(x, y + b, z, WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
+          }
+        }
+        long key = hash(seed, Math.floorDiv(wx, 96), 951, Math.floorDiv(wz, 96));
+        double dx = Math.floorMod(wx, 96) - 36 - (key & 15),
+            dz = Math.floorMod(wz, 96) - 36 - ((key >>> 4) & 15);
+        double r = dx * dx / 400 + dz * dz / 121;
+        if (r < 1.6) {
+          int y = -934 - (int) ((key >>> 12) & 31);
+          for (int t = -3; t <= 0; t++) put(x, y + t, z, t >= -1 && r < 1 ? LAVA : BLACKSTONE);
+          for (int t = 1; t <= 16 - 8 * r; t++) put(x, y + t, z, AIR);
+        }
+      }
+    }
   }
 
   private void vein(int y, Block ore, int size) {

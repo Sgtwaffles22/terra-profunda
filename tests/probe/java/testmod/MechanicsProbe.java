@@ -19,7 +19,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 final class MechanicsProbe {
   static void arena(ServerLevel level, BlockPos p) {
-    for (var b : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 3, 3)))
+    for (var b : BlockPos.betweenClosed(p.offset(-6, -1, -6), p.offset(6, 3, 6)))
       level.setBlock(
           b, (b.getY() < p.getY() ? Blocks.OBSIDIAN : Blocks.AIR).defaultBlockState(), 2);
   }
@@ -77,7 +77,9 @@ final class MechanicsProbe {
               - level.getGameTime();
       require(delay == (hot ? 10 : 30), "lava delay " + delay);
       level.getFluidState(p).tick(level, p);
-      require(level.getFluidState(p.east()).getAmount() == (hot ? 7 : 6), "lava strength " + y);
+      require(
+          level.getFluidState(p.east()).getAmount() == (hot ? 7 : 6),
+          "lava strength " + y + " " + level.getFluidState(p.east()));
       require(((LavaFluid) Fluids.LAVA).getSlopeFindDistance(level) == 2, "leaked lava context");
       System.out.println(
           "PROBE water, lava Y "

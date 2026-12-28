@@ -51,6 +51,7 @@ public final class Strata extends BiomeSource {
   }
 
   private volatile BiomeBridge.Pool pool;
+  volatile BiomeBridge.Pool caves;
   volatile MobBridge.Pool mobs = MobBridge.Pool.EMPTY;
   volatile FeatureBridge.Plan features = FeatureBridge.Plan.EMPTY;
   private volatile Map<Structure, StructureBridge.Rule> structures = Map.of();
@@ -63,6 +64,16 @@ public final class Strata extends BiomeSource {
     return structures.get(structure);
   }
 
+  boolean cave(Holder<Biome> h) {
+    var current = caves;
+    return layers.subList(0, 3).contains(h)
+        || (current != null && current.floors.containsKey(h.unwrapKey().orElseThrow()));
+  }
+
+  boolean nativeSurface(Holder<Biome> h) {
+    return surface.possibleBiomes().contains(h);
+  }
+
   boolean undergroundNether(Holder<Biome> h) {
     return nether.contains(h)
         || layers.subList(3, 6).contains(h)
@@ -70,13 +81,15 @@ public final class Strata extends BiomeSource {
   }
 
   void install(BiomeBridge.Pool pool) {
+    caves = null;
     this.pool = pool;
   }
 
   // Minecraft may have memoized the base set before the server bound its tags.
   @Override
   public Set<Holder<Biome>> possibleBiomes() {
-    var active = pool;
+    var active = caves;
+    if (active == null) active = pool;
     return active == null ? super.possibleBiomes() : active.possible;
   }
 
@@ -154,6 +167,12 @@ public final class Strata extends BiomeSource {
       }
       int choice = (int) (hash >>> 61);
       if (choice < nether.size()) return nether.get(choice);
+    }
+    var mix = caves;
+    if (mix != null && y >= -248 && y <= -18) {
+      long hash = region(x, y, z, climateSalt(sampler) ^ 0x65b94923L);
+      var pick = mix.choose(y, hash);
+      if (pick != null) return pick;
     }
     return layers.get(band(y * 4));
   }

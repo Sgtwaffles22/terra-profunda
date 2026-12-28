@@ -2,12 +2,12 @@
 
 A NeoForge mod for **Minecraft Java 1.21.1**. Your first trip to the Nether starts with a pickaxe. Descend past the old bedrock layer, collect shards that help you survive deeper caves, and reach the Nether at **Y −1000**. The bottom of the world is **Y −2000**.
 
-[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.13.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Download the alpha](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v0.14.0) · [Get NeoForge](https://neoforged.net/) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 ## Start a world
 
 1. Install NeoForge for Minecraft **1.21.1**. The tested build is **21.1.269** with Java 21.
-2. Put `the-long-descent-1.21.1-0.13.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
+2. Put `the-long-descent-1.21.1-0.14.0.jar` in the instance's `mods` directory. Use the same mod on the server and all clients. Create is optional.
 3. Choose **Create New World → World → World Type → The Long Descent**. On a dedicated server, set `level-type=descent:long_descent` in `server.properties` before generating a fresh world.
 4. Bring an iron pickaxe or better. Mine the glowing deposits, then hold use to consume a shard. Stock up on Rime before leaving the ice.
 
@@ -15,11 +15,44 @@ The preset keeps the normal build ceiling of Y 319. Existing saves retain their 
 
 **Upgrading from earlier versions** — Stop the game or server, back up your world, and replace the old JAR on the server and all clients. In a Long Descent world, travel horizontally into unexplored chunks to find the new biomes and structures. Previously generated chunks keep their terrain at every depth.
 
-**Before loading 0.13.0** — Back up your save. Using a bed at Y −1000 or deeper now causes an explosion, even in an existing base. If your spawn was set there, [set a new spawn](#nether-mechanics) before exploring.
+**Upgrading from 0.12.0 or earlier** — Back up your save. Using a bed at Y −1000 or deeper now causes an explosion, even in an existing base. If your spawn was set there, [set a new spawn](#nether-mechanics) before exploring.
+
+## Riding the lift
+
+Craft **two Lift Stations** with the following grid. Use iron ingots (I), copper ingots (C), redstone dust (R) and a piston (P).
+
+```
+I C I
+R P R
+I C I
+```
+
+1. Place stations as floor blocks in a single vertical line, at least three blocks apart. Face the shaft each time you place one. The red stripe marks the shaft side.
+2. Leave a 1 × 1 air shaft immediately beside that stripe from the lowest station's Y through two blocks above the highest station. Leave two air blocks over each station.
+3. Stand on a station. With an empty hand, right-click the **pale half to go up** or the **red half to go down**. The nearest matching station is the next stop.
+
+The moving platform carries one passenger at a time and accelerates to 12 blocks per second at 20 TPS. Sneak to cancel and return to the departure landing. A blocked route prevents departure. A blockage during travel sends you back. Keep the stations in place and guard exposed shaft edges. No power or Create dependency is required. The lift leaves the shaft empty when idle.
+
+## The Deep Wilderness
+
+In fresh chunks, tall chambers and chimneys connect the upper layers. Follow the clay riverbeds near Y −510 for pools and waterfalls. Blackstone basins hold magma near the Nether. Existing saves keep their generated terrain, which can leave seams where new terrain begins.
+
+| Additional biome | Approximate Y range |
+|---|---|
+| Fungal Depths | −100 to −400 |
+| Crystal Caverns | −250 to −600 |
+| Subterranean Lakes | −300 to −700 |
+| Forgotten Forest | −450 to −800 |
+| Frozen Abyss | −600 to −900 |
+| Magma Fissures | −800 to −999 |
+
+Edit `config/long-descent-caves.json` with the server stopped. By default 58% of eligible regions draw from the weighted `entries` at that height. Other regions retain the original three cave layers. The six built-in entries illustrate depth and weight settings. Biomes sample four-block cells between −992 and −72. Transitions blend near the edges. Built-in biomes use fixed geology. External entries can set a solid `floor`. Set `autoDiscover` to false or list unwanted IDs in `exclude` to control modded imports from `#c:is_cave`, `#c:is_underground`, `#forge:is_cave` and `#descent:caves`.
+
+The structure and feature settings below also accept cave ranges. Set both minY and maxY, e.g. −940 and −120. Cave-only mod structures with a placement set and compatible cave biomes are eligible automatically. Use `#descent:cave_structures` to opt in structures with a shared biome list. Cave-only mod features and `#descent:cave_features` use the same bounded placement system. Features shared with surface biomes keep native placement. A mod with its own height logic or direct world writes may need an integration.
 
 ## Client and server performance
 
-The 0.13.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
+The 0.14.0 update works in existing Long Descent worlds. Install the same JAR on the client and server. No companion library is required.
 
 ### Vertical render distance
 

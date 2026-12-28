@@ -73,6 +73,16 @@ public final class StructureBridge {
           boolean tagged = h.tags().anyMatch(t -> TAGS.contains(t.location().toString()));
           if (tagged || (s.biomes().size() > 0 && s.biomes().stream().allMatch(known::contains)))
             candidates.put(h.key().location(), new Extra());
+          else if (s.biomes().size() > 0
+              && s.biomes().stream().anyMatch(source::cave)
+              && (s.biomes().stream().allMatch(b -> source.cave(b) && !source.nativeSurface(b))
+                  || h.tags()
+                      .anyMatch(t -> t.location().toString().equals("descent:cave_structures")))) {
+            var cave = new Extra();
+            cave.minY = -940;
+            cave.maxY = -120;
+            candidates.put(h.key().location(), cave);
+          }
         }
       }
       for (var e : config.extra) {
@@ -89,15 +99,17 @@ public final class StructureBridge {
         if (id.getNamespace().equals("minecraft") || id.getNamespace().equals("descent")) continue;
         var s = registry.get(id);
         var e = entry.getValue();
+        boolean cave = e.minY >= -999;
         if (s == null
             || !placed.contains(s)
-            || s.biomes().stream().noneMatch(source::undergroundNether)) {
+            || s.biomes().stream()
+                .noneMatch(h -> cave ? source.cave(h) : source.undergroundNether(h))) {
           LOG.warn(
               "Skipping {} without a registered structure set or matching underground biome", id);
           continue;
         }
         if (e.minY < -1951
-            || e.maxY > -1001
+            || e.maxY > (cave ? -76 : -1001)
             || e.minY > e.maxY
             || e.chancePercent < 0
             || e.chancePercent > 100) {
@@ -107,7 +119,8 @@ public final class StructureBridge {
         rules.put(s, new Rule(id, e.minY, e.maxY, e.chancePercent, e.carve));
       }
       LOG.info(
-          "Long Descent Nether structures: {}", rules.values().stream().map(Rule::id).toList());
+          "Long Descent underground structures: {}",
+          rules.values().stream().map(Rule::id).toList());
     } catch (Exception e) {
       rules.clear();
       LOG.error("Cannot read {}. Structure imports disabled.", path, e);

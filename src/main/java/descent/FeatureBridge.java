@@ -115,16 +115,22 @@ public final class FeatureBridge {
       var biomes = access.registryOrThrow(Registries.BIOME);
       var deep = biomes.holders().filter(source::undergroundNether).toList();
       // Use identity here. Two different entries may have identical placement settings.
+      var caveBiomes = biomes.holders().filter(source::cave).toList();
+      var caveFeatures = Collections.newSetFromMap(new IdentityHashMap<PlacedFeature, Boolean>());
+      var netherFeatures = Collections.newSetFromMap(new IdentityHashMap<PlacedFeature, Boolean>());
       var owners = new IdentityHashMap<PlacedFeature, Set<String>>();
       var shared = Collections.newSetFromMap(new IdentityHashMap<PlacedFeature, Boolean>());
       var steps = new IdentityHashMap<PlacedFeature, Integer>();
       for (var h : biomes.holders().toList()) {
-        boolean active = source.undergroundNether(h);
+        boolean cave = source.cave(h);
+        boolean active = source.undergroundNether(h) || cave;
         var features = h.value().getGenerationSettings().features();
         for (int step = 0; step < features.size(); step++)
           for (var ref : features.get(step)) {
             var pf = ref.value();
+            if (cave && source.nativeSurface(h)) shared.add(pf);
             if (active) {
+              (cave ? caveFeatures : netherFeatures).add(pf);
               owners.computeIfAbsent(pf, k -> new HashSet<>()).add(name(h));
               steps.merge(pf, step, Math::min);
             } else if (source.possibleBiomes().contains(h)) shared.add(pf);
@@ -136,7 +142,17 @@ public final class FeatureBridge {
           var id = h.key().location();
           if (id.getNamespace().equals("minecraft") || id.getNamespace().equals("descent"))
             continue;
-          if (owners.containsKey(h.value())
+          if (caveFeatures.contains(h.value())
+              || h.tags().anyMatch(t -> t.location().toString().equals("descent:cave_features"))) {
+            if (netherFeatures.contains(h.value())) {
+              shared.add(h.value());
+              continue;
+            }
+            var ex = new Extra();
+            ex.minY = -990;
+            ex.maxY = -76;
+            selected.put(id, ex);
+          } else if (owners.containsKey(h.value())
               || h.tags().anyMatch(t -> TAGS.contains(t.location().toString())))
             selected.put(id, new Extra());
         }
@@ -169,8 +185,9 @@ public final class FeatureBridge {
           LOG.warn("Invalid placement for {}", id);
           continue;
         }
+        boolean cave = ex.minY >= -999;
         if (ex.minY < -1994
-            || ex.maxY > -1001
+            || ex.maxY > (cave ? -68 : -1001)
             || ex.minY > ex.maxY
             || ex.attempts < -1
             || ex.attempts > 256
@@ -180,7 +197,7 @@ public final class FeatureBridge {
         }
         var nativeIds = owners.getOrDefault(pf, Set.of());
         var targets = new HashSet<Holder<Biome>>();
-        for (var h : deep) {
+        for (var h : cave ? caveBiomes : deep) {
           boolean allowed =
               ex.biomes.isEmpty()
                   ? nativeIds.isEmpty()
@@ -211,7 +228,7 @@ public final class FeatureBridge {
       }
       rules.sort(Comparator.comparingInt(Rule::step).thenComparing(Rule::id));
       source.features = new Plan(Collections.unmodifiableSet(managed), List.copyOf(rules));
-      LOG.info("Long Descent Nether features: {}", rules.stream().map(Rule::id).toList());
+      LOG.info("Long Descent underground features: {}", rules.stream().map(Rule::id).toList());
     } catch (Exception e) {
       LOG.error("Cannot read {}. Leaving native feature placement intact.", path, e);
     }

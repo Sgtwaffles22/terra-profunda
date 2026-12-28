@@ -1,0 +1,104 @@
+package testmod;
+
+import static testmod.Probe.require;
+
+import descent.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.Vec3;
+
+final class ExpeditionProbe {
+  static void check(ServerLevel l, ServerPlayer p) {
+    var gen = l.getChunkSource().getGenerator();
+    var climate = l.getChunkSource().randomState().sampler();
+    var expected =
+        java.util.Map.of(
+            "fungal_depths",
+            new int[] {-400, -100},
+            "crystal_caverns",
+            new int[] {-600, -250},
+            "subterranean_lakes",
+            new int[] {-700, -300},
+            "forgotten_forest",
+            new int[] {-800, -450},
+            "frozen_abyss",
+            new int[] {-900, -600},
+            "magma_fissures",
+            new int[] {-999, -800});
+    var seen = new java.util.HashSet<String>();
+    for (int x = -140; x <= 140; x += 9)
+      for (int z = -90; z <= 90; z += 12)
+        for (int y = -992; y <= -72; y += 12) {
+          String id =
+              gen.getBiomeSource()
+                  .getNoiseBiome(x, y / 4, z, climate)
+                  .unwrapKey()
+                  .orElseThrow()
+                  .location()
+                  .getPath();
+          int[] range = expected.get(id);
+          if (range != null) require(y >= range[0] && y <= range[1], "depth " + id);
+          seen.add(id);
+        }
+    require(seen.containsAll(expected.keySet()), "missing caves " + seen);
+    if (l.registryAccess()
+        .registryOrThrow(Registries.BIOME)
+        .containsKey(ResourceLocation.parse("descentprobe:grotto")))
+      require(seen.contains("grotto"), "tagged cave missing");
+    System.out.println("PROBE caves " + seen);
+    var connection = p.connection;
+    p =
+        new ServerPlayer(
+            l.getServer(),
+            l,
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Rider"),
+            ClientInformation.createDefault());
+    p.connection = connection;
+    BlockPos bottom = new BlockPos(53, -1030, 53), top = bottom.above(60);
+    var station =
+        BuiltInRegistries.BLOCK
+            .get(ResourceLocation.parse("descent:lift_station"))
+            .defaultBlockState()
+            .setValue(LiftStation.FACING, Direction.EAST);
+    for (int i = 0; i < 64; i++) {
+      l.setBlock(bottom.above(i), Blocks.AIR.defaultBlockState(), 2);
+      l.setBlock(bottom.above(i).east(), Blocks.AIR.defaultBlockState(), 2);
+    }
+    for (var b : new BlockPos[] {bottom, top, top.above(3)}) l.setBlock(b, station, 2);
+    p.setPos(Vec3.atBottomCenterOf(bottom.above()));
+    require("missing".equals(Lift.board(p, bottom, -1)), "lift end of line");
+    var obstruction = bottom.above(30).east();
+    l.setBlock(obstruction, Blocks.STONE.defaultBlockState(), 2);
+    require("blocked".equals(Lift.board(p, bottom, 1)), "lift through solid");
+    l.setBlock(obstruction, Blocks.AIR.defaultBlockState(), 2);
+    for (int trip = 0; trip < 4; trip++) {
+      int dir = trip == 3 ? -1 : 1;
+      String status = Lift.board(p, dir == 1 ? bottom : top, dir);
+      require(status == null, "boarding " + trip + " " + status + " " + p.position());
+      Lift lift = (Lift) p.getVehicle();
+      require(lift != null, "no car");
+      for (int i = 0; i < 150 && p.isPassenger(); i++) {
+        double old = lift.getY();
+        if (i == 15 && trip == 0) l.setBlock(obstruction, Blocks.STONE.defaultBlockState(), 2);
+        if (i == 15 && trip == 1) p.stopRiding();
+        lift.tickCount++;
+        lift.tick();
+        require(Math.abs(lift.getY() - old) <= .601, "lift skipped shaft");
+        if (p.isPassenger())
+          require(
+              Math.abs(p.getY() - lift.getY() - .25) < .01,
+              "rider height " + (p.getY() - lift.getY()));
+      }
+      require(
+          !p.isPassenger()
+              && lift.isRemoved()
+              && p.blockPosition().equals((trip == 2 ? top : bottom).above()),
+          "bad landing " + trip + " " + p.position());
+      l.setBlock(obstruction, Blocks.AIR.defaultBlockState(), 2);
+    }
+    System.out.println("PROBE physical lift ascent, descent, obstruction, abort, nearest landing");
+  }
+}

@@ -51,26 +51,28 @@ final class BiomeBridge {
 
     private record Row(List<Rule> rules, int total) {}
 
-    private static final int BOTTOM = -2000 / 4, TOP = -1008 / 4;
-    private final Row[] rows = new Row[TOP - BOTTOM + 1];
+    private final int bottom;
+    private final Row[] rows;
     final Set<Holder<Biome>> possible;
     final Map<ResourceKey<Biome>, Block> floors;
 
-    private Pool(int percent, Collection<Rule> rules, Set<Holder<Biome>> possible) {
+    private Pool(int percent, Collection<Rule> rules, Set<Holder<Biome>> possible, boolean caves) {
+      bottom = caves ? -248 : -500;
+      rows = new Row[(caves ? -18 : -252) - bottom + 1];
       this.percent = percent;
       this.possible = Collections.unmodifiableSet(new LinkedHashSet<>(possible));
       var materials = new HashMap<ResourceKey<Biome>, Block>();
       for (var rule : rules) materials.put(rule.biome.unwrapKey().orElseThrow(), rule.floor);
       floors = Map.copyOf(materials);
       for (int i = 0; i < rows.length; i++) {
-        int y = (i + BOTTOM) * 4;
+        int y = (i + bottom) * 4;
         var active = rules.stream().filter(r -> y >= r.low && y <= r.high).toList();
         rows[i] = new Row(active, active.stream().mapToInt(Rule::weight).sum());
       }
     }
 
     Holder<Biome> choose(int quartY, long region) {
-      int i = quartY - BOTTOM;
+      int i = quartY - bottom;
       if (i < 0 || i >= rows.length || rows[i].total == 0) return null;
       // Use independent bits from the base 3/8 custom, 5/8 vanilla choice.
       if (((region >>> 32) & 0xffff) * 100 >= percent * 65536L) return null;
@@ -137,7 +139,7 @@ final class BiomeBridge {
             || ex.minY < -2000
             || ex.maxY > -1000
             || ex.minY > ex.maxY
-            || Math.ceilDiv(ex.minY, 4) > Math.min(Pool.TOP, Math.floorDiv(ex.maxY, 4))) {
+            || Math.ceilDiv(ex.minY, 4) > Math.min(-252, Math.floorDiv(ex.maxY, 4))) {
           LOG.warn("Skipping unavailable biome or invalid depth/weight for {}", id);
           continue;
         }
@@ -156,7 +158,8 @@ final class BiomeBridge {
         possible.add(holder);
         accepted.add(new Rule(holder, ex.minY, ex.maxY, ex.weight, floor));
       }
-      if (!accepted.isEmpty()) source.install(new Pool(config.regionPercent, accepted, possible));
+      if (!accepted.isEmpty())
+        source.install(new Pool(config.regionPercent, accepted, possible, false));
       LOG.info(
           "Long Descent Nether biome pool ({}%): {}",
           config.regionPercent,
@@ -166,10 +169,96 @@ final class BiomeBridge {
     } catch (Exception e) {
       LOG.error("Cannot load {}. Using the original eight Nether biomes.", path, e);
     }
+    caves(access, stem.generator(), source);
     stem.generator().refreshFeaturesPerStep();
     StructureBridge.load(access, source);
     MobBridge.load(access, source);
     FeatureBridge.load(access, source);
+  }
+
+  private static Extra cave(String name, int low, int high) {
+    var row = new Extra();
+    row.biome = "descent:" + name;
+    row.minY = low;
+    row.maxY = high;
+    row.floor = "minecraft:deepslate";
+    return row;
+  }
+
+  private static final class Caves {
+    boolean autoDiscover = true;
+    int regionPercent = 58;
+    List<String> exclude = new ArrayList<>();
+    List<Extra> entries =
+        List.of(
+            cave("fungal_depths", -400, -100),
+            cave("crystal_caverns", -600, -250),
+            cave("subterranean_lakes", -700, -300),
+            cave("forgotten_forest", -800, -450),
+            cave("frozen_abyss", -900, -600),
+            cave("magma_fissures", -999, -800));
+  }
+
+  private static void caves(RegistryAccess access, ChunkGenerator gen, Strata source) {
+    var path = FMLPaths.CONFIGDIR.get().resolve("long-descent-caves.json");
+    source.caves = null;
+    try {
+      var gson = new GsonBuilder().setPrettyPrinting().create();
+      if (Files.notExists(path))
+        Files.writeString(path, gson.toJson(new Caves()), StandardOpenOption.CREATE_NEW);
+      var config = gson.fromJson(Files.readString(path), Caves.class);
+      if (config.regionPercent < 0 || config.regionPercent > 100)
+        throw new IllegalArgumentException("regionPercent must be 0 to 100");
+      if (config.regionPercent == 0) return;
+      var registry = access.registryOrThrow(Registries.BIOME);
+      var entries = new TreeMap<String, Extra>();
+      var tags = Set.of("c:is_cave", "c:is_underground", "forge:is_cave", "descent:caves");
+      if (config.autoDiscover)
+        registry
+            .holders()
+            .filter(
+                h ->
+                    !Set.of("minecraft", "descent").contains(h.key().location().getNamespace())
+                        && h.tags().anyMatch(t -> tags.contains(t.location().toString())))
+            .forEach(h -> entries.put(h.key().location().toString(), cave("", -999, -72)));
+      for (var ex : config.entries) if (ex != null && ex.biome != null) entries.put(ex.biome, ex);
+      config.exclude.forEach(entries::remove);
+      var possible = new LinkedHashSet<>(source.possibleBiomes());
+      var accepted = new ArrayList<Rule>();
+      for (var entry : entries.entrySet()) {
+        var ex = entry.getValue();
+        var id = ResourceLocation.tryParse(entry.getKey());
+        var block = ex.floor == null ? null : ResourceLocation.tryParse(ex.floor);
+        var floor = block == null ? null : BuiltInRegistries.BLOCK.getOptional(block).orElse(null);
+        var holder =
+            id == null
+                ? null
+                : registry.getHolder(ResourceKey.create(Registries.BIOME, id)).orElse(null);
+        if (holder == null
+            || source.undergroundNether(holder)
+            || tagged(holder)
+            || ex.weight < 1
+            || ex.weight > 1000
+            || ex.minY < -999
+            || ex.maxY > -65
+            || Math.max(-248, Math.ceilDiv(ex.minY, 4)) > Math.min(-18, Math.floorDiv(ex.maxY, 4))
+            || floor == null
+            || floor instanceof FallingBlock
+            || floor.defaultBlockState().hasBlockEntity()
+            || !floor.defaultBlockState().isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+            || !floor.defaultBlockState().getFluidState().isEmpty()) {
+          LOG.warn("Skipping missing or invalid cave {}", id);
+          continue;
+        }
+        if (!possible.contains(holder) && !compatible(gen, possible, holder)) continue;
+        possible.add(holder);
+        accepted.add(new Rule(holder, ex.minY, ex.maxY, ex.weight, floor));
+      }
+      source.caves = new Pool(config.regionPercent, accepted, possible, true);
+      LOG.info("Long Descent cave mix: {}", source.caves.floors.keySet());
+    } catch (Exception e) {
+      LOG.error("Cannot load {}. Using original cave mix.", path, e);
+    }
   }
 
   private static boolean compatible(

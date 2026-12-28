@@ -27,5 +27,17 @@
   "block.descent.ghostglass_ore": "Ghostglass Ore",
   "item.descent.ghostglass_shard": "Ghostglass Shard \u2022 Resistance",
   "block.descent.sunheart_ore": "Sunheart Ore",
-  "item.descent.sunheart_shard": "Sunheart Shard \u2022 Regeneration II"
+  "item.descent.sunheart_shard": "Sunheart Shard \u2022 Regeneration II",
+  "block.descent.lift_station": "Lift Station",
+  "entity.descent.lift": "Shaft Lift",
+  "descent.lift.stand": "Stand on the station with an empty hand. Release sneak.",
+  "descent.lift.missing": "No matching station in that direction",
+  "descent.lift.busy": "Shaft occupied",
+  "descent.lift.blocked": "Clear the shaft and both landings",
+  "biome.descent.fungal_depths": "Fungal Depths",
+  "biome.descent.crystal_caverns": "Crystal Caverns",
+  "biome.descent.subterranean_lakes": "Subterranean Lakes",
+  "biome.descent.forgotten_forest": "Forgotten Forest",
+  "biome.descent.frozen_abyss": "Frozen Abyss",
+  "biome.descent.magma_fissures": "Magma Fissures"
 }

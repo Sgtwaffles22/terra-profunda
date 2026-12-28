@@ -1,0 +1,317 @@
+{
+  "textures": {
+    "particle": "minecraft:block/cut_copper",
+    "rim": "minecraft:block/cut_copper",
+    "plate": "minecraft:block/polished_deepslate",
+    "up": "minecraft:block/sea_lantern",
+    "down": "minecraft:block/redstone_block",
+    "trim": "minecraft:block/iron_block"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        16.01,
+        1
+      ],
+      "to": [
+        15,
+        16.01,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        16.02,
+        2
+      ],
+      "to": [
+        9,
+        16.02,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#down"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        16.02,
+        3
+      ],
+      "to": [
+        11,
+        16.02,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#down"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        16.02,
+        3
+      ],
+      "to": [
+        7,
+        16.02,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#down"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        16.02,
+        4
+      ],
+      "to": [
+        13,
+        16.02,
+        6
+      ],
+      "faces": {
+        "up": {
+          "texture": "#down"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        16.02,
+        4
+      ],
+      "to": [
+        5,
+        16.02,
+        6
+      ],
+      "faces": {
+        "up": {
+          "texture": "#down"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        16.02,
+        13
+      ],
+      "to": [
+        9,
+        16.02,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#up"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        16.02,
+        12
+      ],
+      "to": [
+        11,
+        16.02,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#up"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        16.02,
+        12
+      ],
+      "to": [
+        7,
+        16.02,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#up"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        16.02,
+        11
+      ],
+      "to": [
+        13,
+        16.02,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#up"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        16.02,
+        11
+      ],
+      "to": [
+        5,
+        16.02,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#up"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        6,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        10,
+        16.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        6,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        10,
+        16.01
+      ],
+      "faces": {
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        6,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        10,
+        16.01
+      ],
+      "faces": {
+        "west": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        6,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        10,
+        16.01
+      ],
+      "faces": {
+        "south": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7,
+        -0.02
+      ],
+      "to": [
+        12,
+        9,
+        -0.02
+      ],
+      "faces": {
+        "north": {
+          "texture": "#down"
+        }
+      }
+    }
+  ],
+  "parent": "minecraft:block/block"
+}

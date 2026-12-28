@@ -77,7 +77,7 @@ public final class LocateCommand {
             && key != BuiltinStructures.BASTION_REMNANT
             && strata.rule(target.value()) == null)) {
       source.sendFailure(
-          Component.literal("Unknown or inactive Nether structure " + key.location()));
+          Component.literal("Unknown or inactive underground structure " + key.location()));
       return 0;
     }
     var result =

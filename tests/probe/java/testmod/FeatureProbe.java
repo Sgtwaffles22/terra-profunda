@@ -28,7 +28,8 @@ final class FeatureProbe extends Feature<NoneFeatureConfiguration> {
 
   static void register(IEventBus bus) {
     var features = DeferredRegister.create(BuiltInRegistries.FEATURE, "descentprobe");
-    for (String name : List.of("auto", "manual", "tagged", "excluded", "shared", "disabled"))
+    for (String name :
+        List.of("cave_plant", "auto", "manual", "tagged", "excluded", "shared", "disabled"))
       features.register(name, () -> new FeatureProbe(name));
     features.register(bus);
   }
@@ -38,6 +39,13 @@ final class FeatureProbe extends Feature<NoneFeatureConfiguration> {
     var pos = context.origin();
     var world = context.level();
     calls.computeIfAbsent(name, k -> new AtomicInteger()).incrementAndGet();
+    if (name.equals("cave_plant")) {
+      require(pos.getY() >= -990 && pos.getY() <= -76, "cave placement " + pos);
+      require(
+          !world.setBlock(pos.atY(-1000), Blocks.PINK_CONCRETE.defaultBlockState(), 2),
+          "cave crossed into Nether");
+      return false;
+    }
     if (name.equals("shared")) {
       require(pos.getY() == 90, "shared surface feature redirected");
       return false;
@@ -77,7 +85,7 @@ final class FeatureProbe extends Feature<NoneFeatureConfiguration> {
     if (create != null) require(!FeatureBridge.managed(gen, create), "Create ore intercepted");
     if (!Boolean.getBoolean("descentprobe.features")) return;
     System.out.println("PROBE feature calls " + calls);
-    for (String name : List.of("auto", "manual", "tagged", "shared"))
+    for (String name : List.of("cave_plant", "auto", "manual", "tagged", "shared"))
       require(calls.containsKey(name), "missing " + name);
     for (String name : List.of("disabled", "excluded"))
       require(!calls.containsKey(name), "unexpected " + name);

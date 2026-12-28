@@ -45,6 +45,8 @@ final class StructureProbe {
       var rule = source.rule(registry.get(ResourceLocation.parse("descentprobe:keep")));
       require(rule.minY() == -1550 && rule.maxY() == -1300, "manual range");
       checkSet(level, source, "descentprobe:keep", true);
+      require(all.contains("descentprobe:vault"), "cave structure discovery");
+      checkSet(level, source, "descentprobe:vault", false);
       for (String id : List.of("descentprobe:excluded", "descentprobe:off")) {
         var key = ResourceLocation.parse(id);
         var set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(key);

@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -31,6 +32,23 @@ import net.neoforged.neoforge.registries.*;
 public final class Descent {
   private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("descent");
   private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("descent");
+  static final DeferredBlock<LiftStation> STATION =
+      BLOCKS.registerBlock(
+          "lift_station",
+          LiftStation::new,
+          BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).lightLevel(s -> 6));
+  static final DeferredRegister<EntityType<?>> ENTITIES =
+      DeferredRegister.create(Registries.ENTITY_TYPE, "descent");
+  public static final DeferredHolder<EntityType<?>, EntityType<Lift>> LIFT =
+      ENTITIES.register(
+          "lift",
+          () ->
+              EntityType.Builder.<Lift>of(Lift::new, MobCategory.MISC)
+                  .sized(.98f, .25f)
+                  .noSummon()
+                  .clientTrackingRange(8)
+                  .updateInterval(1)
+                  .build("descent:lift"));
   private static final List<DeferredBlock<Block>> ORES = new ArrayList<>();
 
   private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -75,6 +93,8 @@ public final class Descent {
     mineral("bloodstone", MobEffects.DAMAGE_BOOST, 45, 1);
     mineral("ghostglass", MobEffects.DAMAGE_RESISTANCE, 45, 1);
     mineral("sunheart", MobEffects.REGENERATION, 12, 2);
+    ITEMS.registerSimpleBlockItem(STATION);
+    ENTITIES.register(bus);
     ATTACHMENTS.register(bus);
     BLOCKS.register(bus);
     ITEMS.register(bus);

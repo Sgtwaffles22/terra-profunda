@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build'
-MOD = BUILD / 'the-long-descent-1.21.1-0.13.0.jar'
+MOD = BUILD / 'the-long-descent-1.21.1-0.14.0.jar'
 VERSION = '21.1.269'
 
 
@@ -48,7 +48,9 @@ def biome_fixture(work, resources):
     cycle = json.loads(sample.read_text())
     cycle['features'] = [[] for _ in range(7)] + [['minecraft:patch_fire', 'minecraft:spring_open']]
     (base / 'cycle.json').write_text(json.dumps(cycle))
+    shutil.copy(ROOT/'src/main/resources/data/descent/worldgen/biome/moss_hollows.json',base/'grotto.json')
     tags = {
+        'c/tags/worldgen/biome/is_cave': ['descentprobe:grotto'],
         'descent/tags/worldgen/biome/nether_biomes': ['descentprobe:cycle'],
         'c/tags/worldgen/biome/is_nether': ['descentprobe:auto', 'descentprobe:ignored'],
         'minecraft/tags/worldgen/biome/has_structure/nether_fortress':
@@ -75,8 +77,10 @@ def structure_fixture(work, resources):
     base = dest / 'data/descentprobe/worldgen'
     (base / 'structure').mkdir(parents=True)
     (base / 'structure_set').mkdir()
-    for salt, name in enumerate(['keep', 'excluded', 'surface', 'automatic', 'off']):
+    for salt, name in enumerate(['keep', 'excluded', 'surface', 'automatic', 'off', 'vault']):
         biome = 'minecraft:plains' if name == 'surface' else '#minecraft:has_structure/nether_fortress'
+        if name == 'vault':
+            biome = '#descent:caves'
         structure = {'type': 'minecraft:fortress', 'biomes': biome, 'spawn_overrides': {},
                      'step': 'underground_decoration'}
         placement = {'type': 'minecraft:random_spread', 'spacing': 72, 'separation': 32,
@@ -122,7 +126,7 @@ def feature_fixture(work, resources):
         path = data / (name + '.json')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(obj))
-    for name in ['auto', 'shared', 'manual', 'tagged', 'excluded', 'disabled']:
+    for name in ['auto', 'shared', 'manual', 'tagged', 'excluded', 'disabled', 'cave_plant']:
         height = 90 if name == 'shared' else 55
         write('worldgen/placed_feature/' + name, {
             'feature': {'type': 'descentprobe:' + name, 'config': {}},
@@ -132,6 +136,9 @@ def feature_fixture(work, resources):
         write('neoforge/biome_modifier/' + name, {
             'type': 'neoforge:add_features', 'biomes': '#minecraft:has_structure/nether_fortress',
             'features': 'descentprobe:' + name, 'step': 'vegetal_decoration'})
+    write('neoforge/biome_modifier/cave_plant', {
+        'type': 'neoforge:add_features', 'biomes': '#descent:caves',
+        'features': ['descentprobe:cave_plant'], 'step': 'vegetal_decoration'})
     write('neoforge/biome_modifier/surface', {
         'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld',
         'features': 'descentprobe:shared', 'step': 'vegetal_decoration'})
@@ -216,6 +223,7 @@ def probe(args, libs, cp, neo):
                         data = data[:pos-2] + len(desc).to_bytes(2, 'big') + desc + data[pos+size:]
                     if path == 'descent.mixins.json':
                         config = json.loads(data)
+                        config["client"].remove("ModelMixin")  # No entity dispatcher in the CPU test.
                         config['mixins'].extend(config.pop('client'))
                         data = json.dumps(config).encode()
                     local.writestr(path, data)
