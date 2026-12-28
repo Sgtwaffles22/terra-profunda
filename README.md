@@ -50,8 +50,6 @@ The core works on its own. It adds terrain, caves, ores, reef, portal rules and 
 | [Creatures](GUIDE.md#creatures-and-boss-challenges) | Cave wildlife, monsters, champions, bosses and trophies |
 | [Exploration](GUIDE.md#miners-field-guide) | Field Guide, journal, shard effects, equipment, vaults and Hearts |
 
-![Railway and lift models](docs/railway.png)
-
 ## Upgrading an existing world
 
 **Back up your world, mods and configuration before updating.** Upgrade the core and installed companions together. Removing a companion can permanently remove its saved blocks, items or entities. Existing worlds retain their original generator; changing the server's level type does not convert a save. Newly generated chunks may meet older terrain abruptly.
