@@ -19,6 +19,7 @@
             "descent:cinder_sea"
           ],
           "large_oceans": "descent:wide_seas",
+          "terrain": {},
           "hadal": true,
           "integrated_nether": false
         },

@@ -30,6 +30,9 @@ abstract class TestMixin {
               target =
                   "Lnet/minecraft/world/level/levelgen/presets/WorldPresets;FLAT:Lnet/minecraft/resources/ResourceKey;"))
   private static ResourceKey<WorldPreset> preset() {
+    if (System.getProperty("descentprobe.terrain") != null)
+      return ResourceKey.create(
+          Registries.WORLD_PRESET, ResourceLocation.parse("descentprobe:custom"));
     if (Boolean.getBoolean("descentprobe.large"))
       return ResourceKey.create(
           Registries.WORLD_PRESET,

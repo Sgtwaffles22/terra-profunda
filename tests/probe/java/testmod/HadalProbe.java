@@ -35,6 +35,7 @@ final class HadalProbe {
     else {
       target = new BlockPos(-3264, HadalOcean.floor(climate, -3264, 6912), 6912);
       WreckSurvey.scan(l);
+      LandscapeProbe.check(l, source);
       CoastSurvey.scan(l, climate);
     }
     int best = target.getY();
@@ -103,7 +104,8 @@ final class HadalProbe {
       if (a >= -1000 || b >= -1000) continue;
       int wx = sx, wz = sz + z;
       require(
-          a == HadalOcean.seabed(climate, wx, wz) && b == HadalOcean.seabed(climate, wx - 1, wz),
+          a == HadalOcean.seabed(climate, wx, wz, source)
+              && b == HadalOcean.seabed(climate, wx - 1, wz, source),
           "seabed interpolation at chunk edge");
       for (int y = Math.min(a, b) + 1; y <= Math.max(a, b); y++) {
         require(

@@ -127,7 +127,7 @@ public final class WorldMenuProbe {
                 "flush")));
   }
 
-  static void layout(WorldTypeMenu menu) {
+  static void layout(Screen menu) {
     var widgets =
         menu.children().stream()
             .filter(AbstractWidget.class::isInstance)
@@ -183,6 +183,40 @@ public final class WorldMenuProbe {
         };
     var field = Screen.class.getDeclaredField("font");
     field.setAccessible(true);
+    var initial = new TerrainScreen.Draft(descent.TerrainOptions.DEFAULT, 0, true);
+    var advanced = new TerrainScreen(null, initial);
+    field.set(advanced, font);
+    advanced.width = 320;
+    advanced.height = 180;
+    advanced.init();
+    layout(advanced);
+    var sliders =
+        advanced.children().stream()
+            .filter(Steps.class::isInstance)
+            .map(Steps.class::cast)
+            .toList();
+    var toggles =
+        advanced.children().stream()
+            .filter(Checkbox.class::isInstance)
+            .map(Checkbox.class::cast)
+            .toList();
+    require(advanced.draft().equals(initial) && toggles.size() == 5 && sliders.size() == 2);
+    sliders.get(0).keyPressed(262, 0, 0);
+    sliders.get(1).keyPressed(262, 0, 0);
+    require(
+        advanced.draft().options().frequency() == 105
+            && advanced.draft().options().thickness() == 320);
+    for (var toggle : toggles) toggle.onPress();
+    require(
+        !advanced.draft().integrated()
+            && !sliders.get(1).active
+            && !advanced.draft().options().rivers()
+            && !advanced.draft().options().islands()
+            && !advanced.draft().options().ores()
+            && !advanced.draft().options().biomes());
+    require(initial.options().equals(descent.TerrainOptions.DEFAULT));
+    System.out.println(
+        "ADVANCED staged terrain, two sliders, five checkboxes and compact layout passed");
     for (int pass = 0; pass < 7; pass++) {
       var result = new AtomicReference<WorldTypeEntry>();
       var closed = new AtomicInteger();

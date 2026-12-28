@@ -36,6 +36,9 @@ public final class Strata extends BiomeSource {
                       DensityFunction.CODEC
                           .optionalFieldOf("large_oceans")
                           .forGetter(s -> s.oceanShape),
+                      TerrainOptions.CODEC
+                          .optionalFieldOf("terrain")
+                          .forGetter(s -> s.modern ? Optional.of(s.options) : Optional.empty()),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -43,7 +46,39 @@ public final class Strata extends BiomeSource {
           "descent:crimson_rift", List.of("minecraft:crimson_forest", "minecraft:warped_forest"),
           "descent:soul_catacombs", List.of("minecraft:soul_sand_valley"),
           "descent:cinder_sea", List.of("minecraft:basalt_deltas", "minecraft:nether_wastes"));
-  public final boolean hadal, integrated;
+  public final boolean hadal, integrated, modern;
+  public final TerrainOptions options;
+
+  Strata configured(
+      TerrainOptions draft,
+      Optional<Holder<DensityFunction>> shape,
+      net.minecraft.core.RegistryAccess access) {
+    return new Strata(
+        surface,
+        layers,
+        true,
+        integrated,
+        shape,
+        Optional.of(draft),
+        access.registryOrThrow(Registries.BIOME).asLookup());
+  }
+
+  public int seaFloor() {
+    return options.floor(integrated);
+  }
+
+  public int caveQuart() {
+    return hadal ? (top() >> 2) + 3 : -248;
+  }
+
+  public int netherQuart() {
+    return hadal ? (top() >> 2) - 2 : -252;
+  }
+
+  public int size() {
+    return oceanShape.map(h -> h.is(TerrainOptions.MASSIVE) ? 2 : 1).orElse(0);
+  }
+
   public final Optional<Holder<DensityFunction>> oceanShape;
 
   // Replace the shared continentalness field in both the climate sampler and
@@ -72,22 +107,20 @@ public final class Strata extends BiomeSource {
   }
 
   public int top() {
-    return hadal ? Depth.HADAL_TOP : -1000;
+    return hadal ? (integrated ? options.top() : Depth.HADAL_TOP) : -1000;
   }
 
   // Existing integration files are authored in classic Y coordinates. Keep the
   // surface, lava sea and reef fixed and scale the two intervening ranges.
   public int height(int y) {
     if (!hadal || y >= -64 || y <= -1952) return y;
-    if (y > -1000) return -64 + (int) Math.round((y + 64) * 1712.0 / 935);
-    return Depth.HADAL_TOP + (int) Math.round((y + 1000) * 175.0 / 952);
+    if (y > -1000) return -64 + (int) Math.round((y + 64) * (-65.0 - top()) / 935);
+    return top() + (int) Math.round((y + 1000) * (1952.0 + top()) / 952);
   }
 
   public int bandAt(int y) {
     if (!hadal) return band(y);
-    return y > -533
-        ? 0
-        : y > -1119 ? 1 : y > Depth.HADAL_TOP ? 2 : y > -1836 ? 3 : y > -1898 ? 4 : 5;
+    return y > -533 ? 0 : y > -1119 ? 1 : y > top() ? 2 : y > -1836 ? 3 : y > -1898 ? 4 : 5;
   }
 
   private final BiomeSource surface;
@@ -107,7 +140,10 @@ public final class Strata extends BiomeSource {
       boolean hadal,
       boolean integrated,
       Optional<Holder<DensityFunction>> oceanShape,
+      Optional<TerrainOptions> options,
       HolderGetter<Biome> registry) {
+    this.modern = hadal && options.isPresent();
+    this.options = modern ? options.get() : TerrainOptions.DEFAULT;
     this.surface = surface;
     this.oceanShape = oceanShape;
     this.hadal = hadal;
@@ -227,7 +263,7 @@ public final class Strata extends BiomeSource {
   public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
     if (y >= -16) return surface.getNoiseBiome(x, y, z, sampler);
     // Leave two cells for Minecraft's fuzzy boundary at the portal threshold.
-    if (integrated && y <= (hadal ? -447 : -252)) {
+    if (integrated && y <= netherQuart()) {
       long hash = region(x, y, z, climateSalt(sampler));
       var active = pool;
       if (active != null) {
@@ -238,7 +274,7 @@ public final class Strata extends BiomeSource {
       if (choice < nether.size()) return nether.get(choice);
     }
     var mix = caves;
-    if (mix != null && y >= (hadal ? -442 : -248) && y <= -18) {
+    if (mix != null && y >= caveQuart() && y <= -18) {
       long hash = region(x, y, z, climateSalt(sampler) ^ 0x65b94923L);
       var pick = mix.choose(y, hash);
       if (pick != null) return pick;

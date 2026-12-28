@@ -64,6 +64,32 @@ public final class GuidePages {
       boolean mobs,
       boolean hadal,
       boolean separate) {
+    return build(floor, y, machines, towns, mobs, hadal, separate, Depth.HADAL_TOP);
+  }
+
+  public static List<Component> build(int floor, int y, net.minecraft.world.level.Level level) {
+    return build(
+        floor,
+        y,
+        loaded("industry"),
+        loaded("inhabitants"),
+        loaded("creatures"),
+        Depth.hadal(level),
+        Depth.separate(level),
+        Depth.netherTop(level));
+  }
+
+  private static List<Component> build(
+      int floor,
+      int y,
+      boolean machines,
+      boolean towns,
+      boolean mobs,
+      boolean hadal,
+      boolean separate,
+      int top) {
+    String boundary = Integer.toString(separate ? Depth.HADAL_TOP : top);
+    String safe = Integer.toString((separate ? Depth.HADAL_TOP : top) + 1);
     boolean expanded = floor == Depth.BEYOND;
     var pages = new ArrayList<Component>();
     var start =
@@ -127,7 +153,7 @@ public final class GuidePages {
                 .withColor(INK)
                 .append(heading(key))
                 .append("\n\n")
-                .append(text(body + ".body"))
+                .append(text(body + ".body", boundary, safe))
                 .append("\n\n")
                 .append(link("back", index))
                 .append("   ")

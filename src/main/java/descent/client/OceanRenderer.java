@@ -24,6 +24,12 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
   private final Matrix4f transform = new Matrix4f();
   private WeakReference<ClientLevel> world = new WeakReference<>(null);
   private VertexBuffer solid, tint;
+  private OceanMask.Visibility view = OceanMask.Visibility.DEFAULT;
+
+  public int keepFrom() {
+    return view.keep();
+  }
+
   private int originX, originZ, cursor, version, cx, cz, radius;
   private boolean dirty, active;
   private long lastScan = Long.MIN_VALUE;
@@ -96,9 +102,9 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       }
       return;
     }
-    long stamp = OceanMask.revision(chunk, tick);
+    long stamp = OceanMask.revision(chunk, tick, view);
     if (old != null && old.chunk.refersTo(chunk) && stamp == old.stamp) return;
-    var next = OceanMask.scan(chunk);
+    var next = OceanMask.scan(chunk, view);
     var previous = old == null ? OceanMask.EMPTY : old.mask;
     if (!next.same(previous)) {
       dirty = true;
@@ -122,8 +128,8 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       // All faces are horizontal, with the camera above them. Sorting by
       // layer once at upload time works for every viewing angle.
       for (int layer = first; layer < end; layer++) {
-        int color = OceanMask.color(layer);
-        float height = OceanMask.height(layer) + .5f;
+        int color = view.colorAt(layer);
+        float height = view.y(layer) + .5f;
         OceanMask.Faces faces =
             (a, b, c, d) -> {
               builder.addVertex(a, height, b).setColor(color);
@@ -175,7 +181,22 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       active = enabled;
       version++;
     }
-    if (!enabled) return;
+    // Begin restoring geometry as soon as the camera enters water. A small
+    // residual tint fades across the first four blocks of a dive.
+    if (!enabled) {
+      if (level != null && tint != null && camera.getFluidInCamera() == FogType.WATER && pos.y > 59)
+        render(event, level, false);
+      return;
+    }
+    if (lastScan != level.getGameTime()) {
+      var next = VerticalRender.visibility();
+      if (!next.equals(view)) {
+        clear();
+        world = new WeakReference<>(level);
+        active = true;
+        view = next;
+      }
+    }
     int x = camera.getBlockPosition().getX() >> 4, z = camera.getBlockPosition().getZ() >> 4;
     int r = Math.min(32, mc.options.getEffectiveRenderDistance());
     long tick = level.getGameTime();
@@ -202,12 +223,20 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
       for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) update(level, x + i, z + j, tick);
     }
     int width = 2 * r + 1, total = width * width;
-    for (int i = 0; i < Math.min(total, 16); i++) {
+    // Favor looking down. Limit updates while moving across the surface,
+    // without changing the 3x3 immediately beneath the camera.
+    int budget = camera.getXRot() > 42 ? 18 : camera.getXRot() < -10 ? 4 : 10;
+    for (int i = 0; i < Math.min(total, budget); i++) {
       long k = ORDER[cursor];
       cursor = (cursor + 1) % total;
       update(level, x + ChunkPos.getX(k), z + ChunkPos.getZ(k), tick);
     }
     if (dirty) rebuild(x, z);
+    render(event, level, true);
+  }
+
+  private void render(RenderLevelStageEvent event, ClientLevel level, boolean above) {
+    var pos = event.getCamera().getPosition();
     var shader = GameRenderer.getPositionColorShader();
     if ((solid == null && tint == null) || shader == null) return;
     float day = 1 - level.getSkyDarken() * .047f;
@@ -220,13 +249,15 @@ public final class OceanRenderer implements VerticalWindow.Ocean {
         .set(event.getModelViewMatrix())
         .translate((float) (originX - pos.x), (float) -pos.y, (float) (originZ - pos.z));
     try {
-      if (solid != null) {
+      if (above && solid != null) {
         RenderSystem.disableBlend();
         solid.bind();
         solid.drawWithShader(transform, event.getProjectionMatrix(), shader);
       }
       if (tint != null) {
         // The fade must never occlude the actual translucent water pass.
+        RenderSystem.setShaderColor(
+            day, day, day, view.strength(pos.y, event.getCamera().getXRot()));
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

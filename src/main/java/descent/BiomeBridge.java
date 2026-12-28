@@ -62,8 +62,8 @@ final class BiomeBridge {
         Set<Holder<Biome>> possible,
         boolean caves,
         Strata source) {
-      bottom = caves ? (source.hadal ? -442 : -248) : Depth.BEYOND >> 2;
-      rows = new Row[(caves ? -18 : source.hadal ? -447 : -252) - bottom + 1];
+      bottom = caves ? source.caveQuart() : Depth.BEYOND >> 2;
+      rows = new Row[(caves ? -18 : source.netherQuart()) - bottom + 1];
       this.percent = percent;
       this.possible = Collections.unmodifiableSet(new LinkedHashSet<>(possible));
       var materials = new HashMap<ResourceKey<Biome>, Block>();
@@ -109,7 +109,7 @@ final class BiomeBridge {
         throw new IllegalArgumentException("regionPercent must be 0 to 100");
       var registry = access.registryOrThrow(Registries.BIOME);
       var entries = new TreeMap<ResourceLocation, Extra>();
-      if (config.autoDiscover) {
+      if (source.options.biomes() && config.autoDiscover) {
         // Some worldgen mods register with the Nether generator but omit biome tags.
         var nether = access.registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.NETHER);
         if (nether != null) {
@@ -132,7 +132,8 @@ final class BiomeBridge {
       for (String id : config.exclude) entries.remove(ResourceLocation.parse(id));
       var accepted = new ArrayList<Rule>();
       var possible = new LinkedHashSet<>(source.possibleBiomes());
-      if (!source.integrated || config.regionPercent == 0) entries.clear();
+      if (!source.integrated || !source.options.biomes() || config.regionPercent == 0)
+        entries.clear();
       for (var entry : entries.entrySet()) {
         var id = entry.getKey();
         if (id.getNamespace().equals("minecraft") || id.getNamespace().equals("descent")) continue;
@@ -219,7 +220,7 @@ final class BiomeBridge {
       var registry = access.registryOrThrow(Registries.BIOME);
       var entries = new TreeMap<String, Extra>();
       var tags = Set.of("c:is_cave", "c:is_underground", "forge:is_cave", "descent:caves");
-      if (config.autoDiscover)
+      if (source.options.biomes() && config.autoDiscover)
         registry
             .holders()
             .filter(
@@ -234,6 +235,9 @@ final class BiomeBridge {
       for (var entry : entries.entrySet()) {
         var ex = entry.getValue();
         var id = ResourceLocation.tryParse(entry.getKey());
+        if (!source.options.biomes()
+            && id != null
+            && !Set.of("descent", "minecraft").contains(id.getNamespace())) continue;
         var block = ex.floor == null ? null : ResourceLocation.tryParse(ex.floor);
         var floor = block == null ? null : BuiltInRegistries.BLOCK.getOptional(block).orElse(null);
         var holder =

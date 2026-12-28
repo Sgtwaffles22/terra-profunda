@@ -14,8 +14,22 @@ public final class Depth {
       SEPARATE = key("hadal_vanilla");
   public static final int HADAL_TOP = BEYOND + 255;
 
+  private static final java.util.List<ResourceKey<DimensionType>> INTEGRATED =
+      java.util.List.of(
+          OCEAN, key("hadal_320"), key("hadal_384"), key("hadal_448"), key("hadal_512"));
+
+  // A registry key is synced to the client even when it has no generator.
+  public static ResourceKey<DimensionType> type(boolean integrated, int thickness) {
+    return integrated ? INTEGRATED.get((thickness - 256) / 64) : SEPARATE;
+  }
+
+  private static int step(Level level) {
+    var key = level.dimensionTypeRegistration().unwrapKey();
+    return key.isPresent() ? INTEGRATED.indexOf(key.get()) : -1;
+  }
+
   public static boolean hadal(Level level) {
-    return level.dimensionTypeRegistration().is(OCEAN) || separate(level);
+    return step(level) >= 0 || separate(level);
   }
 
   public static boolean separate(Level level) {
@@ -23,7 +37,9 @@ public final class Depth {
   }
 
   public static int netherTop(Level level) {
-    return separate(level) ? BEYOND - 1 : hadal(level) ? HADAL_TOP : -1000;
+    if (separate(level)) return BEYOND - 1;
+    int n = step(level);
+    return n < 0 ? -1000 : HADAL_TOP + 64 * n;
   }
 
   private static ResourceKey<DimensionType> key(String name) {
@@ -37,7 +53,7 @@ public final class Depth {
 
   public static boolean matches(Level l) {
     var type = l.dimensionTypeRegistration();
-    return type.is(LEGACY) || type.is(EXPANDED) || type.is(OCEAN) || type.is(SEPARATE);
+    return type.is(LEGACY) || type.is(EXPANDED) || hadal(l);
   }
 
   private Depth() {}

@@ -197,11 +197,13 @@ public final class VerticalProbe {
       require(++frames <= 60, "default window failed to converge");
       if (frames == 1)
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) verify(x, z, -75, -53);
-    } while (active.size() != 625 * 21 + 9 * 2);
-    require(added == 13143 && removed == 0, "default registration count");
+    } while (active.size() != 565 * 21 + 9 * 2);
+    require(added == 11883 && removed == 0, "default registration count");
     for (int x = -12; x <= 12; x++)
       for (int z = -12; z <= 12; z++)
-        verify(x, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? -75 : -73, -53);
+        if (x * x + z * z <= 14 * 14)
+          verify(x, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? -75 : -73, -53);
+        else verify(x, z, 0, -1);
     System.out.println(
         "PROBE Sodium defaults 10 + 2, " + added + " sections in " + frames + " frames");
     // Crossing a column transfers the two extra downward sections to the new neighborhood.

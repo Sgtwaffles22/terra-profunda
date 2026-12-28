@@ -33,7 +33,7 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
 
   private void frames(VerticalWindow w, double y) {
     var pos = new Vector3d(0, y, 0);
-    for (int i = 0; i < 80; i++) w.frame(pos, this);
+    for (int i = 0; i < 128; i++) w.frame(pos, this);
     int before = changes;
     w.frame(pos, this);
     require(changes == before, "idle section churn");
@@ -72,6 +72,19 @@ final class OceanProbe implements VerticalWindow.Sections, VerticalWindow.Ocean 
             + live.size());
     for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.remove(x, z, this);
     require(live.isEmpty(), "ocean window leak");
+    w.undergroundRange(12);
+    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.add(x, z);
+    frames(w, -768);
+    require(
+        !live.contains(SectionPos.asLong(12, -48, 12))
+            && live.contains(SectionPos.asLong(12, -48, 0))
+            && live.contains(SectionPos.asLong(0, -60, 0)),
+        "guarded cave visibility");
+    System.out.println("PROBE underground sections before=" + original + " after=" + live.size());
+    frames(w, 62);
+    require(live.size() == original, "surface restored after cave");
+    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.remove(x, z, this);
+    require(live.isEmpty(), "cave window leaked");
   }
 
   static void check(LevelChunk c) {

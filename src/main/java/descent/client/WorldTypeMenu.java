@@ -1,6 +1,8 @@
 package descent.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import descent.Strata;
+import descent.TerrainOptions;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -26,7 +28,16 @@ final class WorldTypeMenu extends Screen {
   private int first = -1, panelBottom;
   private Checkbox large, integrated;
   private StringWidget seaStatus, netherStatus, range;
-  private Button previous, next, done, cancel;
+  private Button previous, next, done, cancel, advanced;
+  private TerrainOptions options = TerrainOptions.DEFAULT;
+  private int size;
+
+  void accept(TerrainScreen.Draft draft) {
+    options = draft.options();
+    size = draft.size();
+    choices.large(size > 0);
+    choices.integrated(draft.integrated());
+  }
 
   static void register() {
     NeoForge.EVENT_BUS.addListener(WorldTypeMenu::click);
@@ -132,6 +143,15 @@ final class WorldTypeMenu extends Screen {
                 entry.preset() == null
                     ? ""
                     : entry.preset().unwrapKey().map(k -> k.location().toString()).orElse(""));
+    size = choices.large() ? 1 : 0;
+    if (parent instanceof CreateWorldScreen create
+        && choices.hadal(choices.selected())
+        && create.getUiState().getSettings().selectedDimensions().overworld().getBiomeSource()
+            instanceof Strata s
+        && s.hadal) {
+      options = s.options;
+      size = s.size();
+    }
   }
 
   @Override
@@ -179,6 +199,7 @@ final class WorldTypeMenu extends Screen {
                 .onValueChange(
                     (b, value) -> {
                       choices.large(value);
+                      size = value ? 1 : 0;
                       updateStatus();
                     })
                 .build());
@@ -200,6 +221,17 @@ final class WorldTypeMenu extends Screen {
     netherStatus =
         addRenderableWidget(
             new StringWidget(half - 2, 10, Component.empty(), font).alignLeft().setColor(0x96dfdb));
+    advanced =
+        addRenderableWidget(
+            Button.builder(
+                    TerrainScreen.text("title"),
+                    b ->
+                        minecraft.setScreen(
+                            new TerrainScreen(
+                                this,
+                                new TerrainScreen.Draft(options, size, choices.integrated()))))
+                .size(box.width() - 12, 20)
+                .build());
     updateStatus();
     boolean scroll = box.visible() < choices.size();
     previous =
@@ -228,8 +260,12 @@ final class WorldTypeMenu extends Screen {
   }
 
   private void updateStatus() {
-    seaStatus.setMessage(text(choices.large() ? "wide" : "regular"));
-    netherStatus.setMessage(text(choices.integrated() ? "underground" : "separate"));
+    seaStatus.setMessage(
+        size == 2 ? TerrainScreen.text("size2") : text(choices.large() ? "wide" : "regular"));
+    netherStatus.setMessage(
+        choices.integrated()
+            ? TerrainScreen.text("start", Integer.toString(options.top()))
+            : text("separate"));
   }
 
   private void refresh() {
@@ -239,7 +275,8 @@ final class WorldTypeMenu extends Screen {
             rows.isEmpty()
                 ? ""
                 : (first + 1) + "–" + (first + rows.size()) + " / " + choices.size()));
-    seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = false;
+    advanced.visible =
+        seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = false;
     for (int i = 0; i < rows.size(); i++) {
       var row = rows.get(i);
       int index = first + i;
@@ -262,12 +299,14 @@ final class WorldTypeMenu extends Screen {
       row.setPosition(x, y);
       y += 20;
       if (selected && choices.hadal(index)) {
-        seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = true;
+        advanced.visible =
+            seaStatus.visible = netherStatus.visible = large.visible = integrated.visible = true;
         large.setPosition(x + 2, y + 3);
         integrated.setPosition(box.x() + box.width() / 2 + 2, y + 3);
         seaStatus.setPosition(large.getX(), y + 24);
         netherStatus.setPosition(integrated.getX(), y + 24);
-        y += 40;
+        advanced.setPosition(x, y + 38);
+        y += 62;
       }
     }
     y += 4;
@@ -338,6 +377,16 @@ final class WorldTypeMenu extends Screen {
     var value = choices.result();
     // Avoid resetting edited flat-world settings when confirming the same entry.
     if (value != null && !value.equals(current)) select.accept(value);
+    if (choices.hadal(choices.selected()) && parent instanceof CreateWorldScreen create) {
+      var ui = create.getUiState();
+      // Start from the preset again when returning from Massive to Large.
+      if (ui.getSettings().selectedDimensions().overworld().getBiomeSource() instanceof Strata s
+          && s.hadal) {
+        if (s.size() == 2 && size == 1) ui.setWorldType(value);
+        ui.updateDimensions(
+            (access, dims) -> options.apply(access, dims, size, choices.integrated()));
+      }
+    }
     onClose();
   }
 

@@ -11,11 +11,11 @@
 ## Features
 
 - **Deep world generation:** layered cave biomes, unique ores and a basalt reef beneath the lava sea.
-- **Hadal Depths and Large Oceans:** dramatic continental shelves, submerged mountain ranges, trenches, islands and seabed structures.
+- **Hadal Depths and Large Oceans:** continental shelves, volcanic islands, flooded caves, stone arches, bubble vents and deep trenches.
 - **Choose your Nether:** descend into an integrated Nether or keep the separate vanilla dimension in the ocean presets.
 - **Optional expansion modules:** underground societies, creatures and bosses, exploration rewards, industrial machines, lifts and railway systems.
 - **Mod compatibility:** optional Create integration and configurable bridges for modded Nether biomes, structures, mobs, features and ores.
-- **Performance options:** vertical rendering and deep-ocean optimizations help manage unusually tall worlds.
+- **Performance options:** adjust vertical rendering, ocean visibility and darkness for your client.
 
 ## World types
 
@@ -29,7 +29,7 @@ Choose your world type when creating a new world. The table lists the server pre
 | Large Oceans – Integrated Nether | `descent:large_oceans` | −1777 | −2032 |
 | Large Oceans – Vanilla Nether | `descent:large_oceans_vanilla` | Separate dimension | −2032 |
 
-Hadal Depths keeps regular Minecraft coastlines; Large Oceans expands seas and adds scattered islands. The integrated Nether unlocks portal travel as players reach its depth threshold. The vanilla Nether presets retain normal Overworld rules and a separate Nether.
+Under **Hadal Depths**, open [Advanced Terrain Settings](GUIDE.md#advanced-terrain-settings) to choose Normal, Large or Massive oceans and customize the caves, rivers, volcanic islands and Nether thickness for a new world. The table shows the defaults. The integrated Nether unlocks portal travel as players reach its depth threshold. The vanilla Nether presets retain normal Overworld rules and a separate Nether.
 
 ## Choose your installation
 

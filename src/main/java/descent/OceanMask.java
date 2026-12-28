@@ -8,9 +8,47 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Top-facing occlusion only. The mask never replaces water or a real ocean floor. */
 public final class OceanMask {
   public static final int TOP = 62, FADE = TOP - 48, BOTTOM = TOP - 96;
-  // Far to near. Each alpha applies to the remaining light, not the original color.
-  private static final int[] ALPHA = {255, 158, 100, 64, 40, 24, 12};
-  public static final int LAYERS = ALPHA.length;
+  public static final int LAYERS = 10;
+
+  public record Visibility(int depth, int darkness) {
+    public static final Visibility DEFAULT = new Visibility(96, 100);
+
+    public Visibility {
+      if (depth < 48 || depth > 160 || darkness < 25 || darkness > 150)
+        throw new IllegalArgumentException("Ocean visibility");
+    }
+
+    public int bottom() {
+      return TOP - depth;
+    }
+
+    public int keep() {
+      return (bottom() >> 4) - 1;
+    }
+
+    public int y(int layer) {
+      return bottom() + Math.round(layer * depth / (2f * (LAYERS - 1)));
+    }
+
+    // Each interval removes a fraction of the light left at the preceding depth.
+    // Opacity rises slowly near the shelf and approaches one toward the floor.
+    public int colorAt(int layer) {
+      if (layer == 0) return 0xff061e32;
+      double t = (LAYERS - layer) / (double) LAYERS;
+      int alpha =
+          Math.clamp(
+              (int) Math.round(255 * (1 - Math.exp(-.185 * t / (1 - t) * darkness / 100))), 1, 254);
+      return alpha << 24 | 0x061e32;
+    }
+
+    public float strength(double cameraY, float pitch) {
+      double t = Math.clamp((cameraY - 59) / 4, 0, 1);
+      double air = Math.clamp((cameraY - 63) / depth, 0, 1);
+      double angle = Math.clamp((80 - pitch) / 80, 0, 1);
+      return (float) (t * t * (3 - 2 * t) * (1 + .24 * air + .16 * angle));
+    }
+  }
+
   // Keep the section containing the opaque face and one more for angled views.
   public static final int KEEP_FROM = (BOTTOM >> 4) - 1;
   public static final OceanMask EMPTY = new OceanMask(new int[16 * LAYERS]);
@@ -23,11 +61,11 @@ public final class OceanMask {
   }
 
   public static int height(int layer) {
-    return BOTTOM + layer * (FADE - BOTTOM) / (LAYERS - 1);
+    return Visibility.DEFAULT.y(layer);
   }
 
   public static int color(int layer) {
-    return (ALPHA[layer] << 24) | 0x061e32;
+    return Visibility.DEFAULT.colorAt(layer);
   }
 
   private final int[] rows;
@@ -42,8 +80,8 @@ public final class OceanMask {
 
   // Track every crossed section, including the surface biome palette. Packet
   // replacement can install a new palette with the same local revision number.
-  public static long revision(LevelChunk chunk, long tick) {
-    int first = chunk.getSectionIndex(TOP), last = chunk.getSectionIndex(BOTTOM);
+  public static long revision(LevelChunk chunk, long tick, Visibility view) {
+    int first = chunk.getSectionIndex(TOP), last = chunk.getSectionIndex(view.bottom());
     long stamp = 1;
     for (int i = first + 1; i >= last; i--) {
       Object palette =
@@ -74,6 +112,10 @@ public final class OceanMask {
   }
 
   public static OceanMask scan(LevelChunk chunk) {
+    return scan(chunk, Visibility.DEFAULT);
+  }
+
+  public static OceanMask scan(LevelChunk chunk, Visibility view) {
     var upper = chunk.getSection(chunk.getSectionIndex(TOP));
     if (upper.hasOnlyAir()) return EMPTY;
     return sample(
@@ -93,10 +135,15 @@ public final class OceanMask {
             var section = chunk.getSection(chunk.getSectionIndex(sectionY << 4));
             return !section.getStates().maybeHas(s -> !s.getFluidState().is(FluidTags.WATER));
           }
-        });
+        },
+        view);
   }
 
   public static OceanMask sample(Sample s) {
+    return sample(s, Visibility.DEFAULT);
+  }
+
+  public static OceanMask sample(Sample s, Visibility view) {
     // Start with one bit per ocean column. A gap permanently clears that bit
     // for all deeper layers. A uniform water section costs one palette check.
     int[] wet = null;
@@ -109,9 +156,9 @@ public final class OceanMask {
     if (wet == null) return EMPTY;
     int[] rows = null;
     int layer = LAYERS - 1;
-    for (int y = TOP; y >= BOTTOM; ) {
+    for (int y = TOP; y >= view.bottom(); ) {
       boolean uniform = s.allWater(y >> 4);
-      int end = Math.max(BOTTOM, y & ~15);
+      int end = Math.max(view.bottom(), y & ~15);
       for (; y >= end; y--) {
         if (!uniform) {
           int any = 0;
@@ -124,7 +171,7 @@ public final class OceanMask {
           }
           if (any == 0) return rows == null ? EMPTY : new OceanMask(rows);
         }
-        if (y != height(layer)) continue;
+        if (y != view.y(layer)) continue;
         if (rows == null) rows = new int[16 * LAYERS];
         System.arraycopy(wet, 0, rows, 16 * layer--, 16);
       }

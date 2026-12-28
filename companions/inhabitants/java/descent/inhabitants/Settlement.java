@@ -87,7 +87,8 @@ public final class Settlement extends Structure implements descent.api.Landmark 
           origin.getZ() - dz,
           origin.getX() + dx,
           origin.getZ() + dz,
-          y + 14)) return Optional.empty();
+          y + 14,
+          source)) return Optional.empty();
     }
     return Optional.of(new GenerationStub(origin, b -> b.addPiece(new Market(origin, index))));
   }

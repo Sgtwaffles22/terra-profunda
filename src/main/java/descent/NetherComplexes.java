@@ -22,7 +22,15 @@ public final class NetherComplexes {
     var pos = ctx.chunkPos();
     long salt = pos.x * 341873128712L + pos.z * 132897987541L;
     var random = RandomSource.create(ctx.seed() ^ salt ^ 0x5D4A29E1L);
-    if (ctx.biomeSource() instanceof Strata s && s.hadal) return -1852 - random.nextInt(34);
+    if (ctx.biomeSource() instanceof Strata s && s.hadal) {
+      if (!s.modern) return -1852 - random.nextInt(34);
+      // Choose a vault center and keep enough clearance for full jigsaw layouts.
+      int bands = Math.max(3, (1952 + s.top()) / 56);
+      double spacing = (1952. + s.top()) / bands;
+      return (int) Math.round(s.top() - (random.nextInt(1, bands - 1) + .5) * spacing)
+          + random.nextInt(13)
+          - 6;
+    }
     return -1180 - random.nextInt(641);
   }
 }

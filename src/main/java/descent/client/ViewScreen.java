@@ -1,5 +1,6 @@
 package descent.client;
 
+import descent.OceanMask;
 import descent.VerticalRender;
 import descent.VerticalRender.Range;
 import java.util.function.IntConsumer;
@@ -22,6 +23,7 @@ public final class ViewScreen extends Screen {
   private final Screen parent;
   private final boolean sodium;
   private Range draft;
+  private OceanMask.Visibility water = VerticalRender.visibility();
   private Slider shaft;
   private Button detail;
   private int left, top;
@@ -82,7 +84,7 @@ public final class ViewScreen extends Screen {
   @Override
   protected void init() {
     left = (width - 284) / 2;
-    top = (height - 210) / 2;
+    top = (height - 234) / 2;
     addRenderableWidget(
         new Slider(
             left + 12,
@@ -116,6 +118,26 @@ public final class ViewScreen extends Screen {
                     })
                 .bounds(left + 12, top + 152, 260, 20)
                 .build());
+    addRenderableWidget(
+            new Steps(
+                left + 12,
+                top + 177,
+                128,
+                14,
+                (water.depth() - 48) / 8,
+                n -> text("visibility", 48 + n * 8),
+                n -> water = new OceanMask.Visibility(48 + n * 8, water.darkness())))
+        .setTooltip(Tooltip.create(text("visibilityTip")));
+    addRenderableWidget(
+            new Steps(
+                left + 144,
+                top + 177,
+                128,
+                25,
+                (water.darkness() - 25) / 5,
+                n -> text("darkness", 25 + n * 5),
+                n -> water = new OceanMask.Visibility(water.depth(), 25 + n * 5)))
+        .setTooltip(Tooltip.create(text("darknessTip")));
     detail.setTooltip(Tooltip.create(text("detailTip")));
     detail.visible = sodium && draft.fullDepth();
     addRenderableWidget(
@@ -123,17 +145,18 @@ public final class ViewScreen extends Screen {
                 text("reset"),
                 b -> {
                   draft = VerticalRender.DEFAULTS;
+                  water = OceanMask.Visibility.DEFAULT;
                   rebuildWidgets();
                 })
-            .bounds(left + 12, top + 178, 82, 20)
+            .bounds(left + 12, top + 202, 82, 20)
             .build());
     addRenderableWidget(
         Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
-            .bounds(left + 101, top + 178, 82, 20)
+            .bounds(left + 101, top + 202, 82, 20)
             .build());
     addRenderableWidget(
                 Button.builder(CommonComponents.GUI_DONE, b -> apply())
-                    .bounds(left + 190, top + 178, 82, 20)
+                    .bounds(left + 190, top + 202, 82, 20)
                     .build())
             .active =
         VerticalRender.loaded();
@@ -144,8 +167,10 @@ public final class ViewScreen extends Screen {
   }
 
   private void apply() {
-    if (VerticalRender.save(draft) && VerticalRender.applies(minecraft.level))
-      minecraft.levelRenderer.allChanged();
+    boolean rangeChanged = !draft.equals(VerticalRender.current());
+    if (VerticalRender.save(draft, water)
+        && rangeChanged
+        && VerticalRender.applies(minecraft.level)) minecraft.levelRenderer.allChanged();
     onClose();
   }
 
@@ -158,8 +183,8 @@ public final class ViewScreen extends Screen {
   public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
     super.renderBackground(g, mx, my, delta);
     int x = left, y = top;
-    g.fill(x, y, x + 284, y + 210, 0xffb17a46);
-    g.fill(x + 2, y + 2, x + 282, y + 208, 0xff14212b);
+    g.fill(x, y, x + 284, y + 234, 0xffb17a46);
+    g.fill(x + 2, y + 2, x + 282, y + 232, 0xff14212b);
     g.drawCenteredString(font, title, x + 142, y + 12, GOLD);
     int horizontal = minecraft.options.getEffectiveRenderDistance();
     int up = draft.above(horizontal), down = draft.below(horizontal, sodium);

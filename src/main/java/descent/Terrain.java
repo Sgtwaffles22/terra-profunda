@@ -112,7 +112,7 @@ public final class Terrain {
         terrain.openCavern(
             piece.getBoundingBox(),
             start.getStructure() == fortress,
-            start.getStructure() != fortress && start.getStructure() != bastion);
+            start.getStructure() != fortress && (source.modern || start.getStructure() != bastion));
     }
   }
 
@@ -122,7 +122,8 @@ public final class Terrain {
     boolean cave = !profile.integrated || box.minY() > profile.top();
     int ceiling = cave ? -68 : profile.top() - 1, bottom = cave ? profile.top() + 1 : -1951;
     if (box.maxY() > ceiling || box.minY() < bottom) return;
-    int reach = bridge ? 8 : 6;
+    int reach = bridge ? (profile.modern ? 11 : 8) : 6;
+    if (!box.intersects(x0 - reach, z0 - reach, x0 + 15 + reach, z0 + 15 + reach)) return;
     int minX = Math.max(x0, box.minX() - reach), maxX = Math.min(x0 + 15, box.maxX() + reach);
     int minZ = Math.max(z0, box.minZ() - reach), maxZ = Math.min(z0 + 15, box.maxZ() + reach);
     for (int x = minX; x <= maxX; x++)
@@ -202,7 +203,10 @@ public final class Terrain {
 
   // Globally aligned four-block lattice. Preserve interpolation order and borders.
   private void densityColumn(double[] grid, int index, int x, int z) {
-    var big = new NoiseColumn(x / 42., z / 42., 21);
+    int size = profile.modern ? profile.options.caves() : 0;
+    double scale = 1 + size * .32;
+    double threshold = profile.modern ? (profile.options.frequency() - 100) * .0034 : 0;
+    var big = new NoiseColumn(x / (42. * scale), z / (42. * scale), 21);
     var detail = new NoiseColumn(x / 13., z / 13., 327);
     var first = new NoiseColumn(x / 25., z / 25., 338);
     var second = new NoiseColumn(x / 24., z / 24., 199);
@@ -219,19 +223,51 @@ public final class Terrain {
     double phase = (seed & 1023) * .006;
     double rift = Math.sin(x * .026 + phase) * 24 + Math.cos(z * .014 - phase) * 16;
     double ridge = Math.sin(z * .036 + phase + x * .011);
+    // One tall nave with paired columns and a stone crossing. The arch
+    // follows the same world lattice as the chamber, including its rim.
+    double naveX = Math.abs(dx), naveZ = Math.abs(dz);
+    double pier = Math.hypot(naveX - 28, naveZ - 20);
+    double branch = Math.sin(z * .025 + phase) * 20 + Math.cos(x * .021 - phase) * 15;
+    double link = Math.sin(x * .034 - phase - z * .013);
+    int boundary = profile.top();
     for (int y = -2000; y <= -64; y += 4, index += 25) {
       double shaft = Math.abs(first.at(y / 64.)) + Math.abs(second.at(y / 57.));
       double hall = Math.cos(y * .116 + halls.at(y / 125.) * 2.7);
       double fine = detail.at(y / 9.);
-      double d = big.at(y / 21.) + .43 * fine + .34 * hall - (y <= profile.top() ? .15 : .29);
-      d = Math.max(d, .25 - shaft);
+      double d =
+          big.at(y / (21. * scale))
+              + .43 * fine
+              + .34 * hall
+              - (y <= boundary ? .15 : .29)
+              + threshold;
+      d = Math.max(d, .25 - shaft + threshold * .6);
       if (y > profile.top()) {
         double height = (y - center) / 124.;
         d = Math.max(d, 1 - radial - height * height + .14 * fine);
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
+        if (profile.modern && radial < 1.6) {
+          double h = (y - center) / (137. + size * 23);
+          d = Math.max(d, 1.1 - radial * (1 - .09 * size) - h * h + .1 * fine);
+          double pillar = 6 + 7 * h * h + fine * 1.8;
+          double crossing = center - 28 - dx * dx * .006;
+          if (Math.abs(h) < 1.05) {
+            d = Math.min(d, (pier - pillar) * .22);
+            if (naveZ < 10) d = Math.min(d, Math.max(naveZ - 6, Math.abs(y - crossing) - 4) * .23);
+          }
+        }
         if (y < profile.top() + 96) d += .12 * (profile.top() + 96 - y) / 96.;
       }
-      if (profile.integrated && profile.hadal && y < -1784 && y > -1984) {
+      if (profile.modern && profile.integrated && y < boundary - 4 && y > -1984) {
+        int bands = Math.max(3, (1952 + boundary) / 56);
+        double spacing = (1952. + boundary) / bands;
+        double vertical = (boundary - y) / spacing;
+        double a = (vertical - Math.floor(vertical) - .5) * spacing - rift * .30;
+        double b = (vertical + .27 - Math.floor(vertical + .27) - .5) * spacing - branch * .32;
+        double vault = 1.05 - a * a / 810. - 1.16 * ridge * ridge + .16 * hall;
+        double connector = .88 - b * b / 510. - 1.22 * link * link + .16 * fine;
+        double open = Math.min(1, Math.min((boundary - y - 4) / 10., (y + 1984) / 20.));
+        d = Math.max(d, Math.max(vault, connector) - 1 + open + threshold);
+      } else if (profile.integrated && profile.hadal && y < -1784 && y > -1984) {
         // Use vertically compact vaults with room for bridges and the sea.
         double axis = y > -1836 ? -1810 : y > -1898 ? -1869 : -1930;
         double dy = (y - axis - rift * .26) / 23.;
@@ -297,6 +333,10 @@ public final class Terrain {
     return underground[((y + 2000) >> 2) * 16 + (z >> 2) * 4 + (x >> 2)];
   }
 
+  // Scratch holds no world references and is overwritten completely on every pass.
+  private static final ThreadLocal<double[]> GRID =
+      ThreadLocal.withInitial(() -> new double[485 * 25]);
+
   private void fill(Strata source) {
     var imported = new java.util.HashMap<ResourceKey<Biome>, Palette>();
     for (int y = -2000; y <= -68; y += 4)
@@ -304,7 +344,7 @@ public final class Terrain {
         for (int x = 0; x < 16; x += 4) {
           var holder = c.getNoiseBiome((x0 + x) >> 2, y >> 2, (z0 + z) >> 2);
           var key = holder.unwrapKey().orElseThrow();
-          if (!profile.integrated || y >= (profile.hadal ? -1776 : -1000)) {
+          if (!profile.integrated || y >= (profile.hadal ? profile.top() + 1 : -1000)) {
             Palette palette = LAYERS[profile.terrainBand(y + 1)];
             if (source.caves != null) {
               Block base = source.caves.floors.get(key);
@@ -332,6 +372,22 @@ public final class Terrain {
                   : imported.computeIfAbsent(
                       key, k -> new Palette(NETHERRACK, BLACKSTONE, floor, GLOWSTONE, null, null));
         }
+    // Feather material changes across neighboring biome cells. Biome IDs
+    // and the gameplay boundary stay exact.
+    if (profile.modern) {
+      for (int k = 1; k < 483; k++)
+        for (int i = 0; i < 16; i++) {
+          int idx = k * 16 + i;
+          int y = k * 4 - 2000;
+          long h = hash(seed + 7123, (x0 >> 2) + (i & 3), k, (z0 >> 2) + (i >> 2));
+          if ((h & 7) < 2) underground[idx] = underground[idx + ((h & 8) == 0 ? -16 : 16)];
+          if (profile.integrated && y > profile.top() && y < profile.top() + 88) {
+            int weight = profile.top() + 88 - y;
+            if (((h >>> 8) & 127) < weight)
+              underground[idx] = ((h & 16) == 0 ? FISSURE : LAYERS[3]);
+          }
+        }
+    }
     // Preserve existing modded terrain, specialized sections and the fluid layer.
     for (int i = 4; BATCH && i < pending.length; i++) {
       var section = c.getSection(i + shift);
@@ -342,7 +398,7 @@ public final class Terrain {
         pending[i] = new SectionBatch();
       }
     }
-    double[] grid = new double[485 * 25];
+    double[] grid = GRID.get();
     for (int w = 0; w <= 4; w++)
       for (int u = 0; u <= 4; u++) densityColumn(grid, w * 5 + u, x0 + u * 4, z0 + w * 4);
     for (int z = 0; z < 16; z++)
@@ -351,6 +407,8 @@ public final class Terrain {
         double u = (x & 3) * .25, w = (z & 3) * .25;
         int p = (z >> 2) * 5 + (x >> 2), space = 0;
         int offset = ((x0 + x) >> 3) + ((z0 + z) >> 3);
+        if (profile.modern)
+          offset = (int) Math.round(7 * Math.sin((x + x0) * .038) + 5 * Math.cos((z + z0) * .054));
         double top = plane(grid, 484 * 25 + p, u, w);
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
@@ -445,7 +503,15 @@ public final class Terrain {
       pending[i] = null;
     }
     if (shift != 0) abyss();
-    waterways();
+    if (profile.modern) {
+      if (profile.options.rivers()) {
+        river(-264, 145, 823);
+        river(-762, 208, 827);
+        river(-1304, 244, 831);
+      }
+      cathedral();
+      if (profile.integrated) magma();
+    } else waterways();
     if (profile.integrated) underworld();
     for (int i = 0; i < 88; i++) {
       int y = rng.nextInt(-1994, -76);
@@ -471,17 +537,18 @@ public final class Terrain {
         vein(rng.nextInt(-1960, profile.hadal ? -1902 : -1680), ANCIENT_DEBRIS, 2);
     }
     boolean keep = profile.integrated && rng.nextInt(40) == 0;
-    for (var rule : OreBridge.rules) {
-      if (!profile.integrated && rule.high() <= -1000) continue;
-      int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6),
-          high = profile.height(rule.high());
-      if (low > high) continue;
-      for (int i = 0; i < rule.attempts(); i++) {
-        int y = rng.nextInt(low, high + 1);
-        var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
-        vein(y, ore, rule.size(), low, high);
+    if (profile.options.ores())
+      for (var rule : OreBridge.rules) {
+        if (!profile.integrated && rule.high() <= -1000) continue;
+        int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6),
+            high = profile.height(rule.high());
+        if (low > high) continue;
+        for (int i = 0; i < rule.attempts(); i++) {
+          int y = rng.nextInt(low, high + 1);
+          var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
+          vein(y, ore, rule.size(), low, high);
+        }
       }
-    }
     if (keep) outpost();
   }
 
@@ -516,6 +583,89 @@ public final class Terrain {
             block = y == roof - pendant ? Descent.PRISM.get() : CRYING_OBSIDIAN;
           else block = AIR;
           if (y >= -2000 || block != AIR) put(x, y, z, block);
+        }
+      }
+  }
+
+  // A dry bank surrounds every water column. Horizontal paths vary
+  // independently of chamber noise and stay continuous across chunk borders.
+  private void river(int level, int period, int salt) {
+    double phase = (hash(seed, salt, 0, 0) & 65535) * .0001;
+    for (int x = 0; x < 16; x++) {
+      int wx = x + x0;
+      double bend = Math.sin(wx * .024 + phase);
+      double mid = period * .5 + 24 * bend + 9 * Math.sin(wx * .051 - phase);
+      double lake = Math.max(0, Math.cos(wx * .018 - phase));
+      double width = 4 + 17 * lake * lake * lake;
+      for (int z = 0; z < 16; z++) {
+        int wz = z + z0;
+        double dist = Math.abs(Math.floorMod(wz, period) - mid);
+        if (dist > width + 5) continue;
+        int depth = (int) Math.floor((width - dist) * .42);
+        int bed = depth >= 0 ? level - depth - 1 : level;
+        for (int y = bed - 4; y <= bed; y++) put(x, y, z, y == bed ? CLAY : TUFF);
+        for (int y = bed + 1; y <= level; y++) put(x, y, z, WATER);
+        int air = 8 + (int) (width - dist);
+        for (int n = 1; n <= air; n++) put(x, level + n, z, AIR);
+        if (Math.floorMod(wx + salt, 106) == 0 && Math.floorMod(wz, period) == Math.round(mid)) {
+          put(x, level + 32, z, CALCITE);
+          put(x, level + 31, z, WATER);
+          for (int n = 1; n <= 30; n++)
+            set(x, level + n, z, WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
+        }
+      }
+    }
+  }
+
+  private void cathedral() {
+    for (int z = 0; z < 16; z++)
+      for (int x = 0; x < 16; x++) {
+        int wx = x0 + x, wz = z0 + z;
+        long h = hash(seed, Math.floorDiv(wx, 192), 431, Math.floorDiv(wz, 192));
+        int dx = Math.floorMod(wx, 192) - 80 - (int) (h & 31);
+        int dz = Math.floorMod(wz, 192) - 80 - (int) ((h >>> 5) & 31);
+        int center = -288 - (int) ((h >>> 10) & 511);
+        int radius =
+            (Math.abs(dx) - 15) * (Math.abs(dx) - 15) + (Math.abs(dz) - 34) * (Math.abs(dz) - 34);
+        if (radius > 25) continue;
+        int y = center - 20;
+        while (y > center - 210 && get(x, y, z) == AIR) y--;
+        if (y <= center - 210 || !get(x, y, z).defaultBlockState().isSolid()) continue;
+        int height = 6 + (int) ((h >>> 23) & 15) + (25 - radius) * 4 / 5;
+        for (int n = 1; n <= height && get(x, y + n, z) == AIR; n++)
+          put(
+              x,
+              y + n,
+              z,
+              n == height
+                  ? Descent.PRISM.get()
+                  : n % 11 == 0 ? PEARLESCENT_FROGLIGHT : AMETHYST_BLOCK);
+      }
+  }
+
+  private void magma() {
+    for (int z = 0; z < 16; z++)
+      for (int x = 0; x < 16; x++) {
+        int wx = x + x0, wz = z + z0;
+        long h = hash(seed, Math.floorDiv(wx, 96), 951, Math.floorDiv(wz, 96));
+        double dx = Math.floorMod(wx, 96) - 36 - (h & 15),
+            dz = Math.floorMod(wz, 96) - 36 - ((h >>> 4) & 15);
+        double r = dx * dx / 484 + dz * dz / 196;
+        if (r > 1.65) continue;
+        int level = profile.top() + 47 + (int) ((h >>> 12) & 15);
+        int roof = level + 2 + (int) ((1.65 - r) * 14);
+        for (int y = level - 5; y <= level; y++)
+          put(
+              x,
+              y,
+              z,
+              r < 1 && y > level - 3 ? LAVA : y == level && r < 1.2 ? MAGMA_BLOCK : BLACKSTONE);
+        for (int y = level + 1; y < roof; y++) put(x, y, z, AIR);
+        for (int y = roof; y < roof + 3; y++) put(x, y, z, BASALT);
+        if (dx == 0 && dz == 0) {
+          put(x, roof - 1, z, LAVA);
+          for (int y = level + 1; y < roof - 1; y++)
+            set(x, y, z, LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
         }
       }
   }

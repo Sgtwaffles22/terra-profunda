@@ -182,6 +182,31 @@ def probe(args, libs, cp, neo):
             resources = mob_fixture(work, resources)
         if args.test_features:
             resources = feature_fixture(work, resources)
+        if args.terrain_test:
+            # Disposable data pack only. No test presets ship in the mod.
+            isolated = work / 'test-terrain'
+            shutil.copytree(resources, isolated)
+            resources = isolated
+            preset = json.loads((ROOT / 'src/main/resources/data/descent/worldgen/world_preset/hadal.json').read_text())
+            stem = preset['dimensions']['minecraft:overworld']
+            strata = stem['generator']['biome_source']
+            if args.terrain_test == 'legacy':
+                del strata['terrain']
+            elif args.terrain_test == 'massive':
+                stem['type'] = 'descent:hadal_512'
+                strata['large_oceans'] = 'descent:massive_seas'
+                strata['terrain'].update(cave_size=2, cave_frequency=145, nether_steps=4)
+            elif args.terrain_test == 'deep':
+                stem['type'] = 'descent:hadal_384'
+                strata['terrain'].update(ocean_depth=1, cave_size=1, cave_frequency=55,
+                                         rivers=False, volcanic_islands=False, nether_steps=2,
+                                         modded_ores=False, modded_biomes=False)
+            else:
+                stem['type'] = 'descent:hadal_vanilla'
+                strata.update(integrated_nether=False,terrain=dict(ocean_depth=0,volcanic_islands=False))
+            path = isolated/'data/descentprobe/worldgen/world_preset/custom.json'
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(json.dumps(preset))
         compile_jar(work / 'launchprobe.jar', test / 'launcher', cp, service=True)
         compile_jar(work / 'mods/probe.jar', test / 'probe/java', cp + [MOD, *JARS.values()],
                     resources)
@@ -238,6 +263,8 @@ def probe(args, libs, cp, neo):
             launch = '-Ddescentprobe.benchmark=true\n' + launch
         if args.ocean_survey:
             launch = "-Ddescentprobe.survey=true\n" + launch
+        if args.terrain_test:
+            launch = '-Ddescentprobe.terrain=' + args.terrain_test + '\n' + launch
         if args.large_oceans:
             launch = "-Ddescentprobe.large=true\n" + launch
         if args.vanilla_nether:
@@ -328,6 +355,7 @@ def main():
     parser.add_argument('--vanilla-nether', action='store_true', help='Test Hadal with the separate vanilla Nether')
     parser.add_argument('--ocean-survey', action='store_true', help='Sample five seeded climate maps without generating the sampled chunks')
     parser.add_argument('--large-oceans', action='store_true', help='Test the Large Oceans preset')
+    parser.add_argument('--terrain-test',choices=['massive','deep','vanilla','legacy'],help='Exercise an isolated custom Hadal preset')
     parser.add_argument('--hadal', action='store_true', help='Test the Hadal Depths preset')
     parser.add_argument('--beyond', action='store_true', help='Run probes in the expanded Overworld')
     parser.add_argument('--test-mobs', action='store_true', help='Add a tagged mob and spawn overrides')
@@ -351,6 +379,8 @@ def main():
         parser.error("Use --test --modules for terrain-only integration tests")
     if args.sodium_renderer and not args.render_client:
         parser.error('--sodium-renderer requires --render-client')
+    if args.terrain_test:
+        args.test = args.hadal = True
     if args.ocean_survey:
         args.test = True
         args.hadal = True

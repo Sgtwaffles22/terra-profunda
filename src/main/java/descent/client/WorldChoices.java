@@ -105,7 +105,7 @@ final class WorldChoices<T> {
     static Layout at(int screenWidth, int screenHeight, int anchorX, int anchorBottom, int count) {
       int width = Math.min(282, screenWidth - 8);
       // Title, margins, two checkboxes with status lines, and footer.
-      int extra = 92;
+      int extra = 114;
       int room =
           Math.max(screenHeight - anchorBottom - 6, Math.min(screenHeight - 8, extra + 4 * 20));
       int visible = Math.min(count, Math.clamp((room - extra) / 20, 1, 9));

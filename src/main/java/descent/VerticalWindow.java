@@ -11,6 +11,20 @@ public final class VerticalWindow {
     int revision();
 
     boolean hidden(int x, int z);
+
+    default int keepFrom() {
+      return OceanMask.KEEP_FROM;
+    }
+  }
+
+  // Sodium uses a cylindrical horizontal range. Keep a two-chunk guard
+  // beyond the requested circle for occlusion graph traversal and motion.
+  private int circle;
+
+  public void undergroundRange(int horizontal) {
+    int range = Math.clamp(horizontal, 2, 32) + 2;
+    circle = range * range;
+    changed = true;
   }
 
   private Ocean ocean;
@@ -129,6 +143,8 @@ public final class VerticalWindow {
         high = Math.min(max, center + radius + 1);
     int shaftLow = adaptive ? min : Math.max(min, low - shaft - (motion < 0 ? 2 : 0));
     int shaftHigh = Math.min(max, high + (motion > 0 ? 2 : 0));
+    boolean underground = circle > 0 && center < -4;
+    boolean crossing = x != lastX || z != lastZ;
     if (ocean != null) {
       boolean above = OceanMask.above(camera.y(), true);
       int v = ocean.revision();
@@ -140,7 +156,7 @@ public final class VerticalWindow {
         || lastMotion != motion
         || bottom != low
         || top != high
-        || ((adaptive || motion != 0 || shaft > 0 || ring < rings.length)
+        || ((underground || adaptive || motion != 0 || shaft > 0 || ring < rings.length)
             && (x != lastX || z != lastZ))) {
       changed = false;
       lastMotion = motion;
@@ -154,9 +170,11 @@ public final class VerticalWindow {
         c.next = null;
 
         int d = Math.min(rings.length - 1, Math.max(Math.abs(c.x - x), Math.abs(c.z - z)));
+        int dx = c.x - x, dz = c.z - z;
         c.target = d <= 1 ? shaftLow : low;
-        if (surface && c.target < OceanMask.KEEP_FROM && ocean.hidden(c.x, c.z))
-          c.target = OceanMask.KEEP_FROM;
+        if (underground && (long) dx * dx + (long) dz * dz > circle) c.target = high;
+        if (surface && c.target < ocean.keepFrom() && ocean.hidden(c.x, c.z))
+          c.target = ocean.keepFrom();
         if (c.lo == c.target && c.hi == (d <= 1 ? shaftHigh : high)) continue;
         c.next = rings[d];
         rings[d] = c;
@@ -164,7 +182,7 @@ public final class VerticalWindow {
       }
     }
     // Always finish a column. Process the camera's 3x3 neighborhood immediately.
-    int remaining = motion == 0 ? budget : Math.max(1, budget / 2);
+    int remaining = motion == 0 && !(underground && crossing) ? budget : Math.max(1, budget / 2);
     while (ring < rings.length) {
       Column c = rings[ring];
       if (c == null) {

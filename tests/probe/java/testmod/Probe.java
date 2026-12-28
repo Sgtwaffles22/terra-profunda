@@ -91,7 +91,8 @@ public class Probe {
       return;
     }
     if (Boolean.getBoolean("descentprobe.hadal")) {
-      if (Boolean.getBoolean("descentprobe.survey")) OceanSurvey.run(l);
+      if (System.getProperty("descentprobe.terrain") != null) AdvancedProbe.test(l);
+      else if (Boolean.getBoolean("descentprobe.survey")) OceanSurvey.run(l);
       else HadalProbe.check(l);
       return;
     }

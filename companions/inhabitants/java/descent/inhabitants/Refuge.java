@@ -73,7 +73,8 @@ public final class Refuge extends Structure implements descent.api.Landmark {
             center.getZ() - 7,
             center.getX() + 7,
             center.getZ() + 7,
-            y + 7)) return Optional.empty();
+            y + 7,
+            (Strata) ctx.biomeSource())) return Optional.empty();
     return Optional.of(new GenerationStub(center, b -> b.addPiece(new Hall(center, inhabited))));
   }
 

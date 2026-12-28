@@ -42,7 +42,10 @@ final class CoastSurvey {
     require(
         box.minY()
             == HadalOcean.seabed(
-                    level.getChunkSource().randomState().sampler(), center.getX(), center.getZ())
+                    level.getChunkSource().randomState().sampler(),
+                    center.getX(),
+                    center.getZ(),
+                    (descent.Strata) level.getChunkSource().getGenerator().getBiomeSource())
                 + 1,
         "monument off lattice");
     int base = box.minY(), gold = 0, checks = 0;

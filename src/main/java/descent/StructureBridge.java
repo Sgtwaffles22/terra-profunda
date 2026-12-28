@@ -170,7 +170,8 @@ public final class StructureBridge {
               box.minZ(),
               box.maxX(),
               box.maxZ(),
-              box.maxY() + dy)) continue;
+              box.maxY() + dy,
+              source)) continue;
       shift(builder, dy);
       for (var piece : builder.build().pieces())
         if (piece.getBoundingBox().minY() < rule.minY || piece.getBoundingBox().maxY() > rule.maxY)

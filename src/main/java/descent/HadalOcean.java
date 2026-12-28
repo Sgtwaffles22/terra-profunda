@@ -92,12 +92,30 @@ public final class HadalOcean {
 
   /** Match the actual carved column, even between grid nodes on steep trench walls. */
   public static int seabed(Climate.Sampler climate, int x, int z) {
+    return seabed(climate, x, z, null);
+  }
+
+  static int node(Climate.Sampler climate, int x, int z, Strata source) {
+    if (source == null || !source.modern) return floor(climate, x, z);
+    if (source.options.depth() == 0) return SEA;
+    int h = floor(climate, x, z);
+    if (h >= 0) return h;
+    // Cut narrow winding canyons across the continental slope, leaving shallow shores alone.
+    long salt = Strata.climateSalt(climate);
+    double canyon = smooth(1 - Math.abs(noise(salt + 39, x, z, 155)) / .085);
+    h = Math.max(FLOOR, h - (int) Math.round(140 * canyon * smooth(-h / 180.)));
+    h = (int) Math.round(h * (source.seaFloor() / (double) FLOOR));
+    if (source.options.islands()) h = Marine.raise(climate, x, z, h);
+    return h;
+  }
+
+  public static int seabed(Climate.Sampler climate, int x, int z, Strata source) {
     int u = x & ~3, v = z & ~3;
     return interpolate(
-        floor(climate, u, v),
-        floor(climate, u + 4, v),
-        floor(climate, u, v + 4),
-        floor(climate, u + 4, v + 4),
+        node(climate, u, v, source),
+        node(climate, u + 4, v, source),
+        node(climate, u, v + 4, source),
+        node(climate, u + 4, v + 4, source),
         x & 3,
         z & 3);
   }
@@ -105,10 +123,15 @@ public final class HadalOcean {
   // Check the interpolation lattice before placing rooms or railways in a dry cavern.
   public static boolean overlaps(
       Climate.Sampler climate, int minX, int minZ, int maxX, int maxZ, int roof) {
-    if (roof < FLOOR - 6) return false;
+    return overlaps(climate, minX, minZ, maxX, maxZ, roof, null);
+  }
+
+  public static boolean overlaps(
+      Climate.Sampler climate, int minX, int minZ, int maxX, int maxZ, int roof, Strata source) {
+    if (roof < (source == null ? FLOOR : source.seaFloor()) - 6) return false;
     for (int x = (minX - 1) & ~3; x <= maxX + 4; x += 4)
       for (int z = (minZ - 1) & ~3; z <= maxZ + 4; z += 4)
-        if (floor(climate, x, z) <= roof + 6) return true;
+        if (node(climate, x, z, source) <= roof + 6) return true;
     return false;
   }
 
@@ -138,10 +161,14 @@ public final class HadalOcean {
     int[] grid = new int[49];
     boolean submerged = false;
     for (int i = 0; i < 49; i++) {
-      grid[i] = floor(climate, x0 + 4 * (i % 7 - 1), z0 + 4 * (i / 7 - 1));
+      grid[i] = node(climate, x0 + 4 * (i % 7 - 1), z0 + 4 * (i / 7 - 1), source);
       submerged |= grid[i] < SEA;
     }
-    if (!submerged) return;
+    if (!submerged) {
+      if (source.modern && source.options.islands() && source.options.depth() == 0)
+        Marine.island(c, climate);
+      return;
+    }
     int[] beds = new int[256];
     Arrays.fill(beds, SEA);
     var pos = new BlockPos.MutableBlockPos();
@@ -216,7 +243,9 @@ public final class HadalOcean {
       for (int y = top; y >= bottom; y--) {
         var block =
             y == bed
-                ? (bed < -900 ? BASALT : bed < -220 ? TUFF : GRAVEL)
+                ? source.modern
+                    ? Marine.sediment(x0 + x, z0 + z, bed, toe, Strata.climateSalt(climate))
+                    : (bed < -900 ? BASALT : bed < -220 ? TUFF : GRAVEL)
                 : y < -400 ? DEEPSLATE : STONE;
         c.getSection(c.getSectionIndex(y))
             .setBlockState(x, y & 15, z, block.defaultBlockState(), false);
@@ -225,6 +254,10 @@ public final class HadalOcean {
         int old = oceanFloor.getHighestTaken(x, z);
         if (old > bed && old <= 56) oceanFloor.update(x, old, z, water);
       }
+    }
+    if (source.modern) {
+      Marine.decorate(c, climate, source, beds);
+      if (source.options.islands()) Marine.island(c, climate);
     }
   }
 }

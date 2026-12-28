@@ -88,6 +88,16 @@ public final class ViewProbe {
     spec.acceptConfig(storage);
     require(VerticalRender.current().fullDepth() && !VerticalRender.current().adaptive());
     require(VerticalRender.save(VerticalRender.DEFAULTS));
+    var water = new descent.OceanMask.Visibility(144, 75);
+    require(VerticalRender.save(VerticalRender.DEFAULTS, water));
+    spec.acceptConfig(storage);
+    require(
+        VerticalRender.visibility().equals(water)
+            && !VerticalRender.save(VerticalRender.DEFAULTS, water));
+    require(
+        water.strength(59, 75) == 0
+            && water.strength(62, 75) > 0
+            && water.strength(64, 75) > water.strength(62, 75));
     System.out.println(
         "VIEW both sliders, keyboard, staged edits, persistence, limits and defaults passed");
   }

@@ -18,6 +18,7 @@
             "descent:soul_catacombs",
             "descent:cinder_sea"
           ],
+          "terrain": {},
           "hadal": true
         },
         "settings": "minecraft:overworld"

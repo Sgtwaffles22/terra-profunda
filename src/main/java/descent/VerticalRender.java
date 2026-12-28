@@ -38,7 +38,7 @@ public final class VerticalRender {
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
   private static final ModConfigSpec.BooleanValue ADAPTIVE;
-  private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT;
+  private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT, WATER_DEPTH, DARKNESS;
 
   static {
     var builder = new ModConfigSpec.Builder();
@@ -70,6 +70,14 @@ public final class VerticalRender {
                 "In Full depth, simplify distant pit floors and walls while keeping nearby terrain"
                     + " detailed.")
             .define("adaptiveDepth", true);
+    WATER_DEPTH =
+        builder
+            .comment("Opaque ocean backdrop depth in blocks. Tint begins halfway down.")
+            .defineInRange("oceanVisibility", 96, 48, 160);
+    DARKNESS =
+        builder
+            .comment("Ocean tint strength in percent. The sky blocker remains opaque.")
+            .defineInRange("oceanDarkness", 100, 25, 150);
     SPEC = builder.build();
   }
 
@@ -91,8 +99,21 @@ public final class VerticalRender {
     return loaded() ? new Range(RADIUS.get(), SHAFT.get(), ADAPTIVE.get()) : DEFAULTS;
   }
 
+  public static OceanMask.Visibility visibility() {
+    return loaded()
+        ? new OceanMask.Visibility(WATER_DEPTH.get(), DARKNESS.get())
+        : OceanMask.Visibility.DEFAULT;
+  }
+
   public static boolean save(Range next) {
-    if (!loaded() || next.equals(current())) return false;
+    return save(next, visibility());
+  }
+
+  public static boolean save(Range next, OceanMask.Visibility view) {
+    if (!loaded() || (next.equals(current()) && view.equals(visibility()))) return false;
+    WATER_DEPTH.set(view.depth());
+    DARKNESS.set(view.darkness());
+
     RADIUS.set(next.sections());
     SHAFT.set(next.shaft());
     ADAPTIVE.set(next.adaptive());
@@ -132,6 +153,7 @@ public final class VerticalRender {
       return null;
     int budget = SPEC.isLoaded() ? BUDGET.get() : DEFAULT_BUDGET;
     var result = window(level, horizontal, range, budget);
+    result.undergroundRange(horizontal);
     if (ocean != null && Depth.hadal(level)) result.ocean(ocean);
     return result;
   }

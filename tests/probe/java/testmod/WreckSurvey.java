@@ -13,7 +13,37 @@ import net.minecraft.world.level.levelgen.structure.pieces.*;
 
 final class WreckSurvey {
   static void scan(ServerLevel l) {
-    check(l, -178, 458, BuiltinStructures.SHIPWRECK);
+    // A volcanic cone now occupies this site. It must not contain a submerged wreck.
+    var registry =
+        l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+    var wreck = registry.getHolderOrThrow(BuiltinStructures.SHIPWRECK);
+    var old =
+        l.getChunk(
+                -178,
+                458,
+                net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS,
+                true)
+            .getStartForStructure(wreck.value());
+    require(old == null || !old.isValid(), "wreck inside a volcano");
+    // Find the high apron near the retired wreck and check real above-water rock.
+    var climate = l.getChunkSource().randomState().sampler();
+    var source = (Strata) l.getChunkSource().getGenerator().getBiomeSource();
+    int sx = 0, sz = 0, n = 0;
+    for (int x = -2980; x <= -2720; x += 4)
+      for (int z = 7212; z <= 7472; z += 4)
+        if (HadalOcean.seabed(climate, x, z, source) == 42) {
+          sx += x;
+          sz += z;
+          n++;
+        }
+    require(n > 0, "missing volcanic apron");
+    var cone = new BlockPos(sx / n, 78, sz / n);
+    var rock = l.getBlockState(cone);
+    require(
+        rock.is(Blocks.BASALT) || rock.is(Blocks.BLACKSTONE),
+        "volcanic island " + cone + " " + rock);
+    System.out.println("PROBE volcanic island " + cone);
+    check(l, -210, 444, BuiltinStructures.SHIPWRECK);
     check(l, -194, 445, BuiltinStructures.OCEAN_RUIN_WARM);
     check(l, 188, -491, BuiltinStructures.OCEAN_RUIN_COLD);
     var beach = CoastSurvey.start(l, -919, -376, BuiltinStructures.SHIPWRECK_BEACHED);

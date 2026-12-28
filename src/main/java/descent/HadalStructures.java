@@ -44,7 +44,7 @@ public final class HadalStructures {
               .orElseThrow()
               .getCenter();
       int x = center.getX(), z = center.getZ();
-      int y = HadalOcean.seabed(ctx.randomState().sampler(), x, z) + 1;
+      int y = HadalOcean.seabed(ctx.randomState().sampler(), x, z, (Strata) ctx.biomeSource()) + 1;
       if (y > 0)
         y =
             Math.min(
@@ -56,7 +56,7 @@ public final class HadalStructures {
                         Heightmap.Types.OCEAN_FLOOR_WG,
                         ctx.heightAccessor(),
                         ctx.randomState()));
-      int base = Math.clamp(y, HadalOcean.FLOOR + 1, 54);
+      int base = Math.clamp(y, ((Strata) ctx.biomeSource()).seaFloor() + 1, 54);
       for (var piece : group) ((SeabedPiece) piece).descent$anchor(base);
     }
   }
@@ -69,6 +69,7 @@ public final class HadalStructures {
 
   public static Optional<GenerationStub> place(
       Structure structure, GenerationContext ctx, GenerationStub stub) {
+    var source = (Strata) ctx.biomeSource();
     var registry = ctx.registryAccess().registryOrThrow(Registries.STRUCTURE);
     boolean monument = registry.get(BuiltinStructures.OCEAN_MONUMENT) == structure;
     boolean seabed =
@@ -77,6 +78,12 @@ public final class HadalStructures {
             || structure == registry.get(BuiltinStructures.OCEAN_RUIN_WARM);
     if (!seabed && !monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure)
       return Optional.of(stub);
+    if ((seabed || monument)
+        && source.modern
+        && source.options.islands()
+        && Marine.cone(ctx.randomState().sampler(), stub.position().getX(), stub.position().getZ()))
+      return Optional.empty();
+    if (source.options.depth() == 0 && (seabed || monument)) return Optional.of(stub);
     var builder = stub.getPiecesBuilder();
     if (builder.isEmpty()) return Optional.empty();
     var climate = ctx.randomState().sampler();
@@ -92,10 +99,10 @@ public final class HadalStructures {
     }
     if (monument) {
       var center = box.getCenter();
-      int floor = HadalOcean.seabed(climate, center.getX(), center.getZ());
+      int floor = HadalOcean.seabed(climate, center.getX(), center.getZ(), source);
       // Keep the 23-block tower submerged even on the inner shelf.
       int base = Math.min(31, Math.min(stub.position().getY(), floor + 1));
-      if (base < HadalOcean.FLOOR + 1) base = HadalOcean.FLOOR + 1;
+      if (base < source.seaFloor() + 1) base = source.seaFloor() + 1;
       var piece = builder.build().pieces().getFirst();
       if (!(piece instanceof Monument building)) return Optional.empty();
       building.descent$place(base);
@@ -106,12 +113,12 @@ public final class HadalStructures {
       int bed = 0;
       for (int x = (box.minX() - 40) & ~3; x <= box.maxX() + 44; x += 4)
         for (int z = (box.minZ() - 40) & ~3; z <= box.maxZ() + 44; z += 4) {
-          bed = Math.min(bed, HadalOcean.floor(climate, x, z));
+          bed = Math.min(bed, HadalOcean.node(climate, x, z, source));
           // The lowest point can only drop as the search expands.
-          if (bed - 14 - (box.maxY() - box.minY()) - 8 <= Depth.HADAL_TOP) return Optional.empty();
+          if (bed - 14 - (box.maxY() - box.minY()) - 8 <= source.top()) return Optional.empty();
         }
       dy = Math.min(0, bed - 14 - box.maxY());
-      if (box.minY() + dy - 8 <= Depth.HADAL_TOP) return Optional.empty();
+      if (box.minY() + dy - 8 <= source.top()) return Optional.empty();
       if (dy != 0) StructureBridge.shift(builder, dy);
     }
     return Optional.of(new GenerationStub(stub.position().offset(0, dy, 0), Either.right(builder)));

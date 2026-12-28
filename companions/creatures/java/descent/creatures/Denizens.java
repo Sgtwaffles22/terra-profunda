@@ -292,7 +292,10 @@ public final class Denizens {
           || (!king && (y > (ocean ? -1119 : -640) || y <= Depth.netherTop(l)))
           || l.getDifficulty() == Difficulty.PEACEFUL) {
         p.displayClientMessage(
-            Component.translatable(ocean ? "descent.bell.hadal" : "descent.bell.depth"), true);
+            Component.translatable(
+                ocean ? "descent.bell.hadal" : "descent.bell.depth",
+                Integer.toString(Depth.netherTop(l) + 1)),
+            true);
         return InteractionResult.FAIL;
       }
       boolean iron =
