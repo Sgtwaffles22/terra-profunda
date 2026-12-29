@@ -22,6 +22,7 @@
           ],
           "large_oceans": "descent:wide_seas",
           "terrain": {"geology": {}, "surface_openings": 2},
+          "flat_oceans": true,
           "hadal": true,
           "integrated_nether": false
         },

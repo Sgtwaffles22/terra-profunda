@@ -7,9 +7,10 @@ import java.util.concurrent.atomic.AtomicLongArray;
 /** Four slots per bucket. Workers share exact results, never interpolated heights. */
 public final class Heights {
   public static final int MISS = Integer.MIN_VALUE;
-  private static final int MASK = (1 << 17) - 1;
+  private static final int LIMIT = 30_000_000;
+  private static final int BUCKETS = (1 << 17) - 1;
   private static final int WAYS = 4;
-  private final AtomicLongArray cells = new AtomicLongArray((MASK + 1) * WAYS);
+  private final AtomicLongArray cells = new AtomicLongArray(BUCKETS * WAYS);
 
   // The lock is only taken at finder construction, never on the sampling path.
   private record Owner(
@@ -31,7 +32,7 @@ public final class Heights {
   }
 
   private static boolean valid(int x, int z) {
-    return x >= -30000000 && x <= 30000000 && z >= -30000000 && z <= 30000000;
+    return x >= -LIMIT && x <= LIMIT && z >= -LIMIT && z <= LIMIT;
   }
 
   // Each coordinate needs 26 signed bits. Biased Y uses 12, with zero reserved for empty.
@@ -40,8 +41,11 @@ public final class Heights {
   }
 
   private static int slot(int x, int z) {
-    int h = (x * 0x9e3779b9) ^ (z * 0x85ebca6b);
-    return (h ^ (h >>> 16)) & MASK;
+    // DH samples square grids with power-of-two spacing. A 512 x 512 window gives
+    // consecutive ordinals times that spacing. Since BUCKETS is odd, multiplying by
+    // the spacing permutes the residues. At most three samples share any bucket.
+    long ordinal = (long) (x + LIMIT) * 512 + (z + LIMIT);
+    return (int) (ordinal % BUCKETS);
   }
 
   public int get(int x, int z) {
@@ -63,8 +67,13 @@ public final class Heights {
     int base = slot(x, z) * WAYS;
     for (int i = base; i < base + WAYS; i++) {
       long cell = cells.get(i);
-      if (cell == 0L && cells.compareAndSet(i, 0L, entry)) return;
-      if (cell != 0L && (cell & ~4095L) == key) {
+      // Two workers computing the same height must not claim two empty slots.
+      if (cell == 0L) {
+        cell = cells.compareAndExchange(i, 0L, entry);
+        if (cell == 0L) return;
+      }
+      if (cell == entry) return;
+      if ((cell & ~4095L) == key) {
         cells.set(i, entry);
         return;
       }

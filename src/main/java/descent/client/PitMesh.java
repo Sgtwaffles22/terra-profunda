@@ -24,15 +24,30 @@ final class PitMesh {
   private int[] heights = new int[STRIDE * STRIDE], pending = heights.clone();
   private int[] colors = heights.clone(), nextColors = heights.clone();
 
+  // Include the apron in the same pass. The renderer keeps just the last loaded chunk, so
+  // finish all of its height and colour queries before moving on to the next chunk.
+  private static int chunkEnd(int origin, int cell) {
+    int local = (origin + cell * STEP + 2) & 15;
+    return Math.min(N + 1, cell + 1 + (15 - local) / STEP);
+  }
+
   boolean sample(Surface world, int startX, int startZ, int ceiling) {
-    for (int z = -1; z <= N; z++)
-      for (int x = -1; x <= N; x++) {
-        int px = startX + x * STEP + 2, pz = startZ + z * STEP + 2;
-        int i = (z + 1) * STRIDE + x + 1;
-        int h = world.height(px, pz);
-        pending[i] = Math.min(h, ceiling);
-        nextColors[i] = h != MISSING && h < ceiling ? world.color(px, h - 1, pz) : 0;
+    for (int z0 = -1, z1; z0 <= N; z0 = z1) {
+      z1 = chunkEnd(startZ, z0);
+      for (int x0 = -1, x1; x0 <= N; x0 = x1) {
+        x1 = chunkEnd(startX, x0);
+        for (int z = z0; z < z1; z++) {
+          int pz = startZ + z * STEP + 2;
+          int i = (z + 1) * STRIDE + x0 + 1;
+          for (int x = x0; x < x1; x++, i++) {
+            int px = startX + x * STEP + 2;
+            int h = world.height(px, pz);
+            pending[i] = Math.min(h, ceiling);
+            nextColors[i] = h != MISSING && h < ceiling ? world.color(px, h - 1, pz) : 0;
+          }
+        }
       }
+    }
     if (Arrays.equals(heights, pending) && Arrays.equals(colors, nextColors)) return false;
     int[] a = heights;
     heights = pending;

@@ -130,6 +130,8 @@ public final class Terrain {
             : null;
     if (source.continuous) terrain.regions = BiomeRegions.at(Strata.climateSalt(sampler));
     boolean keep = terrain.fill(source, manager);
+    if (source.options.ores())
+      terrain.extraVeins(DeepOres.plan(region.registryAccess(), source).extras);
     if (!structures.shouldGenerateStructures()) return;
     if (keep) {
       // Reserve the whole cavern around nearby structures before placing any
@@ -799,50 +801,7 @@ public final class Terrain {
       if (profile.integrated && profile.geo.get(VOLCANISM) > 0) magma();
     } else waterways();
     if (profile.integrated && !profile.continuous) underworld();
-    double abundance =
-        profile.geo.enabled
-            ? profile.geo.scale(ORES) * (1 + .67 * Relief.fault(seed, x0 + 8, z0 + 8, profile.geo))
-            : 1;
-    for (int i = 0; i < Math.round(88 * abundance); i++) {
-      int y = rng.nextInt(-1994, -76);
-      vein(y, Descent.ore(profile.bandAt(y)), rng.nextInt(3, 7));
-    }
-    for (int i = 0; i < Math.round(55 * abundance); i++)
-      vein(
-          rng.nextInt(profile.top() + 6, -78),
-          switch (rng.nextInt(10)) {
-            case 0 -> DEEPSLATE_DIAMOND_ORE;
-            case 1, 2 -> DEEPSLATE_GOLD_ORE;
-            case 3, 4 -> DEEPSLATE_REDSTONE_ORE;
-            default -> DEEPSLATE_IRON_ORE;
-          },
-          5);
-    if (profile.integrated) {
-      for (int i = 0; i < Math.round((profile.hadal ? 20 : 65) * abundance); i++)
-        vein(
-            rng.nextInt(-1980, profile.top() - 6),
-            rng.nextBoolean() ? NETHER_GOLD_ORE : NETHER_QUARTZ_ORE,
-            7);
-      for (int i = 0; i < Math.round(3 * abundance); i++)
-        vein(rng.nextInt(-1960, profile.hadal ? -1902 : -1680), ANCIENT_DEBRIS, 2);
-    }
-    boolean keep = profile.integrated && rng.nextInt(40) == 0;
-    if (profile.options.ores())
-      for (var rule : OreBridge.rules) {
-        if (!profile.integrated && rule.high() <= -1000) continue;
-        int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6),
-            high = profile.height(rule.high());
-        // In a separate-Nether world the cave region extends below the usual threshold.
-        if (rule.autoCave()) low = caveBottom;
-        if (low > high) continue;
-        for (int i = 0; i < Math.round(rule.attempts() * abundance); i++) {
-          int y = rng.nextInt(low, high + 1);
-          var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
-          vein(y, ore, rule.size(), low, high);
-        }
-      }
-    caveVeins(abundance);
-    return keep;
+    return profile.integrated && rng.nextInt(40) == 0;
   }
 
   // An independent noise field keeps neighboring chunks continuous without consuming the
@@ -873,11 +832,10 @@ public final class Terrain {
                 d == 0 && tide > .25
                     ? POLISHED_BASALT
                     : ((y + ((wx + wz) >> 3)) & 7) < 3 ? BLACKSTONE : BASALT;
-            if (y <= -2002 && (hash(seed + 713, wx, y, wz) & 511) == 0) block = Descent.ore(6);
           } else if (y <= floor + spur)
-            block = y == floor + spur ? Descent.PRISM.get() : AMETHYST_BLOCK;
+            block = y == floor + spur ? PEARLESCENT_FROGLIGHT : AMETHYST_BLOCK;
           else if (y >= roof - pendant)
-            block = y == roof - pendant ? Descent.PRISM.get() : CRYING_OBSIDIAN;
+            block = y == roof - pendant ? PEARLESCENT_FROGLIGHT : CRYING_OBSIDIAN;
           else block = AIR;
           if (y >= -2000 || block != AIR) put(x, y, z, block);
         }
@@ -1052,13 +1010,7 @@ public final class Terrain {
         if (y <= center - 210 || !get(x, y, z).defaultBlockState().isSolid()) continue;
         int height = 6 + (int) ((h >>> 23) & 15) + (25 - radius) * 4 / 5;
         for (int n = 1; n <= height && get(x, y + n, z) == AIR; n++)
-          put(
-              x,
-              y + n,
-              z,
-              n == height
-                  ? Descent.PRISM.get()
-                  : n % 11 == 0 ? PEARLESCENT_FROGLIGHT : AMETHYST_BLOCK);
+          put(x, y + n, z, n == height || n % 11 == 0 ? PEARLESCENT_FROGLIGHT : AMETHYST_BLOCK);
       }
   }
 
@@ -1181,55 +1133,27 @@ public final class Terrain {
     }
   }
 
-  // One weighted Overworld pool at every cave depth. Iron, gold, redstone
-  // and diamonds already receive extra attempts in the older base pass.
-  private static Block caveOre(int roll) {
-    if (roll < 26) return DEEPSLATE_COAL_ORE;
-    if (roll < 48) return DEEPSLATE_COPPER_ORE;
-    if (roll < 64) return DEEPSLATE_IRON_ORE;
-    if (roll < 76) return DEEPSLATE_LAPIS_ORE;
-    if (roll < 86) return DEEPSLATE_REDSTONE_ORE;
-    if (roll < 93) return DEEPSLATE_GOLD_ORE;
-    if (roll < 97) return DEEPSLATE_EMERALD_ORE;
-    return DEEPSLATE_DIAMOND_ORE;
-  }
-
-  private void caveVeins(double abundance) {
-    // A separate stream keeps structures and configured ore attempts independent.
-    var random = new SplittableRandom(hash(seed, x0, 2879, z0));
-    int high = -69;
-    int attempts = (int) Math.round((high - caveBottom + 1) * abundance / 12.);
-    for (int i = 0; i < attempts; i++) {
-      int x = random.nextInt(16), z = random.nextInt(16), y = random.nextInt(caveBottom, high + 1);
-      Block ore = caveOre(random.nextInt(100));
-      int length =
-          ore == DEEPSLATE_EMERALD_ORE
-              ? 1
-              : ore == DEEPSLATE_DIAMOND_ORE ? 2 : random.nextInt(4, 9);
-      // A short search from open space can expose a seam on the cave wall.
-      if (length > 2 && get(x, y, z) == AIR) {
-        int dy = random.nextBoolean() ? 1 : -1;
-        for (int j = 0; j < 6 && get(x, y, z) == AIR && y + dy >= caveBottom && y + dy <= high; j++)
-          y += dy;
+  // Explicit JSON rules retain their authored bounds and attempt counts. Only
+  // tag-only imports lacking a compatible placed feature use the scaled fallback.
+  private void extraVeins(java.util.List<OreBridge.Rule> rules) {
+    for (var rule : rules) {
+      if (!profile.integrated && rule.high() <= -1000) continue;
+      int low = Math.max(profile.height(rule.low()), c.getMinBuildHeight() + 6);
+      int high = profile.height(rule.high());
+      double attempts = rule.attempts() * profile.geo.scale(ORES);
+      if (rule.automatic()) {
+        low = rule.autoCave() ? caveBottom : c.getMinBuildHeight() + 6;
+        high = rule.autoCave() ? -65 : profile.top();
+        attempts *= (high - low + 1) / 128.;
       }
-      for (int j = 0; j < length; j++) {
-        Block host = get(x, y, z);
-        Palette rock = material(x, y, z);
-        if ((host == DEEPSLATE || host == rock.rock || host == rock.seam)
-            && host != PACKED_ICE
-            && host != ROOTED_DIRT) put(x, y, z, ore);
-        int delta = random.nextBoolean() ? 1 : -1;
-        switch (random.nextInt(3)) {
-          case 0 -> x = Math.clamp(x + delta, 0, 15);
-          case 1 -> z = Math.clamp(z + delta, 0, 15);
-          default -> y = Math.clamp(y + delta, caveBottom, high);
-        }
+      if (low > high) continue;
+      for (; attempts > 0; attempts--) {
+        if (attempts < 1 && rng.nextDouble() >= attempts) break;
+        int y = rng.nextInt(low, high + 1);
+        var ore = rule.blocks().get(rng.nextInt(rule.blocks().size()));
+        vein(y, ore, rule.size(), low, high);
       }
     }
-  }
-
-  private void vein(int y, Block ore, int size) {
-    vein(y, ore, size, -1995, -65);
   }
 
   private void vein(int y, Block ore, int size, int low, int high) {

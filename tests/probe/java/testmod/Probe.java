@@ -5,6 +5,7 @@ import descent.*;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.server.*;
 import net.minecraft.server.level.*;
@@ -52,8 +53,18 @@ public class Probe {
 
   public static void run(ServerLevel l) throws Exception {
     require(Gates.active(l) && l.getMaxBuildHeight() == 320, "preset");
-    if (Boolean.getBoolean("descentprobe.gear")) {
-      GearProbe.run(l);
+    for (var registry : List.<Registry<?>>of(
+        BuiltInRegistries.BLOCK, BuiltInRegistries.ITEM, BuiltInRegistries.CREATIVE_MODE_TAB)) {
+      for (var id : registry.keySet())
+        require(!id.getNamespace().equals("descent"), "unexpected terrain-only registration " + id);
+    }
+    System.out.println("PROBE no custom blocks, items or creative tabs");
+    if (Boolean.getBoolean("descentprobe.islandRegression")
+        || Boolean.getBoolean("descentprobe.pocketRegression")
+        || Boolean.getBoolean("descentprobe.ruinRegression")) {
+      if (Boolean.getBoolean("descentprobe.islandRegression")) IslandProbe.check(l);
+      if (Boolean.getBoolean("descentprobe.pocketRegression")) ShelfProbe.check(l);
+      if (Boolean.getBoolean("descentprobe.ruinRegression")) WreckSurvey.steep(l);
       return;
     }
     if (Boolean.getBoolean("descentprobe.openings")) {
@@ -81,6 +92,7 @@ public class Probe {
       return;
     }
     if (Boolean.getBoolean("descentprobe.runtime")) {
+      DiveColumnProbe.run(l);
       VerticalProbe.run(l);
       LightProbe.run(l);
       return;

@@ -2,10 +2,14 @@ package testmod;
 
 import static testmod.Probe.require;
 
+import descent.NetherView;
 import descent.VerticalWindow;
+import descent.client.DiveLight;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
@@ -155,6 +159,8 @@ public final class VerticalProbe {
 
   private static void vanilla(ServerLevel level) throws ReflectiveOperationException {
     String path = "testmod.probe.client.renderer.";
+    cavernFog(path);
+    lightmap(path, level.dimensionType());
     var area = Class.forName(path + "ViewArea");
     var graph = Class.forName(path + "SectionOcclusionGraph");
     var section = Class.forName(path + "chunk.SectionRenderDispatcher$RenderSection");
@@ -179,6 +185,69 @@ public final class VerticalProbe {
           test.invoke(g, BlockPos.ZERO, side, Direction.EAST) != null, "horizontal limit changed");
     }
     System.out.println("PROBE vanilla vertical and horizontal distances, dimension fallback");
+  }
+
+  // Invoke the transformed OverworldEffects methods on the isolated renderer fixture.
+  private static void cavernFog(String path) throws ReflectiveOperationException {
+    var type = Class.forName(path + "DimensionSpecialEffects$OverworldEffects");
+    var effects = type.getConstructor().newInstance();
+    var foggy = type.getMethod("isFoggyAt", int.class, int.class);
+    var color = type.getMethod("getBrightnessDependentFogColor", Vec3.class, float.class);
+    var input = new Vec3(.4, .6, .8);
+    NetherView.reset();
+    try {
+      var daylight = color.invoke(effects, input, .5f);
+      require(!(boolean) foggy.invoke(effects, -17, 32), "unexpected Overworld fog");
+      NetherView.setCavern(true);
+      require((boolean) foggy.invoke(effects, -17, 32), "missing cavern fog");
+      require(!NetherView.active() && daylight.equals(color.invoke(effects, input, .5f)),
+          "cavern enabled Nether effects");
+      NetherView.setCavern(false);
+      require(!(boolean) foggy.invoke(effects, -17, 32), "fog persisted outside cavern");
+      NetherView.setCavern(true);
+      NetherView.reset();
+      require(!(boolean) foggy.invoke(effects, -17, 32), "fog survived reset");
+    } finally {
+      NetherView.reset();
+    }
+    System.out.println("PROBE cavern fog on, off and reset with normal Overworld brightness");
+  }
+
+  private static final int[] pixels = new int[16 * 16];
+
+  public static void onPixel(int block, int sky, int abgr) {
+    pixels[sky * 16 + block] = abgr;
+  }
+
+  private static void lightmap(String path, DimensionType dimension)
+      throws ReflectiveOperationException {
+    var type = Class.forName(path + "LightTexture");
+    var light = type.getConstructor().newInstance();
+    var update =
+        type.getMethod("updateLightTexture", DimensionType.class, int.class, int.class, int.class);
+    int color = 0xffc08040;
+    try {
+      DiveLight.setStrength(1);
+      for (int sky = 0; sky < 16; sky++) {
+        for (int block = 0; block < 16; block++) {
+          float ambient = (float) update.invoke(light, dimension, block, sky, color);
+          require(ambient == dimension.ambientLight(), "dive changed dimension brightness");
+          int pixel = pixels[sky * 16 + block];
+          require(pixel == DiveLight.pixel(block, color), "incorrect lightmap pixel or axes");
+          if (block == 0) {
+            require((pixel >>> 24) == 255, "dive changed lightmap alpha");
+            for (int shift = 0; shift < 24; shift += 8)
+              require(((pixel >>> shift) & 255) < 32, "dive still bright");
+          }
+          if (block >= 12) require(pixel == color, "dive dimmed a light source");
+        }
+      }
+    } finally {
+      DiveLight.setStrength(0);
+    }
+    update.invoke(light, dimension, 0, 15, color);
+    require(pixels[15 * 16] == color, "dive light persisted after reset");
+    System.out.println("PROBE dive lightmap 256 pixels, preserved block light 12–15, reset");
   }
 
   private static void optIn(Object manager, ServerLevel level, int distance)

@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({ShipwreckPieces.ShipwreckPiece.class, OceanRuinPieces.OceanRuinPiece.class})
+@Mixin({
+  ShipwreckPieces.ShipwreckPiece.class,
+  OceanRuinPieces.OceanRuinPiece.class,
+  RuinedPortalPiece.class
+})
 abstract class SeabedPieceMixin extends TemplateStructurePiece
     implements HadalStructures.SeabedPiece {
   private SeabedPieceMixin(
@@ -47,7 +51,9 @@ abstract class SeabedPieceMixin extends TemplateStructurePiece
       ChunkPos chunk,
       BlockPos pivot,
       CallbackInfo ci) {
-    if (!descent$fixed) return;
+    // Ocean portals already use the stored template position. Retain
+    // their native processors, loot and surrounding netherrack features.
+    if (!descent$fixed || (Object) this instanceof RuinedPortalPiece) return;
     super.postProcess(level, structures, gen, random, clip, chunk, pivot);
     ci.cancel();
   }

@@ -24,7 +24,14 @@ public final class OreBridge {
 
   private record Extra(String block, int minY, int maxY, int attempts, int size) {}
 
-  record Rule(List<Block> blocks, int low, int high, int attempts, int size, boolean autoCave) {}
+  record Rule(
+      List<Block> blocks,
+      int low,
+      int high,
+      int attempts,
+      int size,
+      boolean autoCave,
+      boolean automatic) {}
 
   static volatile List<Rule> rules = List.of();
 
@@ -69,7 +76,8 @@ public final class OreBridge {
             || ex.size < 1
             || ex.size > 32) throw new IllegalArgumentException("Invalid ore settings for " + id);
         next.add(
-            new Rule(List.of(registry.get(id)), ex.minY, ex.maxY, ex.attempts, ex.size, false));
+            new Rule(
+                List.of(registry.get(id)), ex.minY, ex.maxY, ex.attempts, ex.size, false, false));
       }
       var upper = new ArrayList<Block>();
       var lower = new ArrayList<Block>();
@@ -90,9 +98,9 @@ public final class OreBridge {
         int attempts = Math.clamp(config.attemptsPerChunk, 0, 256),
             size = Math.clamp(config.veinSize, 1, 32);
         if (!upper.isEmpty())
-          next.add(new Rule(List.copyOf(upper), -999, -65, attempts, size, true));
+          next.add(new Rule(List.copyOf(upper), -999, -65, attempts, size, true, true));
         if (!lower.isEmpty())
-          next.add(new Rule(List.copyOf(lower), -2026, -1000, attempts, size, false));
+          next.add(new Rule(List.copyOf(lower), -2026, -1000, attempts, size, false, true));
       }
       rules = List.copyOf(next);
       LOG.info("Long Descent ore pools: {}", rules);

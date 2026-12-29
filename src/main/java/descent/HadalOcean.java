@@ -9,6 +9,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 
 /** Continuous bathymetry sampled on the same four-block lattice as the surface climate. */
 public final class HadalOcean {
@@ -51,18 +53,40 @@ public final class HadalOcean {
   }
 
   static int computeFloor(Climate.Sampler climate, int x, int z, Geology g) {
-    double distance = offshore(climate, x, z);
+    return profile(climate, x, z, g, null);
+  }
+
+  // Preserve the original mean basin depth (1,090 water blocks). Only the vertical scale
+  // changes for the shorter Deep preset or a raised Nether. The shoreline stays put.
+  public static int basinFloor(Strata source) {
+    if (source.options.depth() == 0) return SEA;
+    return (int) Math.round((62 - 1090) * (source.seaFloor() / (double) FLOOR));
+  }
+
+  private static int profile(Climate.Sampler climate, int x, int z, Geology g, Strata flat) {
+    double distance = Coastline.distance(climate, x, z, flat != null);
     if (distance <= 100) return SEA;
     long seed = Strata.climateSalt(climate);
     double detail = noise(seed, x, z, 36);
     double ridge = noise(seed, x, z, 104);
-    double width = distance < 384 ? Coastline.width(climate, x, z) : 1;
+    double width = distance < (flat == null ? 384 : 400) ? Coastline.width(climate, x, z) : 1;
     double start = 166 + 32 * width + 10 * ridge + 4 * detail;
     if (g.enabled) start = 100 + (start - 100) * (.5 + .5 * g.scale(Geology.Field.SHELF));
     double shelf = 20 + 35 * smooth((distance - 100) / (start - 100)) + 4 * detail;
     if (distance <= start) return 62 - (int) Math.round(shelf);
     // Alternating steep faces and shelves, with smaller incisions across the slope.
     double slope = (distance - start) / (104 + 20 * width);
+    if (flat != null) {
+      // Two level beds connected by slopes. The fault steers the trench walls only.
+      // Neither bed gets post-interpolation hills, canyons, seamounts or ridges.
+      int plain = basinFloor(flat);
+      if (slope < 1) return (int) Math.round(62 - shelf + (plain - 62 + shelf) * smooth(slope));
+      double t = g.scale(Geology.Field.TRENCHES);
+      if (distance <= 448 || t <= 0) return plain;
+      double fault = Math.abs(noise(seed + 5, x, z, 380) + .08 * ridge);
+      double depth = smooth((distance - 448) / 80.) * smooth((.16 * t - fault) / (.11 * t));
+      return plain + (int) Math.round(depth * (flat.seaFloor() - plain));
+    }
     double drop =
         .37 * smooth(slope / .33)
             + .35 * smooth((slope - .38) / .29)
@@ -132,6 +156,7 @@ public final class HadalOcean {
   }
 
   private static int shape(Climate.Sampler climate, int x, int z, Strata source) {
+    if (source.flatOceans) return profile(climate, x, z, source.geo, source);
     int h = source.geo.enabled ? Coastline.rock(climate, x, z, source.geo) : floor(climate, x, z);
     if (h >= 0) return h;
     // Cut narrow winding canyons across the continental slope, leaving shallow shores alone.
@@ -174,19 +199,36 @@ public final class HadalOcean {
   }
 
   private static final ThreadLocal<int[]> GRID = ThreadLocal.withInitial(() -> new int[49]),
-      BEDS = ThreadLocal.withInitial(() -> new int[256]);
+      BEDS = ThreadLocal.withInitial(() -> new int[256]),
+      FOOTINGS = ThreadLocal.withInitial(() -> new int[256]),
+      CEILINGS = ThreadLocal.withInitial(() -> new int[256]);
 
-  public static void carve(ChunkAccess c, Climate.Sampler climate, Strata source) {
-    carve(c, climate, source, false);
+  // Icebergs count as the highest solid in OCEAN_FLOOR_WG. Preserve the entire
+  // cap including water gaps. A low ice block may touch the old shelf even
+  // when higher samples contain water. Dry land is tested separately.
+  private static int iceCeiling(ChunkAccess c, BlockPos.MutableBlockPos pos, int x, int z) {
+    int ceiling = SEA - 1;
+    boolean water = false, iceberg = false;
+    for (int y = SEA - 1; y >= 0; y--) {
+      var state = c.getBlockState(pos.set(x, y, z));
+      if (state.is(ICE) || state.is(PACKED_ICE) || state.is(BLUE_ICE) || state.is(FROSTED_ICE)) {
+        ceiling = y;
+        iceberg |= state.is(PACKED_ICE) || state.is(BLUE_ICE);
+      } else if (state.is(WATER)) water = true;
+      else break;
+    }
+    return water || iceberg ? ceiling : Integer.MIN_VALUE;
   }
 
-  public static void preview(ChunkAccess c, Climate.Sampler climate, Strata source) {
-    if (!DistantWork.temporary(c)) throw new IllegalArgumentException("Expected a scratch chunk");
-    carve(c, climate, source, true);
-  }
-
-  private static void carve(
-      ChunkAccess c, Climate.Sampler climate, Strata source, boolean preview) {
+  public static void carve(
+      ChunkAccess c,
+      RandomState random,
+      Strata source,
+      NoiseBasedChunkGenerator generator,
+      boolean preview) {
+    if (preview && !DistantWork.temporary(c))
+      throw new IllegalArgumentException("Expected a scratch chunk");
+    var climate = random.sampler();
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
     boolean ocean = false;
     for (int i = 0; i < 16; i++)
@@ -218,28 +260,60 @@ public final class HadalOcean {
     // Do not leave an uncut pillar where the original seabed happens to reach
     // Y 56. Check for open ocean at the waterline and leave that layer intact.
     int waterline = SEA - 1;
+    int[] ceilings = CEILINGS.get();
+    Arrays.fill(ceilings, waterline);
+    int lowestCeiling = waterline;
     for (int i = 0; i < 256; i++) {
       int x = i & 15, z = i >> 4;
       int y = sample(grid, x, z);
-      if (y < SEA
-          && c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN)
-          && c.getFluidState(pos.set(x0 + x, waterline, z0 + z)).is(FluidTags.WATER)
-          && c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) < waterline
-          && c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) > y) beds[i] = y;
+      if (y < SEA && c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN)) {
+        int old = c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        boolean frozen =
+            source.flatOceans
+                && y < 0
+                && old >= 0
+                && (old >= waterline
+                    || c.getBlockState(pos.set(x0 + x, old, z0 + z)).is(PACKED_ICE));
+        if (frozen) {
+          int limit = iceCeiling(c, pos, x0 + x, z0 + z);
+          if (limit == Integer.MIN_VALUE
+              && old >= waterline
+              && OceanIslet.remove(generator, random, source, x0 + x, z0 + z, old, y)) {
+            // Clear the exposed cap through ProtoChunk to update both WG heightmaps.
+            // The bulk pass below stops just short of the original waterline.
+            for (int h = old; h >= waterline; h--)
+              c.setBlockState(
+                  pos.set(x0 + x, h, z0 + z),
+                  (h == waterline ? WATER : AIR).defaultBlockState(),
+                  false);
+            beds[i] = y;
+          } else if (limit > y) {
+            beds[i] = y;
+            ceilings[i] = limit;
+            lowestCeiling = Math.min(lowestCeiling, limit);
+          }
+        } else if (old < waterline
+            && old > y
+            && c.getFluidState(pos.set(x0 + x, waterline, z0 + z)).is(FluidTags.WATER)) {
+          beds[i] = y;
+        }
+      }
       lowest = Math.min(lowest, beds[i]);
       highest = Math.max(highest, beds[i]);
     }
 
-    if (!preview) Support.ocean(c, beds, waterline);
+    // Scratch oceans use the same depths but do not participate in gameplay support checks.
+    if (!preview) Support.ocean(c, beds, waterline, ceilings);
     // Large water volumes have only one state. No individual water ticks or
     // neighbor notifications are scheduled for these stable source blocks.
     var water = WATER.defaultBlockState();
     var sections = c.getSections();
-    for (int y = (preview ? Math.max(0, lowest) : lowest) & ~15; y <= 48; y += 16) {
+    for (int y = lowest & ~15; y <= 48; y += 16) {
       int index = c.getSectionIndex(y);
       var section = sections[index];
       if (y > highest
           && y <= 32
+          && y + 15 < lowestCeiling
           && section.getClass() == LevelChunkSection.class
           && section.getStates().getClass() == PalettedContainer.class) {
         section =
@@ -254,7 +328,7 @@ public final class HadalOcean {
         for (int i = 0; i < 256; i++) {
           int bed = beds[i];
           if (bed >= y + 15) continue;
-          for (int h = Math.max(y, bed + 1); h < Math.min(waterline, y + 16); h++)
+          for (int h = Math.max(y, bed + 1); h < Math.min(ceilings[i], y + 16); h++)
             section.setBlockState(i & 15, h & 15, i >> 4, water, false);
         }
       }
@@ -274,6 +348,7 @@ public final class HadalOcean {
             z0 >> 2);
       }
     }
+    int[] footings = FOOTINGS.get();
     var oceanFloor = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
     for (int i = 0; i < 256; i++) {
       int x = i & 15, z = i >> 4, bed = beds[i];
@@ -282,11 +357,30 @@ public final class HadalOcean {
           Math.min(
               Math.min(neighbor(beds, grid, x + 1, z), neighbor(beds, grid, x - 1, z)),
               Math.min(neighbor(beds, grid, x, z - 1), neighbor(beds, grid, x, z + 1)));
+      // A passage below this column can still cut through the exposed side of
+      // a steep step. Keep the wet cavity below the lowest adjoining floor.
+      footings[i] = Math.min(bed, toe);
       if (bed == SEA && toe >= SEA) continue;
       int top = bed == SEA ? Math.min(49, oceanFloor.getHighestTaken(x, z)) : bed;
+      // The original heightmap can describe a stone overhang above open water.
+      // Once the overhang is cut away, a shelf placed in that water would hang
+      // in midair. Let the native floor stand and seal only an exposed side.
+      // Stop at the first non-water block so aquifers and caves remain intact.
+      if (source.flatOceans
+          && bed >= 0
+          && bed < SEA
+          && c.getBlockState(pos.set(x0 + x, bed, z0 + z)).is(WATER)) {
+        int floor = bed - 1;
+        while (floor >= -64 && c.getBlockState(pos.setY(floor)).is(WATER)) floor--;
+        if (floor >= -64 && c.getBlockState(pos).blocksMotion()) {
+          int old = oceanFloor.getHighestTaken(x, z);
+          if (old > bed && old < waterline) oceanFloor.update(x, old, z, water);
+          if (toe >= floor) continue;
+          top = floor - 1;
+        }
+      }
       if (bed == SEA && toe >= top) continue;
       int bottom = Math.min(top, Math.min(toe, bed)) - 6;
-      if (preview) bottom = Math.max(0, bottom);
       for (int y = top; y >= bottom; y--) {
         var block =
             y == bed
@@ -303,6 +397,9 @@ public final class HadalOcean {
         if (old > bed && old < waterline) oceanFloor.update(x, old, z, water);
       }
     }
-    if (!preview && source.modern) Marine.decorate(c, climate, source, beds);
+    // DH builds the ocean before the carver stage. Its scratch chunk needs the same
+    // flooded passages, arches and vents before lighting and heightmap conversion.
+    if (source.modern && lowest <= Marine.HIGHEST_BED)
+      Marine.decorate(c, climate, source, beds, footings, preview);
   }
 }

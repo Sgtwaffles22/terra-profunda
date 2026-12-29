@@ -19,6 +19,8 @@ public final class Horizons {
     void release();
 
     String detail();
+
+    int distance();
   }
 
   private static Bridge bridge;
@@ -57,10 +59,14 @@ public final class Horizons {
   }
 
   private static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
+    OceanView.clear();
+    NetherView.reset();
     reset();
   }
 
   private static void reset() {
+    statistics = "";
+    HorizonProgress.reset();
     DistantWork.travel(null, 0, 0);
     active = false;
     closed = false;
@@ -83,26 +89,34 @@ public final class Horizons {
   }
 
   private static void tick(ClientTickEvent.Post e) {
-    if (failed) return;
     var mc = Minecraft.getInstance();
     if (world != mc.level && world != null) reset();
     if (!VerticalRender.applies(mc.level) || mc.player == null) {
+      OceanView.clear();
       if (active) reset();
       return;
     }
     settings = HorizonOptions.current();
+    // The water limit is independent of graphics overrides and local generation budgets.
+    var cam = mc.gameRenderer.getMainCamera();
+    if (cam.isInitialized())
+      OceanView.update(mc.level, settings.oceanFloorLimit(),
+          cam.getFluidInCamera() == FogType.NONE, cam.getPosition().y);
+    else OceanView.clear();
+    if (failed) return;
     maskDepth = VerticalRender.visibility().depth();
 
     var server = mc.getSingleplayerServer();
     boolean local = server != null && settings.work() != 0;
-    if (!settings.enabled() && !local) {
-      if (active) reset();
-      return;
-    }
     try {
+      // Register both optional draw callbacks even when no DH performance
+      // override is requested. Constructing the adapter does not change settings.
       if (bridge == null)
         bridge = (Bridge) Class.forName("descent.client.DhAdapter").getConstructor().newInstance();
-      var cam = mc.gameRenderer.getMainCamera();
+      if (!settings.enabled() && !local) {
+        if (active) reset();
+        return;
+      }
       if (!cam.isInitialized()) return;
       active = true;
       world = mc.level;
@@ -114,6 +128,7 @@ public final class Horizons {
           settings.throttle()
               && !first
               && busy(settings.target(), fps, mspt, dx * dx + dy * dy + dz * dz);
+      boolean fresh = first;
       if (local && !first && !mc.isPaused()) DistantWork.travel(server.overworld(), dx, dz);
       else DistantWork.travel(null, 0, 0);
       lastX = p.x;
@@ -124,6 +139,12 @@ public final class Horizons {
       if (stress) recovery = 80;
       else if (recovery > 0) recovery--;
       pressure = settings.throttle() && recovery > 0;
+      if (local) {
+        HorizonProgress.tick(server.overworld(), p.x, p.z, cam.getYRot(),
+            fresh ? 0 : dx, fresh ? 0 : dz, mc.options.getEffectiveRenderDistance(),
+            bridge.distance(), pressure, mc.isPaused());
+        HorizonProgress.client(mc.level);
+      } else HorizonProgress.reset();
       ticks++;
       if (settings.enabled()
           && (ticks % 4 == 1 || p.distanceToSqr(sampledX, sampledY, sampledZ) > 4)) {
@@ -190,6 +211,12 @@ public final class Horizons {
   }
 
   public static boolean skip() {
+    // The camera has already selected a black clear color and a fog end
+    // inside the near mesh. A surface LOD drawn behind it would show through.
+    if (NetherView.cavern()) {
+      reason = "cave";
+      return true;
+    }
     if (!active || failed || !settings.enabled()) return false;
     var mc = Minecraft.getInstance();
     if (mc.level != world || mc.player == null || world == null || mc.player.isSpectator()) {
@@ -217,6 +244,8 @@ public final class Horizons {
     return !reason.equals("open");
   }
 
+  private static String statistics = "";
+  private static long nextStats;
   private static void hud(RenderGuiEvent.Post event) {
     var mc = Minecraft.getInstance();
     if (active && settings.overlay() && !mc.options.hideGui) {
@@ -233,6 +262,14 @@ public final class Horizons {
           6,
           g.guiHeight() - 55,
           0xffc6f9ed);
+      if (HorizonProgress.view() != null) {
+        long now = System.nanoTime();
+        if (statistics.isEmpty() || now - nextStats >= 0) {
+          statistics = HorizonProgress.stats();
+          nextStats = now + 500_000_000L;
+        }
+        g.drawString(mc.font, statistics, 6, g.guiHeight() - 66, 0xffa9d8ff);
+      }
       g.drawString(mc.font, status(), 6, g.guiHeight() - 44, 0xfff1da99);
     }
   }

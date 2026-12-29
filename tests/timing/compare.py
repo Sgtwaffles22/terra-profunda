@@ -32,13 +32,16 @@ def compare(first,second):
     diffs=Counter()
     examples={}
     layers=Counter()
+    biome_changes=0
     for i,(u,v) in enumerate(zip(a,b)):
         if na[u]!=nb[v]:
+            if i%4160>=4096: biome_changes+=1
             key=na[u],nb[v]
             diffs[key]+=1
             if key not in examples:examples[key]=coordinates(i)
             layers[i//4160%147-127]+=1
     print(f'{sum(diffs.values()):,} differences of {len(a):,} positions in {len(layers)} vertical sections')
+    print(f'{sum(diffs.values())-biome_changes:,} block changes, {biome_changes:,} biome changes')
     for key,n in diffs.most_common(25):
         print(f'{n:6}  {examples[key]}  {key[0]} -> {key[1]}')
     return diffs

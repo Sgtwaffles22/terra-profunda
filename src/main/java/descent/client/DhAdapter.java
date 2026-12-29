@@ -7,13 +7,18 @@ import com.seibel.distanthorizons.api.interfaces.config.*;
 import com.seibel.distanthorizons.api.methods.events.DhApiEventRegister;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.*;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.*;
+import com.seibel.distanthorizons.core.config.Config;
+import com.seibel.distanthorizons.core.config.types.ConfigEntry;
+import descent.DistantWork;
 import descent.HorizonOptions;
+import descent.HorizonProgress;
 import java.util.*;
 
 /** The only class with a hard DH API reference. Loaded on a client with the optional mod. */
 public final class DhAdapter implements Horizons.Bridge {
   private static final String USER = "The Long Descent";
   private String detail = "Waiting for DH";
+  private double previousRuntime;
   private final List<Lease<?>> leases = new ArrayList<>();
   private Lease<Integer> blend, workers;
   private Lease<Boolean> textures, quick, healthy;
@@ -46,16 +51,20 @@ public final class DhAdapter implements Horizons.Bridge {
   // Own only previously idle entries. Do not clear an override taken over by another mod.
   static final class Lease<T> {
     final IDhApiConfigValue<T> key;
+    final ConfigEntry<?> owner;
     T mine;
 
-    Lease(IDhApiConfigValue<T> key) {
+    Lease(IDhApiConfigValue<T> key, ConfigEntry<?> owner) {
       this.key = key;
+      this.owner = owner;
     }
 
     boolean apply(T next) {
       if (key == null || !key.getCanBeOverrodeByApi()) return false;
       T active = key.getApiValue();
-      if (active != null && !Objects.equals(active, mine)) {
+      if (active != null
+          && (!Objects.equals(active, mine)
+              || (owner != null && !USER.equals(owner.getApiUser())))) {
         mine = null;
         return false;
       }
@@ -75,7 +84,12 @@ public final class DhAdapter implements Horizons.Bridge {
   }
 
   private <T> Lease<T> track(IDhApiConfigValue<T> key) {
-    var l = new Lease<>(key);
+    return track(key, null);
+  }
+
+  // DH's core entry also identifies a takeover at the same numeric value.
+  private <T> Lease<T> track(IDhApiConfigValue<T> key, ConfigEntry<?> owner) {
+    var l = new Lease<>(key, owner);
     leases.add(l);
     return l;
   }
@@ -89,9 +103,9 @@ public final class DhAdapter implements Horizons.Bridge {
           Class.forName("com.seibel.distanthorizons.core.config.Config$Common$WorldGenerator")
               .getField(name);
       var wrapper = Class.forName("com.seibel.distanthorizons.core.config.api.DhApiConfigValue");
+      var raw = (ConfigEntry<?>) entry.get(null);
       return track(
-          (IDhApiConfigValue<T>)
-              wrapper.getConstructor(entry.getType()).newInstance(entry.get(null)));
+          (IDhApiConfigValue<T>) wrapper.getConstructor(entry.getType()).newInstance(raw), raw);
     } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
       return track(null);
     }
@@ -104,16 +118,32 @@ public final class DhAdapter implements Horizons.Bridge {
     blend = track(graphics.getBiomeBlending());
     textures = track(graphics.texture().texturesEnabled());
     quality = track(graphics.horizontalQuality());
-    workers = track(cfg.multiThreading().threadCount());
-    time = track(cfg.multiThreading().threadRuntimeRatio());
-    plan = track(cfg.worldGenerator().GeneratorPlan());
+    workers =
+        track(cfg.multiThreading().threadCount(), Config.Common.MultiThreading.numberOfThreads);
+    time =
+        track(
+            cfg.multiThreading().threadRuntimeRatio(),
+            Config.Common.MultiThreading.threadRunTimeRatio);
+    plan = track(cfg.worldGenerator().GeneratorPlan(), Config.Common.WorldGenerator.generatorPlan);
     radius = optional("surfaceRegenMaxDistancePercent");
     quick = optional("pauseIfMovingQuickly");
     healthy = optional("limitIfServerUnhealthy");
     config = cfg;
   }
 
+  public int distance() {
+    var cfg = DhApi.Delayed.configs;
+    return cfg == null ? 64 : cfg.graphics().chunkRenderDistance().getValue();
+  }
+
   public void update(HorizonOptions t, boolean local, boolean busy) {
+    var view = HorizonProgress.view();
+    update(t, local, busy, view == null ? 1 : view.progress(), HorizonProgress.stationary(),
+        view != null && view.previewFirst());
+  }
+
+  void update(HorizonOptions t, boolean local, boolean busy, double progress, boolean stationary,
+      boolean previewFirst) {
     var cfg = DhApi.Delayed.configs;
     if (cfg == null) return;
     if (cfg != config) bind(cfg);
@@ -131,23 +161,34 @@ public final class DhAdapter implements Horizons.Bridge {
     local = local && t.work() != 0;
     var budget =
         local
-            ? descent.DistantWork.budget(
+            ? DistantWork.budget(
                 t.work(), Runtime.getRuntime().availableProcessors(), t.throttle() && busy)
             : null;
     workers.apply(local ? budget.threads() : null);
-    time.apply(local ? budget.runtime() : null);
+    double runtime =
+        !local
+            ? 0
+            : t.throttle()
+                ? DistantWork.adaptiveTime(t.work(), budget, stationary, previousRuntime)
+                : budget.runtime();
+    boolean managed = time.apply(local ? runtime : null);
+    previousRuntime = managed && local && t.throttle() ? runtime : 0;
     quick.apply(local && t.throttle() ? Boolean.TRUE : null);
     healthy.apply(local && t.throttle() ? Boolean.TRUE : null);
     var initial = plan.key.getTrueValue();
+    // A temporary native plan also covers first-time 4x4 tiles. Changing plans makes DH
+    // reconsider its missing sections, so switch only at the start and end of this phase.
     boolean surface =
-        local && t.detail() == 0 && initial == EDhApiGeneratorPlan.SURFACE_THEN_CHUNKS;
-    plan.apply(surface ? EDhApiGeneratorPlan.SURFACE_ONLY : null);
+        local && (t.detail() == 0 || previewFirst)
+            && initial == EDhApiGeneratorPlan.SURFACE_THEN_CHUNKS;
+    boolean ours = plan.apply(surface ? EDhApiGeneratorPlan.SURFACE_ONLY : null);
     boolean two = local && plan.key.getValue() == EDhApiGeneratorPlan.SURFACE_THEN_CHUNKS;
     double factor = t.detail() * .01;
     if (radius.key != null && radius.key.getTrueValue() >= 0)
       factor = Math.min(factor, radius.key.getTrueValue());
-    boolean limited = radius.apply(two ? Double.valueOf(factor) : null);
     int distance = cfg.graphics().chunkRenderDistance().getValue();
+    double staged = DistantWork.detailLimit(distance, factor, progress);
+    boolean limited = radius.apply(two ? staged : null);
     detail =
         "DH "
             + distance
@@ -155,9 +196,12 @@ public final class DhAdapter implements Horizons.Bridge {
             + (!local
                 ? "server managed"
                 : two && limited
-                    ? "detail " + Math.round(distance * factor) + " chunks"
+                    ? "detail "
+                        + Math.round(distance * staged)
+                        + (staged < factor ? "/" + Math.round(distance * factor) : "")
+                        + " chunks"
                     : plan.key.getValue() == EDhApiGeneratorPlan.SURFACE_ONLY
-                        ? "surface only"
+                        ? (ours && surface && t.detail() > 0 ? "surface previews" : "surface only")
                         : "DH generation settings");
     if (local)
       detail +=
@@ -170,6 +214,7 @@ public final class DhAdapter implements Horizons.Bridge {
 
   public void release() {
     for (var lease : leases) lease.clear();
+    previousRuntime = 0;
     detail = "DH settings restored";
   }
 }

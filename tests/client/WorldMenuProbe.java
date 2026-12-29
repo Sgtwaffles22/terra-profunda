@@ -278,6 +278,19 @@ public final class WorldMenuProbe {
     dh.init();
     layout(dh);
     require(dh.result().equals(descent.HorizonOptions.DEFAULT));
+    var oceanLimit =
+        dh.children().stream()
+            .filter(Checkbox.class::isInstance)
+            .map(Checkbox.class::cast)
+            .filter(c -> c.getMessage().getString().contains("below Y 0"))
+            .findFirst()
+            .orElseThrow();
+    require(oceanLimit.selected() && oceanLimit.active && !dh.result().enabled());
+    oceanLimit.onPress();
+    require(!dh.result().oceanFloorLimit() && !dh.result().ocean() && !dh.result().enabled());
+    require(new HorizonScreen(null, dh.result()).result().equals(dh.result()));
+    oceanLimit.onPress();
+    require(dh.result().equals(descent.HorizonOptions.DEFAULT));
     require(
         ReliefScreen.preset(3).size() == 2 && ReliefScreen.preset(5).options().thickness() == 512);
     System.out.println("PRESETS five pages, presets, slider drafts and DH layout passed");

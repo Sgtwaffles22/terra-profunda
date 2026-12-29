@@ -47,6 +47,10 @@ abstract class FeatureDecorationMixin {
       if (((ChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source)
         SurfaceOpenings.place(region, chunk, structures, source);
       Support.finish(region, chunk);
+      var generator = (ChunkGenerator) (Object) this;
+      if (generator.getBiomeSource() instanceof Strata source
+          && Depth.supported(chunk.getMinBuildHeight()))
+        DeepOres.decorate(region, generator, chunk, source);
     }
   }
 
@@ -55,10 +59,7 @@ abstract class FeatureDecorationMixin {
   @Inject(method = "applyBiomeDecoration", at = @At("TAIL"))
   private void descent$decorate(
       WorldGenLevel world, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {
-    if (world instanceof WorldGenRegion region) {
-      var generator = (ChunkGenerator) (Object) this;
-      FeatureBridge.decorate(region, generator, chunk);
-      Caches.place(region, generator, chunk, structures);
-    }
+    if (world instanceof WorldGenRegion region)
+      FeatureBridge.decorate(region, (ChunkGenerator) (Object) this, chunk);
   }
 }

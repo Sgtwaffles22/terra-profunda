@@ -19,4 +19,15 @@ abstract class NetherLightMixin {
   private DimensionType descent$brightness(DimensionType actual) {
     return NetherView.light(actual);
   }
+
+  // One final ABGR value per lightmap texel. x is block light and y is sky light.
+  @ModifyArg(
+      method = "updateLightTexture",
+      at = @At(value = "INVOKE",
+          target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"),
+      index = 2,
+      require = 0)
+  private int descent$dive(int block, int sky, int abgr) {
+    return descent.client.DiveLight.pixel(block, abgr);
+  }
 }

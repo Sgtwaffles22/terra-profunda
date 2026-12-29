@@ -2,6 +2,8 @@ package descent.client;
 
 import static descent.client.PitMesh.*;
 
+import java.util.HashSet;
+
 /** Exercise the same mesh builder that feeds the cached GPU buffers. */
 public final class PitMeshProbe implements Surface, Sink {
   int east = -1640, points, tops, sides;
@@ -9,6 +11,54 @@ public final class PitMeshProbe implements Surface, Sink {
 
   static void require(boolean ok) {
     if (!ok) throw new AssertionError("pit mesh");
+  }
+
+  // Match the renderer's one-chunk cache. Every required query, including the apron,
+  // must still be made exactly once and land in the same output cell.
+  private static void locality(int startX, int startZ) {
+    class Grid implements Surface {
+      final boolean[] seen = new boolean[STRIDE * STRIDE];
+      final HashSet<Long> chunks = new HashSet<>();
+      long last = Long.MIN_VALUE;
+      int lookups;
+
+      public int height(int x, int z) {
+        long chunk = (long) (x >> 4) << 32 | ((z >> 4) & 0xffffffffL);
+        if (last != chunk) lookups++;
+        last = chunk;
+        chunks.add(chunk);
+        int dx = x - startX - 2, dz = z - startZ - 2;
+        require(dx % STEP == 0 && dz % STEP == 0);
+        int i = dx / STEP + 1, j = dz / STEP + 1;
+        require(i >= 0 && i < STRIDE && j >= 0 && j < STRIDE && !seen[j * STRIDE + i]);
+        seen[j * STRIDE + i] = true;
+        return -800;
+      }
+
+      public int color(int x, int y, int z) {
+        require(y == -801);
+        return ((x - startX - 2) / STEP + N * ((z - startZ - 2) / STEP)) & 255;
+      }
+    }
+    var grid = new Grid();
+    var mesh = new PitMesh();
+    require(mesh.sample(grid, startX, startZ, -127));
+    for (boolean sampled : grid.seen) require(sampled);
+    require(grid.lookups == grid.chunks.size());
+    if ((startX & 15) == 0 && (startZ & 15) == 0) require(grid.lookups == 36);
+    int[] vertices = {0};
+    require(
+        mesh.emit(
+                grid,
+                startX,
+                startZ,
+                -127,
+                (x, y, z, rgb) -> {
+                  int cell = vertices[0]++ / 4;
+                  require(y == -800 && rgb == (0xff000000 | ((cell * 224) >> 8)));
+                })
+            == N * N);
+    require(vertices[0] == N * N * 4);
   }
 
   public int height(int x, int z) {
@@ -38,6 +88,9 @@ public final class PitMeshProbe implements Surface, Sink {
   }
 
   void run() {
+    locality(-64, 128);
+    locality(0, 0);
+    locality(-17, -7);
     var a = new PitMesh();
     var b = new PitMesh();
     require(a.sample(this, 0, 0, -127) && b.sample(this, 64, 0, -127));

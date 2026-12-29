@@ -41,7 +41,8 @@ public final class DeepSections {
   }
 
   // In 1.21.1 the disk and memory layouts agree for 2-16 local block states.
-  // Only reuse when all entries occur, leaving compaction to the installed codec otherwise.
+  // Contiguous runs of active entries can be rebased without decoding 4,096 positions.
+  // Sparse and wider palettes still use the installed codec.
   public static PalettedContainerRO.PackedData<BlockState> pack(View view) {
     if (view == null) return null;
     var bits = view.descent$bits();
@@ -59,11 +60,21 @@ public final class DeepSections {
               | USED[(int) (v >>> 32) & 65535]
               | USED[(int) (v >>> 48)];
     }
-    if (seen != (1 << n) - 1) return null;
-    var entries = new ArrayList<BlockState>(n);
-    for (int i = 0; i < n; i++) entries.add((BlockState) palette.valueFor(i));
+    if (seen == 0 || seen >= (1 << n)) return null;
+    int first = Integer.numberOfTrailingZeros(seen);
+    int count = Integer.bitCount(seen);
+    if ((seen >>> first) != (1 << count) - 1) return null;
+    var entries = new ArrayList<BlockState>(count);
+    for (int i = first; i < first + count; i++) entries.add((BlockState) palette.valueFor(i));
+    if (count == 1) return new PalettedContainerRO.PackedData<>(entries, Optional.empty());
     // The serializer consumes the stream after release. Never expose the live array.
-    return new PalettedContainerRO.PackedData<>(entries, Optional.of(Arrays.stream(words.clone())));
+    long[] copy = words.clone();
+    if (first != 0) {
+      // Every four-bit index is >= first. No subtraction can borrow across nibbles.
+      long offset = 0x1111111111111111L * first;
+      for (int i = 0; i < copy.length; ++i) copy[i] -= offset;
+    }
+    return new PalettedContainerRO.PackedData<>(entries, Optional.of(Arrays.stream(copy)));
   }
 
   public static BlockState randomState(LevelChunkSection section, int x, int y, int z) {

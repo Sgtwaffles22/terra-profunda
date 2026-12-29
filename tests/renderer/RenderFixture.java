@@ -166,13 +166,36 @@ public class RenderFixture {
     find(source, "isFoggyAt").accept(w);
     save(w, fog);
 
+    // Capture the final pixel on the CPU. Copy the actual call below so a missing or
+    // changed client hook fails the test even though the production mixin is optional.
+    String image = "com/mojang/blaze3d/platform/NativeImage";
+    w = start(image);
+    end(method(w, "<init>", "()V"), RETURN);
+    var write = method(w, "setPixelRGBA", "(III)V");
+    for (int i = 1; i <= 3; i++) write.visitVarInsn(ILOAD, i);
+    write.visitMethodInsn(INVOKESTATIC, "testmod/VerticalProbe", "onPixel", "(III)V", false);
+    end(write, RETURN);
+    save(w, image);
+
     w = start(light);
     source = read(jar, light);
     find(source, "getBrightness").accept(w);
-    var m = method(w, "updateLightTexture", "(" + type + ")F");
+    var update = find(source, "updateLightTexture");
+    var m = method(w, update.name, "(" + type + "III)F");
     m.visitVarInsn(ALOAD, 1);
     m.visitInsn(ICONST_0);
-    call(find(source, "updateLightTexture"), "getBrightness", m, 0);
+    call(update, "getBrightness", m, 0);
+    m.visitVarInsn(FSTORE, 5);
+    m.visitTypeInsn(NEW, image);
+    m.visitInsn(DUP);
+    m.visitMethodInsn(INVOKESPECIAL, image, "<init>", "()V", false);
+    for (int i = 2; i <= 4; i++) m.visitVarInsn(ILOAD, i);
+    var pixel = call(update, "setPixelRGBA", m, 0);
+    if (pixel.getOpcode() != INVOKEVIRTUAL
+        || !pixel.owner.equals(image)
+        || !pixel.desc.equals("(III)V"))
+      throw new AssertionError("Unexpected LightTexture pixel write");
+    m.visitVarInsn(FLOAD, 5);
     end(m, FRETURN);
     end(method(w, "<init>", "()V"), RETURN);
     save(w, light);
@@ -205,11 +228,11 @@ public class RenderFixture {
     save(w, item + "$1");
   }
 
-  static void call(MethodNode source, String name, MethodVisitor out, int ordinal) {
+  static MethodInsnNode call(MethodNode source, String name, MethodVisitor out, int ordinal) {
     for (var insn : source.instructions)
       if (insn instanceof MethodInsnNode m && m.name.equals(name) && ordinal-- == 0) {
         m.accept(out);
-        return;
+        return m;
       }
     throw new AssertionError("Missing call " + name + " in " + source.name);
   }

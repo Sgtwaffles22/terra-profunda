@@ -26,15 +26,43 @@ final class BiomeRegions {
     return last;
   }
 
+  // The 16 quart columns of a chunk recur at every height. Keep exact
+  // horizontal samples and the two heat endpoints per thread and seed.
+  // Tags cover both coordinates. A change of chunk cannot reuse stale noise.
+  private static final class Column {
+    int x, z, offset, band;
+    boolean shifted, heated;
+    double a, b;
+  }
+
+  private final Column[] columns = new Column[16];
+
+  private Column column(int x, int z) {
+    int i = (x & 3) | ((z & 3) << 2);
+    Column c = columns[i];
+    if (c == null) c = columns[i] = new Column();
+    if (c.x != x || c.z != z) {
+      c.x = x;
+      c.z = z;
+      c.shifted = c.heated = false;
+    }
+    return c;
+  }
+
   // Each smoothstep has derivative at most 1.5. Even two quart steps
   // along all three axes change heat by at most 0.25. A neutral interval
   // of 0.40 therefore survives Minecraft's fuzzy cell selection.
   double heat(int x, int y, int z) {
     int k = Math.floorDiv(y, 48);
     double t = Relief.smooth(Math.floorMod(y, 48) / 48.);
-    double a = Relief.noise(salt + 871L + k * 0x9E3779B97F4A7C15L, x, z, 96);
-    double b = Relief.noise(salt + 871L + (k + 1) * 0x9E3779B97F4A7C15L, x, z, 96);
-    return a + (b - a) * t;
+    Column c = column(x, z);
+    if (!c.heated || c.band != k) {
+      c.a = Relief.noise(salt + 871L + k * 0x9E3779B97F4A7C15L, x, z, 96);
+      c.b = Relief.noise(salt + 871L + (k + 1) * 0x9E3779B97F4A7C15L, x, z, 96);
+      c.band = k;
+      c.heated = true;
+    }
+    return c.a + (c.b - c.a) * t;
   }
 
   static boolean accepts(float base, double heat) {
@@ -43,8 +71,15 @@ final class BiomeRegions {
 
   // Translate the domain lattice, never the legal biome range.
   int shift(int x, int z) {
-    return (int)
-        Math.round(18 * relief.noise(x / 60., 0, z / 60.) + 5 * relief.noise(x / 21., 19, z / 21.));
+    Column c = column(x, z);
+    if (!c.shifted) {
+      c.offset =
+          (int)
+              Math.round(
+                  18 * relief.noise(x / 60., 0, z / 60.) + 5 * relief.noise(x / 21., 19, z / 21.));
+      c.shifted = true;
+    }
+    return c.offset;
   }
 
   long sample(int x, int y, int z, int shift) {

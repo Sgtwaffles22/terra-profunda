@@ -25,8 +25,12 @@ abstract class TerrainMixin {
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source) {
       if (region instanceof DistantWork.Region && DistantWork.temporary(c)) {
         // DH's FEATURES pipeline runs buildSurface, but skips applyCarvers.
-        // Retain the submerged shelf and water above zero on the temporary chunk.
-        if (source.hadal) HadalOcean.preview(c, random.sampler(), source);
+        // Include the full water column and seabed without creating gameplay features.
+        if (source.hadal) {
+          descenthorizons.Shoreline.carve(
+              (NoiseBasedChunkGenerator) (Object) this, region, random, c);
+          HadalOcean.carve(c, random, source, (NoiseBasedChunkGenerator) (Object) this, true);
+        }
         return;
       }
       Terrain.build(c, region.getSeed(), structures, region, source);
@@ -48,7 +52,7 @@ abstract class TerrainMixin {
         && c.getMinBuildHeight() == Depth.BEYOND
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source
         && source.hadal) {
-      HadalOcean.carve(c, random.sampler(), source);
+      HadalOcean.carve(c, random, source, (NoiseBasedChunkGenerator) (Object) this, false);
       HadalStructures.finish(c, structures, random.sampler());
     }
   }

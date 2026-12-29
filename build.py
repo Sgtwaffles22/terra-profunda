@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 ROOT=Path(__file__).resolve().parent
 BUILD=ROOT/'build'
-MOD=BUILD/'the-long-descent-1.21.1-3.8.2.jar'
+MOD=BUILD/'the-long-descent-1.21.1-3.9.0-alpha.13.jar'
 VERSION='21.1.269'
 def compile_jar(target, source, classpath, resources=None, service=False):
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
@@ -38,10 +38,17 @@ def check(args,cp,work):
     # Use mapped client classes first for GUI tests and the NeoForge-patched server for game tests.
     cp=[args.client.resolve(),*filter(lambda p:p.name!='guava-20.0.jar',cp)]
     libs=next((p for p in args.client.resolve().parents if p.name=='libraries'),None)
-    if libs: cp+=list(libs.glob('com/ibm/icu/icu4j/*/*.jar'))
+    if libs:
+        cp+=list(libs.glob('com/ibm/icu/icu4j/*/*.jar'))
+        cp+=list(libs.glob('org/jcraft/jorbis/*/*.jar'))
+        cp+=list(libs.glob('org/lwjgl/lwjgl/*/lwjgl-*.jar'))
     test=work/'checks.jar'
     compile_jar(test,ROOT/'tests/client',cp)
-    for cls in ['descent.client.MotionProbe','descent.client.ArmourProbe','Check','CheckSurface','descent.client.PitMeshProbe','descent.client.ViewProbe','descent.client.WorldMenuProbe','descent.client.HorizonProbe']:
+    vertical = work/'vertical-check.jar'
+    compile_jar(vertical,ROOT/'tests/dh/vertical',cp)
+    subprocess.run([args.java,'-Djava.awt.headless=true','-cp',
+                    os.pathsep.join(map(str,[vertical,*cp])), 'VerticalMergeProbe'],cwd=work,check=True)
+    for cls in ['Check','CheckSurface','descent.client.PitMeshProbe','descent.client.ViewProbe','descent.client.DiveProbe','descent.client.WorldMenuProbe','descent.client.HorizonProbe','RefreshProbe','RetrievalProbe','OrderProbe','ProgressProbe']:
         subprocess.run([args.java,'-Djava.awt.headless=true','-cp',os.pathsep.join(map(str,[test,*cp])),cls],cwd=work,check=True)
 
 def probe(args,libs,neo,cp,work):
@@ -51,14 +58,16 @@ def probe(args,libs,neo,cp,work):
     (work/'config/fml.toml').write_text('versionCheck = false\n')
     for jar in [MOD,*args.mod]:
         if jar == MOD and (args.previous_caves or (args.test=='openings' and os.environ.get('OPENING_VARIANT')=='off')):
-            # Simulate the biome-source data saved before natural_caves existed.
+            # Simulate biome-source data predating natural caves and level ocean floors.
             with zipfile.ZipFile(jar) as src, zipfile.ZipFile(work/'mods'/MOD.name,'w') as dst:
                 for name in src.namelist():
                     data=src.read(name)
                     if name.startswith('data/descent/worldgen/world_preset/'):
                         preset=json.loads(data)
                         source=preset['dimensions']['minecraft:overworld']['generator']['biome_source']
-                        if args.previous_caves: source.pop('natural_caves')
+                        if args.previous_caves:
+                            source.pop('natural_caves')
+                            source.pop('flat_oceans', None)
                         source.get('terrain',{}).pop('surface_openings',None)
                         data=json.dumps(preset).encode()
                     dst.writestr(name,data)
@@ -93,10 +102,11 @@ def probe(args,libs,neo,cp,work):
                 work / 'mods/probe.jar', 'a') as jar:
             # Keep the class in a separate test package. JPMS rejects split packages.
             old, new = 'net/minecraft/client', 'testmod/probe/client'
-            assert len(old) == len(new)
+            image, stub = 'com/mojang/blaze3d/platform/NativeImage', 'testmod/ui/blaze3d/platform/NativeImage'
+            assert len(old) == len(new) and len(image) == len(stub)
             for f in fixture.rglob('*.class'):
-                jar.writestr(f.relative_to(fixture).as_posix().replace(old, new),
-                             f.read_bytes().replace(old.encode(), new.encode()))
+                jar.writestr(f.relative_to(fixture).as_posix().replace(old, new).replace(image, stub),
+                             f.read_bytes().replace(old.encode(), new.encode()).replace(image.encode(), stub.encode()))
             jar.writestr(name.replace(old, new), client.read(name).replace(old.encode(), new.encode()))
         with zipfile.ZipFile(MOD) as source, zipfile.ZipFile(
                 work / 'mods' / MOD.name, 'w', zipfile.ZIP_DEFLATED) as local:
@@ -105,6 +115,7 @@ def probe(args,libs,neo,cp,work):
                 if path.startswith('descent/mixin/') and path != 'descent/mixin/SodiumWindowMixin.class':
                     data = data.replace(old.encode(), new.encode())
                     data = data.replace(b'net.minecraft.client', b'testmod.probe.client')
+                    data = data.replace(image.encode(), stub.encode())
                 if path == 'descent/mixin/SodiumWindowMixin.class' and args.sodium_renderer:
                     # The fixture receives a real server Level in place of ClientLevel.
                     pos = data.index(b'<init>(Lnet/minecraft/client/multiplayer/ClientLevel;')
@@ -121,7 +132,7 @@ def probe(args,libs,neo,cp,work):
     flags=[args.test] if args.test!='classic' else []
     if args.previous_caves:flags.append('previous')
     if any('create' in p.name.lower() for p in args.mod): flags.append('zinc')
-    if args.test in ('faults','wide','separate','runtime','biomes','outposts','ores','oreseparate','perf','openings','gear','gearseparate','gearoff','caches','cachesseparate'):flags.append('hadal')
+    if args.test in ('faults','wide','separate','runtime','biomes','outposts','ores','oreseparate','perf','openings'):flags.append('hadal')
     if args.test=='openings':
         if os.environ.get('OPENING_VARIANT') in ('wide','separate'):flags.append('large' if os.environ['OPENING_VARIANT']=='wide' else 'separate')
         if os.environ.get('OPENING_VARIANT')=='off':flags.append('off')
@@ -129,15 +140,9 @@ def probe(args,libs,neo,cp,work):
         if os.environ.get('OPENING_MAPS')=='1':flags.append('maps')
         if os.environ.get('OPENING_ORDER')=='wooded':flags.append('wooded')
         launch='-Ddescentprobe.count='+str(int(os.environ.get('OPENING_COUNT','16')))+'\n'+launch
-    if args.test in ('gear','gearseparate','gearoff','caches','cachesseparate'):
-        if args.test.endswith('separate'):flags.append('separate')
-        if args.test!='gear':flags.append('gear')
-        if args.test.startswith('caches'):flags.append('longsites')
-        launch='-Ddescentprobe.sites='+str(int(os.environ.get('CACHE_COUNT','10')))+'\n'+launch
-        launch='-Ddescentprobe.offset='+str(int(os.environ.get('CACHE_OFFSET','0')))+'\n'+launch
     if args.test=='wide': flags.append('large')
     if args.test=='oreseparate': flags.extend(['ores','separate'])
-    if args.test in ('biomes','outposts','ores','oreseparate','perf','openings','gear','gearseparate','gearoff','caches','cachesseparate'):
+    if args.test in ('biomes','outposts','ores','oreseparate','perf','openings'):
         if args.test=='outposts':shutil.copyfile(os.environ['OUTPOST_SITES'],work/'sites.txt')
         launch='-Ddescentprobe.seed='+str(int(os.environ.get('BIOME_SEED','0')))+'\n'+launch
         if 'BIOME_SAMPLE' in os.environ: shutil.copyfile(os.environ['BIOME_SAMPLE'],work/'sample.txt')
@@ -145,7 +150,7 @@ def probe(args,libs,neo,cp,work):
     log=BUILD/('probe-'+args.test+'.log')
     with log.open('w') as out:
         run=subprocess.run([args.java,'-XX:ActiveProcessorCount=5','-Xmx4G','-Duser.home='+str(work),'@probe.args'],
-                           cwd=work,timeout=3600 if args.test.startswith('caches') else 600,stdout=out,stderr=subprocess.STDOUT)
+                           cwd=work,timeout=600,stdout=out,stderr=subprocess.STDOUT)
     lines=log.read_text(errors='replace').splitlines()
     for line in lines:
         if line.startswith('PROBE '):print(line)
@@ -164,7 +169,7 @@ def main():
     parser.add_argument('--dh-probe',action='store_true')
     parser.add_argument('--timing-probe',action='store_true')
     parser.add_argument('--check',action='store_true')
-    parser.add_argument('--test',choices=['hadal','wide','separate','faults','classic','runtime','biomes','outposts','ores','oreseparate','perf','openings','gear','gearseparate','gearoff','caches','cachesseparate'])
+    parser.add_argument('--test',choices=['hadal','wide','separate','faults','classic','runtime','biomes','outposts','ores','oreseparate','perf','openings'])
     parser.add_argument('--mod',type=Path,action='append',default=[])
     parser.add_argument('--renderer', action='store_true', help='Headless Minecraft renderer checks with --test runtime')
     parser.add_argument('--sodium-renderer',type=Path,help='Sodium 0.8.15 JAR for the renderer checks')
@@ -195,7 +200,16 @@ def main():
             for name in names:
                 if name.startswith(('testmod/','com/seibel/', 'descent/industry/','descent/creatures/','descent/inhabitants/','descent/exploration/')):
                     raise ValueError('Unwanted class '+name)
-            for cfg in ['descent.mixins.json','descent.horizons.mixins.json','descent.equipment.mixins.json']:
+            assert not any("descentmines" in n or "descent_mines" in n for n in names)
+            assert z.read("assets/descent/sounds/ambient/ocean/deep_call.ogg").startswith(b"OggS")
+            assert "ambient.ocean.deep_call" in json.loads(z.read("assets/descent/sounds.json"))
+            # A terrain-only package has no custom item/block assets, loot or recipes.
+            for path in names:
+                if path.startswith(('descent/gear/', 'assets/descent/models/', 'assets/descent/blockstates/',
+                                    'data/descent/loot_table/', 'data/descent/recipe/',
+                                    'data/descent/advancement/recipes/', 'data/minecraft/tags/item/')):
+                    raise ValueError('Unexpected gameplay content '+path)
+            for cfg in ['descent.mixins.json','descent.horizons.mixins.json']:
                 spec=json.loads(z.read(cfg))
                 for target in spec['mixins']+spec.get('client',[]):
                     assert spec['package'].replace('.','/')+'/'+target+'.class' in names, target

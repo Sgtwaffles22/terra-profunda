@@ -3,9 +3,37 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.*;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 final class OceanProbe {
+  // Follow solid faces across chunk borders. Water directly below an arch
+  // is intentional, but the span must reach rock through at least one pier.
+  static void anchor(ServerLevel level, Strata source, BlockPos start) {
+    var sampler = level.getChunkSource().randomState().sampler();
+    var pending = new ArrayDeque<BlockPos>();
+    var seen = new HashSet<BlockPos>();
+    pending.add(start);
+    seen.add(start);
+    var faces = Direction.values();
+    while (!pending.isEmpty()) {
+      var at = pending.removeFirst();
+      if (!level.getBlockState(at).isSolid()) continue;
+      int bed = HadalOcean.seabed(sampler, at.getX(), at.getZ(), source);
+      if (bed < level.getSeaLevel() && at.getY() <= bed) return;
+      if (seen.size() > 16384) throw new AssertionError("oversized ocean fixture " + start);
+      for (var face : faces) {
+        var next = at.relative(face);
+        if (seen.add(next)) pending.addLast(next);
+      }
+    }
+    throw new AssertionError("floating ocean feature " + start);
+  }
+
   static void check(LevelChunk c) {
     require(
         OceanMask.above(64, true) && !OceanMask.above(62, true) && !OceanMask.above(64, false),

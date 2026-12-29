@@ -9,8 +9,8 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
-// Inject after Lithium's optional pack overwrite. Everything except full 4-bit
-// local palettes goes through the original implementation.
+// Inject after Lithium's optional pack overwrite. Only compact contiguous
+// 4-bit local palettes here and delegate other layouts to the original codec.
 @Mixin(value = PalettedContainer.class, priority = 900)
 abstract class DeepPaletteMixin implements DeepSections.Source {
   @Shadow

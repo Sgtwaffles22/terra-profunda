@@ -18,7 +18,6 @@
     "SodiumWindowMixin"
   ],
   "mixins": [
-    "SeamHammerMixin",
     "SectionDataMixin",
     "DeepPaletteMixin",
     "DeepSaveMixin",
@@ -59,6 +58,9 @@
     "ConversionMixin",
     "FeatureDecorationMixin",
     "FeatureRegionMixin",
+    "OreBoundsMixin",
+    "OreHeightMixin",
+    "OreCountMixin",
     "PlacedFeatureMixin",
     "NetherPlacementMixin"
   ],

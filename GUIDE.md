@@ -1,56 +1,141 @@
-# The Long Descent 3.8.2
+# The Long Descent 3.9.0-alpha.13
 
-> **Version-specific guide:** This document describes the public 3.8.2 release. The 3.9.0 development series removes custom shard ores, armour, weapons, tools and equipment caches. See the [current project overview](README.md) before upgrading.
+Terrain prerelease for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 
-Local unified build for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
+## Alpha.13 deep ocean dives
 
-## Weapons and tools in 3.8.2
+**Start a fresh world or use a backup copy.** Alpha.13 removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-The main JAR updates 19 existing items. Weapons and tools you already own pick up the new look when you start the game. You can keep your world, gear, enchantments and recipes.
+**Abandoned Mines is optional and separate.** The public Mines 1.2.1 JAR requires terrain alpha.11 and will prevent alpha.13 from starting. Use a fresh instance without Mines, or keep your current setup for worlds that depend on it.
 
-| Set | What to look for |
-|---|---|
-| Verdite | Copper collars, green inlays and riveted steel heads |
-| Rimeguard | Pale cutting edges, swept guards and blue crystal points |
-| Abyssal | Dark plate, gold fittings and violet cores |
+Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
 
-Each family has a sword, pickaxe, axe, shovel and hoe. Try digging with the shovel, then mining with the pickaxe to compare the lifting stroke with the shorter rebound. The first and third person poses follow your active hand. Swing timing varies visually across the three sets. Damage, reach, mining speed and durability are unchanged.
+* **Dive fade** leaves the top 24 blocks of ocean unchanged. As you descend, the water darkens in two stages. At 224 blocks below the surface, unlit water is almost black and distant terrain fades out by 18 blocks. Nearby light sources still illuminate their surroundings. Night Vision and Conduit Power reduce the added darkness by 75%.
+* **Deep calls** adds a distant, low groan after you spend 12–30 seconds at least 160 blocks below sea level. Later calls start 110–230 seconds apart. Pitch varies slightly and the call grows louder in deeper water. The sound uses **Ambient/Environment** volume and supports Minecraft subtitles. It signals no actual mob or attack.
 
-* **Rift Pike** extends at the collar during a thrust and slides back on recovery.
-* **Seam Hammer** draws back before a heavy strike. The seams brighten as the head comes down, even on a swing that misses.
-* **Belay Reel** turns a raised crank as the cord pays out. Sneaking slows the reel and pulls the rope taut.
-* **Depth Gauge** raises a brass dial for inspection. The needle sweeps during the cooldown. Read the on-screen message for the actual distance.
+To try both, dive in an open stretch of a Hadal Depths ocean. With sea level at Y 63, the fade starts at Y 39, calls become possible at Y −97, and darkness reaches its maximum at Y −161. Swim back up to reverse the fade. You can test in existing chunks.
 
-Bind **Toggle equipment motion** under Controls → Key Binds to switch to still textures and standard hand movements. This also stops the moving parts. No separate animation library is needed.
+The client checks the ocean biome near sea level and a path of water up from the camera. Kelp and a surface ice cap are fine. A solid roof, ship deck or air gap above the camera can interrupt the effect. Rivers and ordinary flooded caves stay quiet. The overhead ocean backdrop still uses the existing visibility and tint sliders. The update leaves terrain, mine placement, DH scan limits and view distance alone.
 
-Open **showroom.html** beside the **previews** folder. Select **Compare** or press C, then drag the divider to compare 3.8.1 and 3.8.2. The file **equipment.html** contains the rotatable models and material calculator.
+## Alpha.11 previews first
 
-## Armour and caches in 3.8.1
+In a local Long Descent world, the managed CPU profiles let Distant Horizons 3.5.0 start with **Surface Only** when your saved plan is **Surface Then Chunks**. Wide previews get three priority turns for each ordinary turn. Minecraft continues to load the playable area normally. You may see fewer trees and buildings on the horizon until the detailed pass catches up.
 
-The new models apply to equipped gear, inventory items and caches already in your world. The four cache types have different silhouettes, animated fittings and the same interaction area as before. Right-click one in **Survival with an empty main hand** to collect the gear and its pattern. The cache breaks open immediately. Creative mode can destroy the cache without dropping the contents.
+At a Minecraft distance of 12 chunks and a DH distance of 256, the detailed pass waits for at least 85% coverage across rings 15–64 and 70% across rings 15–32. The near check helps prevent a strip of missing terrain next to the player. Cached and freshly generated terrain both count. A long move during startup recenters the check without restarting the timer. After eight minutes of unpaused client ticks, detail can resume even if holes remain.
 
-| Find | How to recognise the cache |
-|---|---|
-| Belay Reel | Copper winding drum, straps and a green latch |
-| Rift Pike | Reinforced silver ends and a crystal spear along the lid |
-| Ghostglass Visor | Stepped optical housing with a teal eye and four corner lights |
-| Seam Hammer | Gold bands, furnace vents and a raised hammer |
+With 25% detail, DH’s regeneration radius then grows from 16 to 64 chunks over 30 seconds of active ticks. The full DH render distance stays at 256 throughout. The mod leaves smaller caps, externally owned settings, explicit surface-only mode and DH’s native scan limits in place. Select **DH default** under CPU to opt out. There is no need to change settings or clear a cache.
 
-Verdite has a lamp brim, copper harness, belt pouches and twin power cells. Rimeguard has swept crests, overlapping shoulder plates and a cooled spine. Abyssal has a forked crown, ribbed gold armour and a violet backplate. The Ghostglass Visor has a moving lens and a recessed shutter.
+Use **Mods → The Long Descent → Config → Distant Horizons → Statistics** to follow near and wider coverage. The radius and percentages above are startup targets. DH continues filling more distant terrain in the background. See the [test notes](PERFORMANCE.md) for details.
 
-## Equipment introduced in 3.8.0
+## Alpha.10 island detection
 
-The main mod now includes **32 equipment pieces** in addition to terrain, rendering options and Distant Horizons support. The original seven shard ores supply all three equipment families. No extra equipment JAR, animation library or resource pack is required.
+Use **Create New World → Hadal Depths** with the same seed, **Large Oceans** and the same depth and Nether settings to compare the reported sites. Only newly generated terrain gets the fix. Existing chunks and cached previews can still show the earlier terrain.
 
-* **Verdite, Rimeguard and Abyssal** each have a helmet, chestplate, leggings, boots, sword, pickaxe, axe, shovel and hoe. Use Iron, Diamond and Netherite bases respectively.
-* **Belay Reel, Rift Pike, Ghostglass Visor and Seam Hammer** come from caches with reusable designs. Copy a design before consuming it to restore an item. The **Depth Gauge** is craftable before your first descent.
-* Press **G** with four matching armour pieces or the visor equipped. Lamplight is manual. Heat Shield and Echo Guard trigger automatically. Key Binds also offers **Toggle equipment motion**, initially unbound.
-* All equipment has custom inventory artwork, animated highlights and three-dimensional held models. Wearable pieces add articulated fittings. You can turn off the extra gear motion without changing gameplay.
-* The ten supporting items include Inlay and Echo Patterns, two plates, the Abyssal Core, a lens and four recovery patterns. There are 40 smithing paths, ten crafting recipes and four cache loot tables.
+* The generator checks an entire low island, including diagonal connections across chunk boundaries. An isolated patch can be flooded if it covers at most 160 columns, its top stays at or below Y 69 and the projected floor under the patch and surrounding ocean is at least 254 blocks below the waterline. Alpha.9 missed long, narrow patches because of a separate 16-block width limit. That limit is gone.
+* The regular and detailed DH previews use the same island decision as playable chunks. The cleared area follows the planned seabed, including sloping trench walls. Shallow coasts, taller islands, icebergs and larger land masses retain their protections.
+* Alpha.10 restored alpha.8’s queue order. Alpha.11 supersedes that startup behaviour. It keeps the configured radius, native scan limits and the above-water ocean optimization. See [performance checks](PERFORMANCE.md) for the test scope.
+* Alpha.9’s underwater checks still apply to warm and cold ruins, submerged shipwrecks, monuments and ocean ruined portals. The floor under each site and its buffer must support the building. A detached ruin on a ledge can be skipped independently of the main building. Wrecks on beaches and land buildings keep their existing placement. The source archive includes the [above-ground prototype](future/above-ground/README.md) outside the compiled source tree.
+* The shelf water fix, chunk section packing and ore count optimizations from alpha.9 remain active.
 
-Read [Equipment guide](EQUIPMENT.md) for exact costs, controls, depths and limits. The local release includes **equipment.html**, an offline 3D preview and material calculator. See the build section to regenerate it from source.
+## Terrain-only alpha.8
 
-**Existing worlds.** Make a backup before upgrading. Crafting works with existing materials. Cache blocks are only generated on suitable dry ledges in unexplored chunks of a supported deep Overworld with structures enabled. The mod leaves saved chunks alone. Echo Patterns need an Opal Prism at Y −2002 or lower in a deep Overworld. Mining rates, biome rules and view distance defaults have not been changed for this release. Keep both multiplayer sides on the same version, and avoid reopening a save containing new items or blocks with an older JAR.
+**Start a fresh world.** Keep older worlds on their previous version or test with a separate copy. In a disposable world saved by alpha.7, a Verdite ore block, Opal Prism and loot cache became air on loading in alpha.8. A stored Verdite sword disappeared. The same chest retained its gold ingot and the vanilla diamond ore remained. There is no automatic item conversion. Saving the world can make these losses permanent.
+
+This build registers no custom blocks, items or creative tabs. The seven shard ores, shards, equipment, tools, weapons, special caches, recipes and related visuals have been removed. Newly generated crystal tips use vanilla pearlescent froglights. All nine cave biomes, terrain presets, underground structures, integrated Nether option and rendering controls remain. Vanilla ores and optional imports from other mods such as Create zinc continue to generate. Removing the old vein attempts can change the locations of deposits and outposts in new chunks.
+
+## Black fade in caves
+
+Enclosed, dry caves in Long Descent worlds fade to black before the edge of the loaded view. At 12 chunks with default vertical settings the fade starts about 114 blocks away and reaches black at 176. The integrated Nether keeps its shorter fog range. The background turns black too, so distant sky and surface previews stay hidden when a cave ceiling falls outside the view. This works with or without DH and leaves the normal distance controls alone.
+
+The check uses the loaded camera column and skylight. Above Y −64 it also checks for at least eight blocks of cover and four consecutive rock layers to avoid darkening the view under trees and ordinary buildings. Direct skylight, open shafts, submersion and powder snow bypass this effect. Looking down with the optional full-depth shaft mode still extends visibility.
+
+## Repeating ore distribution
+
+At 100% ore abundance, the generator repeats Minecraft's Y −64 through 63 underground ore distribution every 128 blocks below Y −64. The first repeat spans Y −192 through −65. Each band gets its own rolls, with the normal vein shapes, rock requirements and air exposure rules. There is no extra fault bonus. Partial bands end at the lower boundary of the cave region. The number of visible veins depends on how much suitable rock the caves leave behind.
+
+All nine cave biomes can contain coal, iron, copper, gold, redstone, lapis, diamonds and emeralds. The repeated distribution includes emerald attempts throughout the caves and omits special surface bonuses such as extra gold in badlands. The integrated Nether uses its own gold, quartz and ancient debris placements with the basalt delta variants. A separate Nether keeps its native generator.
+
+With modded ores enabled, supported imports such as Create zinc use their registered counts, height distributions and vein rules. Automatic imports require ore tags and compatible placement rules. Unknown position filters are skipped. The settings in `config/long-descent-ores.json` still control exclusions and manual entries. Tag-only imports share a fallback attempt budget per 128 blocks. Explicit entries keep their configured attempt counts and bounds.
+
+## Flat ocean floors
+
+Use **Create New World → Hadal Depths** to get the new ocean profile. It works with either Nether option and each ocean size. The regular shoreline and shallow shelf lead to a smooth drop. The deep basin and the deeper trench have level beds. These are default heights with 256 integrated Nether layers.
+
+| Depth option | Basin | Trench |
+|---|---:|---:|
+| Vanilla seabed | Minecraft terrain | Minecraft terrain |
+| Deep | Y −343 | Y −576 |
+| Hadal | Y −1028 | Y −1728 |
+
+Raising the integrated Nether raises the Hadal floors as well. The **Trenches** setting changes the width of trench belts. Zero disables them. The shelf setting still controls the distance to the deep drop. Saved worlds without the new ocean flag keep their original height profile, including when Re-Create carries over the generator.
+
+Ocean ridges, raised volcanoes and isolated underwater arches are gone from the new profile. Hot spots sit flush with the seabed. Chambers and passages stay beneath a rock roof. The generator checks for small islands near the coast and fills the sea below iceberg caps. Natural land, icebergs, ocean monuments, ruins, shipwrecks and vegetation can still break the surface of the floor. DH uses the same height function for detailed ocean previews.
+
+## Earlier distant terrain in alpha.8 (historical)
+
+In a local Long Descent world with Distant Horizons 3.5.0, small surface previews get an early turn alongside nearby requests. The queue gives a modest preference to terrain ahead of the camera and along your travel direction. Incomplete tiles can redraw sooner, while repeated updates to a covered tile are grouped together.
+
+At a 256-chunk view distance and 25% detail, the second pass starts at 16 chunks and grows to 64 as the initial horizon fills. The surface pass keeps the full 256-chunk target throughout. A smaller cap or **Surface only** still takes precedence. With Adaptive work enabled, Balanced can use up to 90% worker time while stationary and eases back after a slowdown. Your saved DH settings stay intact.
+
+For live feedback, open **Mods → The Long Descent → Config → Distant Horizons → Statistics** and press **Done** on both screens. The overlay shows recent completed DH jobs per second, estimated coverage around your starting position and a recent queue status. Jobs can cover different areas. Cached terrain counts toward coverage only. See [test results and measurement limits](PERFORMANCE.md).
+
+The above-water ocean optimization and native DH scan limits are unchanged. DH can reuse its existing cache.
+
+## Distant terrain in alpha.7
+
+This build gives Distant Horizons 3.5.0 more chances to fill missing terrain while nearby sections are being redrawn. In a local deep Overworld, if waiting sections are holding up the queue and generation is idle, DH can try up to two eligible requests every half second. Its normal scheduling resumes as soon as the backlog clears. DH still decides which terrain it can generate, and its server health protection still applies.
+
+Repeated changes to the same tile share one redraw request. A busy tile can take up to half a second plus the next tree tick to reach DH’s renderer. Nearby lighting skips work that cannot reach the chunk DH saves. When vertical spans already arrive in order, the renderer can avoid a full sort.
+
+There are no new settings to apply. Your configured render distance, DH’s full height scans and the ocean checkbox carry over. See [performance checks and limits](PERFORMANCE.md) for the measured differences.
+
+## Distant oceans since alpha.6
+
+**Mods → The Long Descent → Config → Distant Horizons → Hide distant ocean detail below Y 0** is on by default. The checkbox works independently of View overrides and the CPU setting. Turn it off for the original view. Press Done on both screens to save.
+
+When the camera is above the sea in a Hadal world, DH can replace the bottom of a deep ocean preview with a dark, opaque floor at Y 0. The water surface stays at its original height. The view only changes where continuous ocean water reaches below zero and a solid backing material is available. Land, rivers, lakes, shallow banks, exposed structures and ambiguous columns keep their original detail.
+
+Diving or moving below sea level requests full detail for affected tiles. Their previous buffers remain visible until DH rebuilds them, so the transition can take a moment. After surfacing, the limit waits 40 dry client ticks to avoid repeated updates while swimming. The older Ocean culling setting can still skip the entire distant view in some situations if you explicitly enable it along with View overrides.
+
+The limit is applied when DH 3.5.0 builds render geometry. It does not change playable blocks, underwater features, scan bounds, world generation, saved data or other renderers. You can use an existing world and DH cache. See [ocean checks](PERFORMANCE.md).
+
+## Keeping the horizon filled in alpha.5
+
+On Distant Horizons 3.5.0, the worker that checks nearby chunk changes can sleep during DH’s existing 250 ms wait. It wakes when new work arrives. For tall columns, DH skips repeat checks of vertical segments it already rejected. It keeps its own rules for merging blocks and its full vertical scan.
+
+In a local Long Descent Overworld, repeated notices for the same render tile and its neighbours are combined for 125 ms. Under load, redraws can wait up to half a second for handoff on the next tree tick. Every changed tile can be queued again after handoff. Missing tiles near the camera are ranked by their closest edge, including diagonal gaps. DH still chooses which tiles need generation and controls how many tasks it accepts.
+
+Detailed Hadal ocean previews now account for vanilla caves and canyons opening into the sea. The fast preview checks the terrain density near sea level and can adjust an estimated height by up to two blocks. Some distant water edges can still move as more detail arrives.
+
+Those changes required no cache reset. Existing previews may take time to refresh. Your render distance, vertical quality, CPU profile and world settings stay as configured. Alpha.5 added no depth cutoff. For test results and limits see [Performance](PERFORMANCE.md).
+
+## Detailed terrain and ocean passages in alpha.4
+
+Distant Horizons can reuse an exact climate sample during one temporary chunk’s surface pass. Minecraft still chooses the biome for every lookup. The surface rules skip the empty sections below the lowest occupied section of that temporary chunk. DH still scans its native height range, including terrain below Y 0. Its render distance and worker settings stay as configured.
+
+Legacy worlds retain flooded passages and chambers, stone arches, basalt vents, magma and bubbles. New passages connect their walls to the seabed lining and can bridge up to four air blocks under the floor. Existing blocks, ores and fluids stop the downward extension. The regular support checks still run. Coastlines and the depth settings remain unchanged.
+
+Only newly generated playable chunks receive the supports. Existing chunks keep their old terrain. You may see an older preview until DH updates that area. The rough, distant view still estimates the surface. See [the test results](PERFORMANCE.md) for measured speed and limitations.
+
+## Distant Horizons and oceans in alpha.3
+
+Large Oceans supplies the same coastline settings to DH’s fast surface estimator that Minecraft uses for the world. DH still tests the estimate and can fall back to its full calculation. Its rough previews can differ by a few blocks along shorelines. Detailed previews use Minecraft terrain.
+
+DH can reuse a water block for a temporary 16 × 16 × 16 section after verifying every block is still source water. Any gap, feature, flowing water or other block keeps the section on the ordinary path. DH still processes heights, lighting and biome changes throughout the water. Overlapping generation requests can also reuse cave biome samples. The mod leaves the real seabed, world generation options and DH radius unchanged.
+
+The automated checks cover underwater features, dry gaps, solid floors and the transition between distant water and nearby blocks. These run on disposable test worlds. There is no background survey of your saves.
+
+## Distant Horizons scan range since alpha.2
+
+Distant Horizons now chooses its own vertical scan range. An empty, unfinished chunk can return to DH for generation. The previous Y 0 cutoff could make that chunk look finished and leave a rectangular gap. Heightmaps, block and biome scans, lighting, rough height searches and storage all use the native range. Temporary terrain previews also allow water, density and biome samples below zero.
+
+Your render distance, CPU profile, detail radius and playable world stay as configured. Deeper scans can take more time and memory. This build preserves the DH cache. Tiles previously saved as air may remain blank until DH replaces their data. To check a particular gap, fly close enough for Minecraft to load the terrain, let the chunks finish loading, then return to the same viewpoint.
+
+## Performance preview
+
+This alpha targets the cost of exploring new chunks. It reuses cave noise along a column, reduces temporary memory for terrain support checks and avoids duplicate Distant Horizons height and ocean samples. It also groups lookups when drawing deep shafts.
+
+Read the [benchmark and compatibility notes](PERFORMANCE.md) for the measurements and known limits.
 
 ## Creating a world
 
@@ -96,17 +181,17 @@ For troubleshooting, the JVM option `-Ddescent.serverFastPaths=false` disables t
 
 **New worlds** use Minecraft's seeded cavern and winding tunnel noise below the surface, blended with the existing cave generator. Deep cracks, fault zones and connecting shafts remain. Patches of deepslate break up the old bands of biome material, with exposed rock between decorated floors. The world stores this layout as `natural_caves`. Existing saves retain their cave shapes and wall palette.
 
-**New chunks**, including unexplored areas of existing descent worlds, gain a shared Overworld ore pool and underground water checks. Existing chunks retain their blocks. Traveling back to a previously generated crossing will still show the old channel.
+**New chunks**, including unexplored areas of existing descent worlds, gain a shared Overworld ore pool and underground water checks. Traveling back to a previously generated crossing will still show the old channel.
 
 Underground rivers, lakes and aquifers need a continuous foundation from the waterline through seven blocks under the bed. The generator checks each bank against the original rock, including across chunk edges. A river ends at an unsupported section and can resume beyond it. Both branches share a bed where they meet. The suspended spillway has been removed. Waterfalls need a solid ceiling.
 
-### Cave ore guide
+### Earlier cave ore guide
 
 All nine cave biomes can generate coal, copper, iron, lapis lazuli, redstone, gold, emeralds and diamonds. Veins can cross biome borders. Common minerals have larger deposits. Emeralds and diamonds stay rare. A small area may contain only a few of these minerals.
 
-The original shard ores keep their depth tiers. Nether quartz, Nether gold and ancient debris stay in the Nether. The cave pass uses a separate seed stream so it does not reroll underground structures or existing deposits.
+Nether quartz, Nether gold and ancient debris stay in the Nether. The cave pass uses a separate seed stream.
 
-The ore abundance slider also scales these veins. The modded ores option controls compatible imports such as Create zinc. The existing `config/long-descent-ores.json` file governs automatic discovery, exclusions, attempts, vein sizes and explicit rules. With a separate Nether, automatic Overworld imports now reach the lower caves as well.
+See [Repeating ore distribution](#repeating-ore-distribution) for the current rates and mod support.
 
 ## Changes in 3.7.5
 
@@ -130,18 +215,10 @@ Open **Mods → The Long Descent → Config → Distant Horizons**. Apply change
 
 * **CPU** selects 4 workers at 75%, 5 at 85% (default), 6 at 90% or 6 at 100%. On smaller systems the worker count is capped according to available processors. Choose **DH default** to release thread, detail and directional priority controls.
 * **Adaptive work** lowers the duty cycle to 35% during low FPS, fast travel or slow server ticks. Recovery needs 80 unstressed client ticks. DH’s own server health and travel protections remain available.
-* **Detail radius** starts at 25% of render distance for the second pass of DH’s two-pass plan. At 256 chunks, the initial surface covers 256 chunks and the detailed pass reaches 64. Drag fully left to select **Surface only**. Trees and structures in newly generated distant views can be missing until you travel there. A smaller existing DH cap takes precedence.
+* **Detail radius** starts at 25% of render distance for the second pass of DH’s two-pass plan. At 256 chunks, surface previews target 256 chunks and the detailed pass can reach 64 after startup. Drag fully left to select **Surface only**. Trees and structures in newly generated distant views can be missing until you travel there. A smaller existing DH cap takes precedence.
 * **View overrides** controls graphics and culling separately. It starts off. Existing DH caches are reused.
 
-While moving, the local queue favors terrain up to three chunks ahead without changing the request coordinates. Workers reuse exact terrain heights in a bounded, shared cache scoped to the level, generation state, sampling range and density mode. DH temporary terrain skips deep work. Playable chunks retain full geology, water, features and structures.
-
-## Changes in 3.7.2
-
-In The Long Descent Overworlds, Distant Horizons 3.5.0 scans down to and including Y 0. Its own rough water, ice and shoreline rules apply. The previous 16-block water shortcut and custom ocean height estimate are gone. A shallow floor can appear in the distance. Below Y 0, terrain appears when Minecraft loads it nearby.
-
-The limit applies to DH level-of-detail sampling, including block and biome reads, heightmaps, rough height searches and light collection. Minecraft can still generate full chunks during DH's detailed pass. Real terrain, world height and the separate local sky mask are unchanged. Other dimensions and ordinary Minecraft presets use DH's normal behavior.
-
-Older DH cache entries are clipped for display. Missing detail from an older build returns as DH refreshes the area. Test in unexplored terrain or a fresh world to see the new behavior immediately.
+Workers reuse exact terrain heights in a bounded, shared cache scoped to the level, generation state, sampling range and density mode. Temporary previews can skip features that only affect playable chunks. Playable chunks retain full geology, water, features and structures.
 
 ## Changes in 3.7.1
 
@@ -151,28 +228,25 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.8.2.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. The earlier separate gameplay companions are outside this build. The equipment is built in.
+With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.0-alpha.13.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Alpha.11 terrain and settings carry over to alpha.13. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 
-Open **Mods → The Long Descent → Config**. The new client settings live in `config/long-descent-unified-client.toml`. Older client configuration files remain untouched.
+Open **Mods → The Long Descent → Config**. The client settings live in `config/long-descent-unified-client.toml`. Older client configuration files remain untouched.
 
 * **Vertical distance** starts at **Renderer default**. Minecraft, Sodium and DH keep control of distance. For a local view limit, select 1–32 sections of 16 blocks each, capped by horizontal distance.
 * **Full depth** requires Sodium 0.8.15. Set the vertical range above zero, then move **Extra shaft depth** fully right. Keep **Adaptive** for simplified distant surfaces or choose **Full detail** for higher memory and rendering cost. Select **Done** on both screens. Return the first slider to zero to disable both controls.
-* **Ocean visibility** fades from 48 to 96 blocks by default to obscure sky beneath deep water.
-* **Distant Horizons 3.5.0** gets surface processing automatically in supported terrain. Optional ocean culling starts off for new configurations. Existing preferences are preserved. Real chunks retain the floor, structures and caves. View overrides start off. Existing DH data can take time to refresh.
+* **Ocean visibility** controls the view from above the surface. **Dive fade** and **Deep calls** control the underwater effects separately.
+* **Distant Horizons 3.5.0** controls its vertical scan bounds. Optional ocean culling starts off for new configurations. Existing preferences are preserved. Real chunks retain the floor, structures and caves. View overrides start off. Existing DH data can take time to refresh.
 
-Existing chunks keep their saved blocks. For a terrain comparison, use a fresh world with the same seed, preset and advanced settings. Allow terrain to finish loading, then compare nearby blocks with the distant view.
+For a terrain comparison, use a fresh world with the same seed, preset and advanced settings. Allow terrain to finish loading, then compare nearby blocks with the distant view.
 
 ## Building and verifying
 
-Use Python 3, a JDK with Java 21 support and the libraries directory of a Linux NeoForge 21.1.269 server installation. Set DESCENT_CLIENT to the mapped 1.21.1 client JAR and DESCENT_DH to the Distant Horizons 3.5.0 NeoForge JAR. Also set NEOFORGE_CLIENT to the matching NeoForge 21.1.269 client patch JAR or pass --patched-client. The script tries to find it relative to the mapped client. These libraries are build inputs and are not bundled. Set LIBS to the absolute server libraries path and SODIUM to the optional Sodium 0.8.15 JAR.
+Use Python 3, a JDK with Java 21 support and the libraries directory of a Linux NeoForge 21.1.269 server installation. Set DESCENT_CLIENT to the mapped 1.21.1 client JAR and DESCENT_DH to the Distant Horizons 3.5.0 NeoForge JAR. Also set NEOFORGE_CLIENT to the matching NeoForge 21.1.269 client patch JAR or pass --patched-client. The script tries to find it relative to the mapped client. For the sound check, keep the launcher’s JOrbis and LWJGL libraries in the client libraries directory. These libraries are build inputs and are not bundled. Set LIBS to the absolute server libraries path and SODIUM to the optional Sodium 0.8.15 JAR.
 
 ```bash
 python3 build.py "$LIBS" --check
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test gear
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test gearseparate
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test gearoff
 BIOME_SEED=42 OPENING_COUNT=24 python3 build.py "$LIBS" --reuse --test openings
 BIOME_SEED=42 OPENING_COUNT=12 OPENING_VARIANT=off python3 build.py "$LIBS" --reuse --test openings
 python3 build.py "$LIBS" --reuse --test runtime --sodium-renderer "$SODIUM"
@@ -182,49 +256,11 @@ do
 done
 ```
 
-Use the mod JAR in build. Optional --mod accepts an additional test mod such as Create. The --dh-probe flag builds a test-only auxiliary JAR for disposable dedicated servers. Never install that probe in a player instance. Renderer tests run headlessly and do not benchmark live client FPS or graphics drivers.
+Use the mod JAR in build. Optional --mod accepts an additional test mod such as Create. The --dh-probe flag builds a test-only auxiliary JAR for disposable dedicated servers. With DH 3.5.0 and a fresh Hadal Depths or default Overworld, the probe verifies partial chunk handling, native scan heights, lighting and water. Use `-Ddescent.checkFlat=true` with a new standard Hadal world on seed 0 to compare seam columns with DH and verify the vanilla-seabed control. See [Performance](PERFORMANCE.md) for the optional trench, coastline and throughput tests. Look for `FIELD done` in the server log. Never install that probe in a player instance. Renderer tests run headlessly and do not benchmark live client FPS or graphics drivers.
 
 The optional `--test outposts` check uses `BIOME_SEED` and `OUTPOST_SITES`. Supply a file of previously observed Hadal outpost centre X and Z block coordinates, separated by one space per line, for the given seed. Put suspected floating sites first. The check verifies surviving buildings after decoration and needs at least one suitable site. Local test coordinates and the world seed are excluded from the archive.
 
-The `ores` and `oreseparate` tests check integrated and separate Nether worlds. Add `--mod /path/to/create.jar` to verify zinc alongside vanilla and native deposits. Use `--previous-caves` to simulate a world saved before 3.7.6. This removes the new field only in the disposable server's copy. The tests examine biome coverage, rock, exposed minerals, open shafts, water support, side gaps and waterfall anchors. They accept an optional `BIOME_SEED`.
+The `ores` and `oreseparate` tests check integrated and separate Nether worlds. Add `--mod /path/to/create.jar` to verify zinc alongside vanilla deposits. Use `--previous-caves` to simulate a world saved before 3.7.6. This removes the new field only in the disposable server's copy. The tests examine biome coverage, rock, exposed minerals, open shafts, water support, side gaps and waterfall anchors. They accept an optional `BIOME_SEED`.
 
 
 The `openings` probe uses an isolated GameTest world. Supply `OPENING_VARIANT=wide` or `OPENING_VARIANT=separate` to test the other presets. The `off` variant removes the new field from a copy of the preset inside the test directory to reproduce an older save. Use `OPENING_ORDER=reverse` for the reverse order test. To exercise the birch trunk fixture, use `BIOME_SEED=93781 OPENING_VARIANT=wide OPENING_ORDER=wooded`. The optional `OPENING_MAPS=1` flag includes post-generation measurements in the test log. Each row-major 48×48 map stores three signed big-endian shorts per position, giving the original rim height, the first collision or liquid below it and the final world surface. Zero triples indicate uncut positions. Only the test harness records these data.
-
-### Reproducing the equipment checks
-
-The source archive includes all shipped resources. Building the mod alone does not require an image editor, Python packages or a separate animation library. To edit the art or recipes, install Pillow in your Python environment, work in a clean copy and run the generators from its root. They overwrite the corresponding resources under `src/main/resources`.
-
-```bash
-python3 tools/gear.py
-python3 tools/forge_art.py
-python3 tools/worn.py
-python3 build.py "$LIBS" --check
-python3 tests/gear_assets.py
-python3 tools/field_guide.py
-```
-
-Open `build/equipment.html` locally. The guide uses the generated game meshes, pixel art and recipes. The optional browser test in `tests/guide.js` checks material totals, item selection, recovery patterns and the motion control on this page.
-
-The short `gear`, `gearseparate` and `gearoff` runs cover integrated Nether, separate Nether and disabled structures respectively. Set CREATE to your local Create JAR for the machine protection test. The two longer surveys generate 100 possible locations per cache type in each mode. Run them one at a time with adequate disk space.
-
-```bash
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test gear --mod "$CREATE"
-python3 tests/cache_series.py caches "$LIBS" --java "$JAVA_GAME"
-python3 tests/cache_series.py cachesseparate "$LIBS" --java "$JAVA_GAME"
-```
-
-For client captures, set JAVA_GAME to the Java 21 executable and MINECRAFT_INSTALL to the Linux installation containing libraries, assets and the Minecraft 1.21.1 and NeoForge 21.1.269 version profiles. This optional test needs a virtual KWin session, D-Bus, Xwayland and software OpenGL. The launcher uses a temporary profile. Append one `--mod` argument per optional mod to check compatibility.
-
-```bash
-python3 tests/visual/run.py "$MINECRAFT_INSTALL" --java "$JAVA_GAME"
-```
-
-The optional `--timing-probe` build flag produces a separate development fixture for disposable Hadal Depths servers on seed 42. It measures 100 idle ticks and requests 36 full chunks. Use `-Ddescent.timing.snapshot=true` when launching the test server to save its state and biome sample. Run `python3 tests/timing/compare.py first-directory second-directory` to compare two samples by name. Keep all test JARs out of normal installations.
-
-
-### Model checks and comparison gallery
-
-The build's `--check` suite runs `MotionProbe` on all 19 held models in both hands. It checks the side edges of a 1440 × 920 view, the near plane, motion stages and mirrored arm poses. The suite also includes `ArmourProbe`. It checks the baked parts of all 13 wearable models through 25 poses, including the visor scan and spent shield. Run `python3 tests/gear_assets.py` on the compiled mod to check the moving dial, reel, pike joint and hammer textures along with cache shapes, UVs, overlapping faces and attachment to the floor.
-
-To regenerate the optional gallery, run `python3 tools/showroom.py`. Place the current screenshots under `build/previews/` and matching captures of the earlier version under `build/previews/previous/`. The local bundle comes with both sets. To capture matching angles from an older JAR, use a separate test directory, point the harness at that release and keep the same version of `Preview.java`. The included `tests/gallery.js` exercises the gallery controls in an open browser page.

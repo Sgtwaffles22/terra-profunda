@@ -131,6 +131,33 @@ final class LandscapeProbe {
         "PROBE three rivers, Nether lava toggle, stone bridge, pillar and "
             + crystals
             + " amethyst blocks");
+    if (source.flatOceans) {
+      for (int[] site : new int[][] {{-4417, -2510}, {-2383, -4314}, {-3547, 495}}) {
+        int x = site[0], z = site[1], y = HadalOcean.seabed(sampler, x, z, source);
+        require(y < -100, "missing open ocean at " + x + "," + z);
+        for (int dy = 0; dy < 6; dy++)
+          require(level.getBlockState(pos.set(x, y - dy, z)).isSolid(), "open marine roof " + pos);
+        for (int dy = 1; dy <= 32; dy++)
+          require(level.getBlockState(pos.set(x, y + dy, z)).is(Blocks.WATER),
+              "protruding marine feature " + pos);
+      }
+      // The old arch-era chamber centre is now on a 12-block slope. Its
+      // six-block roof cannot fit. Check the protected slope AND a full
+      // 21-block flooded chamber under the level basin on this same seed.
+      require(HadalOcean.seabed(sampler,-4417,-2510,source)==-174
+              && level.getBlockState(pos.set(-4417,-194,-2510)).isSolid(),
+          "chamber cut through a steep shelf");
+      int bed = HadalOcean.seabed(sampler,-1337,-6331,source);
+      require(bed == HadalOcean.basinFloor(source), "expected a flat chamber site");
+      for(int dy=1;dy<=9;dy++)
+        require(level.getBlockState(pos.set(-1337,bed-dy,-6331)).isSolid(),"breached roof "+pos);
+      for(int dy=10;dy<=30;dy++)
+        require(level.getFluidState(pos.set(-1337,bed-dy,-6331)).is(FluidTags.WATER),
+              "missing flooded chamber "+pos);
+      require(level.getBlockState(pos.set(-1337,bed-31,-6331)).isSolid(), "chamber floor missing");
+      System.out.println("PROBE sealed marine chamber and clear former arch and vent sites");
+      return;
+    }
     var gallery = new BlockPos(-4417, -550, -2510);
     require(
         level.getFluidState(gallery).is(FluidTags.WATER)
@@ -141,11 +168,13 @@ final class LandscapeProbe {
         level.getBlockState(arch).is(Blocks.TUFF)
             && level.getFluidState(arch.below(8)).is(FluidTags.WATER),
         "water beneath arch");
+    OceanProbe.anchor(level, source, arch);
     var vent = new BlockPos(-3547, -1018, 495);
     require(level.getBlockState(vent).is(Blocks.BUBBLE_COLUMN), "vent bubbles");
-    boolean magma = false;
-    for (int d = 1; d <= 4; d++) magma |= level.getBlockState(vent.below(d)).is(Blocks.MAGMA_BLOCK);
-    require(magma, "vent base");
+    int d = 1;
+    while (d <= 4 && level.getBlockState(vent.below(d)).is(Blocks.BUBBLE_COLUMN)) d++;
+    require(d <= 4 && level.getBlockState(vent.below(d)).is(Blocks.MAGMA_BLOCK), "vent base");
+    OceanProbe.anchor(level, source, vent.below(d));
     System.out.println("PROBE flooded chamber " + gallery + " arch " + arch + " vent " + vent);
   }
 }

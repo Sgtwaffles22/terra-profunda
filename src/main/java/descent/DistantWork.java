@@ -39,6 +39,22 @@ public final class DistantWork {
     return new Budget(Math.min(threads, Math.max(1, processors - 2)), pressure ? .35 : runtime);
   }
 
+  /** Stage just the surface-to-detail pass. DH reads this fraction against its own radius. */
+  public static double detailLimit(int radius, double requested, double progress) {
+    if (radius <= 0 || requested * radius <= 16 || !(progress < 1)) return requested;
+    // Use eight-chunk increments, avoiding config events for tiny changes in coverage.
+    double increase = Math.max(0, progress) * (requested * radius - 16);
+    return (16 + 8 * Math.floor(increase / 8)) / radius;
+  }
+
+  /** Pressure applies immediately. Recover ten percentage points per regular bridge update. */
+  public static double adaptiveTime(int mode, Budget base, boolean stationary, double previous) {
+    // Only Balanced receives an idle boost. Never boost the 35% pressure budget.
+    double target = mode == 2 && stationary && base.runtime() == .85 ? .90 : base.runtime();
+    if (previous <= 0 || previous >= target) return target;
+    return Math.min(target, (Math.round(previous * 100) + 10) / 100.);
+  }
+
   public record Heading(int x, int z) {}
 
   private static final Heading STILL = new Heading(0, 0);

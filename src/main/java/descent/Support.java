@@ -7,6 +7,8 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Transient ownership of terrain generated for a single protochunk. */
@@ -22,7 +24,15 @@ public final class Support {
   private int sea;
   private static final int[] SIDES = {-1, 1, -16, 16};
   private final BitSet rock = new BitSet(HEIGHT * 256);
-  private final BitSet loose = new BitSet();
+  // Allocate fluid and decoration masks by row. A sparse chunk pays only
+  // for the rows it touches, and a deep ocean never grows or copies a mask.
+  private static final int ROW = HEIGHT * 16;
+  private final BitSet[] loose = new BitSet[16];
+
+  private BitSet looseRow(int z) {
+    if (loose[z] == null) loose[z] = new BitSet(ROW);
+    return loose[z];
+  }
 
   private static int index(int x, int y, int z) {
     return (x + 16 * z) * HEIGHT + y - MIN;
@@ -41,9 +51,9 @@ public final class Support {
 
   public void release(BlockPos p) {
     if (p.getY() < MIN || p.getY() >= MIN + HEIGHT) return;
-    int i = index(p.getX() & 15, p.getY(), p.getZ() & 15);
+    int z = p.getZ() & 15, i = index(p.getX() & 15, p.getY(), z);
     rock.clear(i);
-    loose.clear(i);
+    if (loose[z] != null) loose[z].clear(i - z * ROW);
   }
 
   void run(int x, int y, int z) {
@@ -56,13 +66,13 @@ public final class Support {
     int i = index(x, y, z);
     if (state.isAir() || state.hasBlockEntity()) {
       rock.clear(i);
-      loose.clear(i);
+      if (loose[z] != null) loose[z].clear(i - z * ROW);
     } else if (solid(state)) {
       rock.set(i);
-      loose.clear(i);
+      if (loose[z] != null) loose[z].clear(i - z * ROW);
     } else {
       rock.clear(i);
-      loose.set(i);
+      looseRow(z).set(i - z * ROW);
     }
   }
 
@@ -71,16 +81,17 @@ public final class Support {
     if (s != null) s.track(x, y, z, state);
   }
 
-  static void ocean(ChunkAccess c, int[] beds, int waterline) {
+  static void ocean(ChunkAccess c, int[] beds, int waterline, int[] ceilings) {
     Support s = current(c);
     if (s == null) return;
     s.seabed = beds.clone();
     s.sea = waterline;
     for (int i = 0; i < 256; i++)
-      if (beds[i] + 1 < waterline) {
-        int from = i * HEIGHT + beds[i] + 1 - MIN, to = i * HEIGHT + waterline - MIN;
+      if (beds[i] + 1 < ceilings[i]) {
+        int from = i * HEIGHT + beds[i] + 1 - MIN, to = i * HEIGHT + ceilings[i] - MIN;
         s.rock.clear(from, to);
-        s.loose.set(from, to);
+        int z = i >> 4;
+        s.looseRow(z).set(from - z * ROW, to - z * ROW);
       }
   }
 
@@ -111,13 +122,18 @@ public final class Support {
     final BitSet remaining;
     final IntArrayList spans = new IntArrayList();
     final IntArrayList edge = new IntArrayList();
-    final IntOpenHashSet seen = new IntOpenHashSet();
+    // Allocate a page only for each 16³ section the search visits. A thin
+    // column can cross over 100 sections without reaching all nine chunks.
+    private long[][] seen, pool;
+    private final IntArrayList dirty = new IntArrayList();
 
     Check(Support owned, ChunkAccess c, Neighbors region) {
       this.owned = owned;
       this.chunk = c;
       this.region = region;
-      remaining = (BitSet) owned.rock.clone();
+      // finish() detached this mask before starting the check. Consume it once
+      // instead of cloning 66 KiB per chunk. No two components share a face.
+      remaining = owned.rock;
       nearby[4] = chunk;
     }
 
@@ -142,7 +158,6 @@ public final class Support {
       for (int i = remaining.nextSetBit(0); i >= 0; i = remaining.nextSetBit(i + 1)) {
         spans.clear();
         edge.clear();
-        seen.clear();
         visit(i);
         boolean supported = false;
         for (int h = 0; h < spans.size(); h += 2) {
@@ -160,10 +175,12 @@ public final class Support {
               if (!supported)
                 for (int y = low; y <= high; y++) edge.add(pack(x + d % 16, y, z + d / 16));
             } else {
-              int end = b + d * HEIGHT;
-              for (int j = remaining.nextSetBit(a + d * HEIGHT);
-                  j >= 0 && j < end;
-                  j = remaining.nextSetBit(j + 1)) visit(j);
+              int start = a + d * HEIGHT, end = b + d * HEIGHT;
+              while (start < end) {
+                int next = remaining.nextSetBit(start);
+                if (next < 0 || next >= end) break;
+                start = visit(next);
+              }
             }
           }
         }
@@ -178,18 +195,32 @@ public final class Support {
           }
         }
       }
-      for (int i = owned.loose.nextSetBit(0); i >= 0; i = owned.loose.nextSetBit(i + 1)) {
-        int col = i / HEIGHT, x = col & 15, z = col >> 4, y = i % HEIGHT + MIN;
+      int[] waterEnds = waterEnds();
+      for (int z = 0; z < 16; z++) {
+        var row = owned.loose[z];
+        if (row != null) inspectLoose(row, z, waterEnds);
+      }
+    }
+
+    void inspectLoose(BitSet row, int z, int[] waterEnds) {
+      for (int i = row.nextSetBit(0); i >= 0; i = row.nextSetBit(i + 1)) {
+        int x = i / HEIGHT, y = i % HEIGHT + MIN;
         var b = read(chunk, x, y, z);
         if (b.isAir() || solid(b) || b.hasBlockEntity()) continue;
         boolean liquid = !b.getFluidState().isEmpty();
         int top = y;
         if (liquid) {
-          while (top + 1 < MIN + HEIGHT
-              && owned.loose.get(i + top - y + 1)
-              && b.getFluidState()
-                  .getType()
-                  .isSame(read(chunk, x, top + 1, z).getFluidState().getType())) top++;
+          var fluid = b.getFluidState().getType();
+          int limit = Math.min(MIN + HEIGHT, y + (row.nextClearBit(i) - i));
+          boolean water =
+              waterEnds != null
+                  && fluid.isSame(Blocks.WATER.defaultBlockState().getFluidState().getType());
+          while (top + 1 < limit) {
+            int end = water ? waterEnds[(top + 1 - MIN) >> 4] : 0;
+            if (end > 0) top = Math.min(limit, MIN + end) - 1;
+            else if (fluid.isSame(read(chunk, x, top + 1, z).getFluidState().getType())) top++;
+            else break;
+          }
           i += top - y;
         }
         var floor = read(chunk, x, y - 1, z);
@@ -203,16 +234,51 @@ public final class Support {
       }
     }
 
-    void visit(int i) {
+    // HadalOcean creates whole sections of water. Verify the actual palette
+    // after carving, then skip only the part of a run we still own. A changed
+    // section or custom storage always uses the ordinary per-block checks.
+    int[] waterEnds() {
+      if (owned.seabed == null) return null;
+      int floor = MIN;
+      for (int bed : owned.seabed) floor = Math.max(floor, bed);
+      if (floor >= owned.sea - 16) return null;
+      int[] ends = new int[HEIGHT >> 4];
+      var water = Blocks.WATER.defaultBlockState();
+      int end = 0;
+      for (int y = (owned.sea - 16) & ~15; y > floor; y -= 16) {
+        var section = chunk.getSection(chunk.getSectionIndex(y));
+        if (section.getClass() == LevelChunkSection.class
+            && section.getStates().getClass() == PalettedContainer.class
+            && !section.maybeHas(s -> s != water)) {
+          if (end == 0) end = y + 16 - MIN;
+          ends[(y - MIN) >> 4] = end;
+        } else end = 0;
+      }
+      return ends;
+    }
+
+    int visit(int i) {
       int base = (i / HEIGHT) * HEIGHT;
       int a = Math.max(base, remaining.previousClearBit(i) + 1),
           b = Math.min(base + HEIGHT, remaining.nextClearBit(i));
       remaining.clear(a, b);
       spans.add(a);
       spans.add(b);
+      return b;
     }
 
     boolean attached() {
+      // Restore just this component while distinguishing its own side faces
+      // from foreign blocks. Already consumed components cannot be adjacent.
+      if (spans.size() == 2) return attachedToForeignBlock();
+      for (int h = 0; h < spans.size(); h += 2) remaining.set(spans.getInt(h), spans.getInt(h + 1));
+      boolean attached = attachedToForeignBlock();
+      for (int h = 0; h < spans.size(); h += 2)
+        remaining.clear(spans.getInt(h), spans.getInt(h + 1));
+      return attached;
+    }
+
+    boolean attachedToForeignBlock() {
       for (int h = 0; h < spans.size(); h += 2) {
         int a = spans.getInt(h), b = spans.getInt(h + 1), col = a / HEIGHT;
         for (int j = a; j < b; j++) {
@@ -223,7 +289,7 @@ public final class Support {
                 && v >= 0
                 && u < 16
                 && v < 16
-                && !owned.rock.get(j + d * HEIGHT)
+                && !remaining.get(j + d * HEIGHT)
                 && solid(read(chunk, u, y, v))) return true;
           }
         }
@@ -235,17 +301,59 @@ public final class Support {
       return ((x + 16) << 18) | ((z + 16) << 12) | (y - MIN);
     }
 
+    private boolean mark(int p) {
+      int x = p >>> 18, z = (p >>> 12) & 63;
+      int section = ((p & 4095) >>> 4) * 9 + (x >>> 4) * 3 + (z >>> 4);
+      long[] bits = seen[section];
+      if (bits == null) {
+        int index = dirty.size();
+        if (pool[index] == null) pool[index] = new long[16 * 16 / 4];
+        bits = seen[section] = pool[index];
+        dirty.add(section);
+      }
+      // Four columns of 16 blocks per word. Retain the original packed
+      // position in the FIFO so stepping between neighbors stays cheap.
+      int column = (x & 15) * 16 + (z & 15);
+      int word = column >>> 2;
+      long bit = 1L << (((column & 3) << 4) | (p & 15));
+      if ((bits[word] & bit) != 0) return false;
+      bits[word] |= bit;
+      return true;
+    }
+
+    private void enqueue(int p) {
+      if (mark(p)) edge.add(p);
+    }
+
+    private void startSearch() {
+      if (seen == null) {
+        seen = new long[(HEIGHT >> 4) * 9][];
+        pool = new long[(HEIGHT >> 4) * 9][];
+      }
+      for (int j = 0; j < dirty.size(); j++) {
+        java.util.Arrays.fill(pool[j], 0L);
+        seen[dirty.getInt(j)] = null;
+      }
+      dirty.clear();
+      for (int j = 0; j < edge.size(); j++) mark(edge.getInt(j));
+    }
+
     // Only use the already generated one-chunk halo. Never create a ticket or
     // edit a neighbor. An unavailable or unbounded connection is left intact.
     boolean connectedOutside() {
+      if (edge.isEmpty()) return false;
+      if (region == null) return true;
+      // Each starting cell has exactly one face neighbor inside the chunk, so
+      // the initial list is already unique. Mark it only on the first expansion.
+      boolean expanded = false;
+      // Mark at insertion so each position enters once. The cutoff counts
+      // inspected positions (including air), never speculative neighbors.
       for (int i = 0; i < edge.size(); i++) {
         int p = edge.getInt(i);
-        if (!seen.add(p)) continue;
         int x = (p >>> 18) - 16, z = ((p >>> 12) & 63) - 16, y = (p & 4095) + MIN;
         int dx = x >> 4, dz = z >> 4, index = 4 + dx + 3 * dz;
         if (nearby[index] == null) {
           var pos = chunk.getPos();
-          if (region == null) return true;
           nearby[index] = region.at(pos.x + dx, pos.z + dz);
           if (nearby[index] == null) return true;
         }
@@ -256,13 +364,17 @@ public final class Support {
             || z >= 31
             || y <= chunk.getMinBuildHeight()
             || y >= MIN + HEIGHT - 1
-            || seen.size() > 8192) return true;
-        edge.add(p + 1);
-        edge.add(p - 1);
-        edge.add(p + (1 << 12));
-        edge.add(p - (1 << 12));
-        edge.add(p + (1 << 18));
-        edge.add(p - (1 << 18));
+            || i >= 8192) return true;
+        if (!expanded) {
+          startSearch();
+          expanded = true;
+        }
+        enqueue(p + 1);
+        enqueue(p - 1);
+        enqueue(p + (1 << 12));
+        enqueue(p - (1 << 12));
+        enqueue(p + (1 << 18));
+        enqueue(p - (1 << 18));
       }
       return false;
     }

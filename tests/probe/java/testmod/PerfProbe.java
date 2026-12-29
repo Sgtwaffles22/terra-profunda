@@ -70,6 +70,7 @@ final class PerfProbe {
     LightProbe.run(level);
     PerfChecks.run(level);
     SupportProbe.run(level);
+    RegionColumnProbe.run();
   }
 
   private static void add(CRC32C c, int id) {

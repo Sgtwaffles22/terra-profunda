@@ -45,8 +45,29 @@ final class SupportProbe {
     require(c.getBlockState(p).is(b), "expected " + b + " at " + p + " saw " + c.getBlockState(p));
   }
 
+  // Ensure breadth-first expansion counts unique inspected cells, with no
+  // carry-over from a previous component even in the same vertical page.
+  void borderLimit() {
+    for (int x = 16; x <= 29; x++)
+      for (int z = 1; z <= 14; z++)
+        for (int y = -1640; y <= -1570; y++)
+          east.setBlockState(new BlockPos(x, y, z), STONE.defaultBlockState(), false);
+    put(15, -1600, 8, STONE);
+    for (int y : new int[] {-1409, -1402, -1395}) {
+      put(15, y, 6, STONE);
+      for (int x = 16; x < 24; x++)
+        east.setBlockState(new BlockPos(x, y, 6), STONE.defaultBlockState(), false);
+    }
+    Support.finish((x, z) -> x == 1 && z == 0 ? east : null, c);
+    expect(15, -1600, 8, STONE);
+    for (int y : new int[] {-1409, -1402, -1395}) expect(15, y, 6, AIR);
+    require(east.getBlockState(new BlockPos(21, -1402, 6)).is(STONE), "neighbor modified");
+    System.out.println("PROBE border search ceiling and repeated detached components passed");
+  }
+
   static void run(ServerLevel level) {
     new SupportProbe(level).run();
+    new SupportProbe(level).borderLimit();
     // Capture isolated, interior blocks before decoration and check the same
     // positions after the normal generation pipeline promotes all chunks.
     var candidates = new java.util.ArrayList<BlockPos>();

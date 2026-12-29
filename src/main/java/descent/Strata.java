@@ -45,6 +45,9 @@ public final class Strata extends BiomeSource {
                       com.mojang.serialization.Codec.BOOL
                           .optionalFieldOf("natural_caves", false)
                           .forGetter(s -> s.naturalCaves),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("flat_oceans", false)
+                          .forGetter(s -> s.flatOceans),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -55,7 +58,7 @@ public final class Strata extends BiomeSource {
   public final boolean hadal, integrated, modern;
   public final TerrainOptions options;
   public final Geology geo;
-  public final boolean continuous, naturalCaves;
+  public final boolean continuous, naturalCaves, flatOceans;
 
   Strata configured(
       TerrainOptions draft,
@@ -70,6 +73,7 @@ public final class Strata extends BiomeSource {
         Optional.of(draft),
         continuous,
         naturalCaves,
+        flatOceans,
         access.registryOrThrow(Registries.BIOME).asLookup());
   }
 
@@ -153,10 +157,12 @@ public final class Strata extends BiomeSource {
       Optional<TerrainOptions> options,
       boolean continuous,
       boolean naturalCaves,
+      boolean flatOceans,
       HolderGetter<Biome> registry) {
     this.continuous = continuous;
     this.naturalCaves = naturalCaves && continuous;
     this.modern = hadal && options.isPresent();
+    this.flatOceans = modern && flatOceans;
     this.options = modern ? options.get() : TerrainOptions.DEFAULT;
     this.geo = modern ? this.options.geology() : Geology.LEGACY;
     this.surface = surface;
@@ -170,6 +176,9 @@ public final class Strata extends BiomeSource {
   // Each generator owns its own bounded, lazily populated border samples.
   final java.util.concurrent.atomic.AtomicReferenceArray<Terrain.Edge> borders =
       new java.util.concurrent.atomic.AtomicReferenceArray<>(512);
+  // Only populated by the optional DH scratch biome pass. Never shared between worlds.
+  final ScratchBiomes.Cache scratchBiomes = new ScratchBiomes.Cache();
+  volatile DeepOres.Plan orePlan;
   private volatile NetherTerrain netherTerrain;
 
   void bindNether(net.minecraft.core.RegistryAccess access, long seed) {
@@ -341,7 +350,7 @@ public final class Strata extends BiomeSource {
     return layers.get(choice);
   }
 
-  // Keep all six ore tiers in either mode, using cave rock and biomes in the separate preset.
+  // Separate-Nether worlds use cave rock and biomes throughout the lower bands.
   int terrainBand(int y) {
     return integrated ? bandAt(y) : Math.min(2, bandAt(y));
   }

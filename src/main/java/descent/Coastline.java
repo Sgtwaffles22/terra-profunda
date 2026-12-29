@@ -6,7 +6,13 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** A bounded distance field in world coordinates. Never load neighboring chunks. */
 final class Coastline {
-  private static final ThreadLocal<Coastline> LOCAL = ThreadLocal.withInitial(Coastline::new);
+  private static final ThreadLocal<Coastline> LOCAL = ThreadLocal.withInitial(() -> new Coastline(false));
+  private static final ThreadLocal<Coastline> GUARDED = ThreadLocal.withInitial(() -> new Coastline(true));
+  private final boolean guardIslands;
+
+  private Coastline(boolean guardIslands) {
+    this.guardIslands = guardIslands;
+  }
   private WeakReference<Climate.Sampler> owner = new WeakReference<>(null);
   private final long[] keys = new long[128 * 128];
   private final byte[] wet = new byte[keys.length];
@@ -59,7 +65,23 @@ final class Coastline {
           climate
               .continentalness()
               .compute(new DensityFunction.SinglePointContext(x * 32, 60, z * 32));
-      wet[i] = (byte) (c < -.19 && c >= -1.05 ? 1 : -1);
+      boolean sea = c < -.19 && c >= -1.05;
+      // Dry slivers missed by the coarse distance field would stand on isolated pillars.
+      // Check the surrounding cell on the biome lattice near either coastline threshold.
+      // This is seed-based and shared across chunk edges, including the DH scratch pass.
+      if (guardIslands && sea && (c > -.33 || c < -.91)) {
+        outer:
+        for (int dx = -16; dx < 16; dx += 4)
+          for (int dz = -16; dz < 16; dz += 4) {
+            double edge = climate.continentalness().compute(
+                new DensityFunction.SinglePointContext(x * 32 + dx, 60, z * 32 + dz));
+            if (edge >= -.19 || edge < -1.05) {
+              sea = false;
+              break outer;
+            }
+          }
+      }
+      wet[i] = (byte) (sea ? 1 : -1);
       distances[i] = -1;
       openness[i] = -1;
       keys[i] = key;
@@ -118,7 +140,11 @@ final class Coastline {
   }
 
   private static Coastline forSampler(Climate.Sampler climate) {
-    var map = LOCAL.get();
+    return forSampler(climate, false);
+  }
+
+  private static Coastline forSampler(Climate.Sampler climate, boolean guarded) {
+    var map = (guarded ? GUARDED : LOCAL).get();
     if (!map.owner.refersTo(climate)) {
       java.util.Arrays.fill(map.wet, (byte) 0);
       java.util.Arrays.fill(map.beds, (short) 0);
@@ -129,7 +155,11 @@ final class Coastline {
   }
 
   static double distance(Climate.Sampler climate, int x, int z) {
-    var map = forSampler(climate);
+    return distance(climate, x, z, false);
+  }
+
+  static double distance(Climate.Sampler climate, int x, int z, boolean guarded) {
+    var map = forSampler(climate, guarded);
     int u = x >> 5, v = z >> 5;
     double a = (x & 31) / 32., b = (z & 31) / 32.;
     return (map.node(climate, u, v) * (1 - a) + map.node(climate, u + 1, v) * a) * (1 - b)

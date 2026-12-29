@@ -16,27 +16,29 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Current development
+## Deep ocean dives · 3.9.0-alpha.13
 
-Starting with 3.9.0-alpha.8, the development builds remove the custom shard ores, armour, weapons, tools, crafting items and equipment caches introduced in earlier versions. Vanilla ores and supported modded ore generation remain. The focus is now on terrain, exploration and world generation.
+[Download the alpha.13 JAR](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.0-alpha.13/the-long-descent-1.21.1-3.9.0-alpha.13.jar) · [Prerelease notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.0-alpha.13) · [Stable 3.8.2](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.8.2)
 
-Development also includes abandoned mines and repairable elevators. These changes are not yet part of the public 3.8.2 release.
+**Start a fresh world or use a backup copy.** Alpha.13 removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-## Download and start a world
+In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks down, unlit water is nearly black. Light sources still work, and Night Vision or Conduit Power reduces the added darkness. Stay at least 160 blocks down for 12–30 seconds to hear a distant groan. The call is ambient and supports subtitles.
 
-The latest public release is [3.8.2](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.8.2). It predates the removal of custom equipment. [Download the released JAR](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.8.2/the-long-descent-1.21.1-3.8.2.jar) for Minecraft Java 1.21.1 and NeoForge.
+**Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
+
+**Abandoned Mines is optional and separate.** The public Mines 1.2.1 JAR requires terrain alpha.11 and will prevent alpha.13 from starting. Use a fresh instance without Mines, or keep your current setup for worlds that depend on it.
+
+## Start a world
 
 1. Install one matching mod version on both the client and server. Distant Horizons, Sodium and Create are optional.
 2. Select **Create New World → World → World Type → Hadal Depths**. The Default world type keeps Minecraft’s standard height.
 3. Leave **Large Oceans** off for the usual continent layout, or enable it for wider seas. Choose **Integrated Nether** independently. **Advanced** includes settings for trench depth, cave biomes and surface openings.
 
-## Upgrading
-
-**Back up your world before changing versions.** Start a fresh world with the 3.9.0 terrain-focused builds, or test on a copy of an older save. Removed custom items and blocks can disappear when an older world is opened and saved. There is no automatic conversion to vanilla equipment.
-
-Existing chunks retain their saved terrain; new chunks can meet older generation at visible seams. Keep older installations for saves that depend on removed content or the optional gameplay companions from 3.6.1. Remove obsolete separate Long Descent Horizons or Mines JARs only when switching to a version that integrates them; preserve Distant Horizons itself if you use it.
+Back up existing worlds before updating. Terrain changes only affect new chunks and can leave seams at older borders. Remove the obsolete standalone Long Descent Horizons companion. Keep Distant Horizons itself if you use it.
 
 ## Documentation
 
-- [World generation, configuration and build guide for the public 3.8.2 release](https://github.com/Sgtwaffles22/the-long-descent/blob/v3.8.2/GUIDE.md#creating-a-world)
+- [World settings, installation and building from source](GUIDE.md)
+- [Performance and compatibility tests](PERFORMANCE.md)
+- [Stable 3.8.2 equipment guide](https://github.com/Sgtwaffles22/the-long-descent/blob/v3.8.2/EQUIPMENT.md)
 - [Release history and downloads](https://github.com/Sgtwaffles22/the-long-descent/releases)

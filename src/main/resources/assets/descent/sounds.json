@@ -1,0 +1,6 @@
+{
+  "ambient.ocean.deep_call": {
+    "subtitle": "subtitles.descent.deep_call",
+    "sounds": ["descent:ambient/ocean/deep_call"]
+  }
+}

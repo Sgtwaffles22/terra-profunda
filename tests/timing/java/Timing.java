@@ -4,7 +4,6 @@ import java.io.*;
 import java.util.*;
 import java.util.zip.CRC32C;
 import java.util.zip.GZIPOutputStream;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.fml.common.Mod;
@@ -34,35 +33,29 @@ public final class Timing {
     System.out.println("TIMING idle median/p95 in ms " + idle[49] / 1e6 + " " + idle[94] / 1e6);
     l.getChunk(-128, 128);
     var chunks = new ArrayList<LevelChunk>(36);
+    long[] requests = new long[36];
+    int sample = 0;
     long start = System.nanoTime();
     for (int x = -55; x < -49; x++)
       for (int z = -61; z < -55; z++) {
         if (l.getChunkSource().getChunkNow(x, z) != null)
           throw new AssertionError("already present");
+        long t = System.nanoTime();
         chunks.add(l.getChunk(x, z));
+        requests[sample++] = System.nanoTime() - t;
       }
     System.out.println("TIMING 36 full chunks elapsed ms " + (System.nanoTime() - start) / 1e6);
+    Arrays.sort(requests);
+    System.out.println(
+        "TIMING request median/p95 in ms " + requests[17] / 1e6 + " " + requests[34] / 1e6);
     var codes = new IdentityHashMap<BlockState, Integer>();
     var crc = new CRC32C();
-    int count = 0, relics = 0;
+    int count = 0;
     for (var c : chunks)
       for (var s : c.getSections()) {
         for (int j = 0; j < 4096; j++) {
           var block = s.getBlockState(j & 15, j >> 8, (j >> 4) & 15);
-          int key =
-              codes.computeIfAbsent(
-                  block,
-                  b -> {
-                    if (b.isAir()) return 0;
-                    var id = BuiltInRegistries.BLOCK.getKey(b.getBlock());
-                    if (id.getNamespace().equals("descent") && id.getPath().endsWith("_cache"))
-                      return -1;
-                    return b.toString().hashCode();
-                  });
-          if (key == -1) {
-            relics++;
-            key = 0;
-          }
+          int key = codes.computeIfAbsent(block, b -> b.isAir() ? 0 : b.toString().hashCode());
           add(crc, key);
           count++;
         }
@@ -80,9 +73,7 @@ public final class Timing {
         "TIMING "
             + count
             + " blocks, normalised terrain CRC32C "
-            + crc.getValue()
-            + " caches "
-            + relics);
+            + crc.getValue());
     if (Boolean.getBoolean("descent.timing.snapshot")) snapshot(chunks);
     System.out.println("TIMING done");
   }

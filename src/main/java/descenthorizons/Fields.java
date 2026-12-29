@@ -8,7 +8,7 @@ public final class Fields {
   private static final ThreadLocal<Fields> LOCAL = ThreadLocal.withInitial(Fields::new);
   private WeakReference<Object> sampler = new WeakReference<>(null);
   private WeakReference<Object> strata = new WeakReference<>(null);
-  public final Grid bed = new Grid(4096);
+  public final Grid bed = new Grid();
 
   public static Fields forSampler(Object owner) {
     var f = LOCAL.get();
@@ -29,12 +29,11 @@ public final class Fields {
 
   public static final class Grid {
     public static final int MISS = Integer.MIN_VALUE;
-    private final long[] keys;
-    private final int[] values;
+    private static final int SIZE = 4096;
+    private final long[] keys = new long[SIZE];
+    private final int[] values = new int[SIZE];
 
-    private Grid(int size) {
-      keys = new long[size];
-      values = new int[size];
+    private Grid() {
       clear();
     }
 
@@ -46,9 +45,12 @@ public final class Fields {
       return ((long) x << 32) | (z & 0xffffffffL);
     }
 
-    private int slot(int x, int z) {
-      int h = x * 0x9e3779b9 ^ z * 0x85ebca6b;
-      return (h ^ (h >>> 16)) & (keys.length - 1);
+    private static int slot(int x, int z) {
+      // Ocean chunks read overlapping 7 x 7 grids spaced four blocks apart.
+      // Modulo 4096, the first six multiples of 1765 and of its inverse are
+      // all at least 550 slots from zero. This keeps a 7 x 550 strip resident
+      // in either traversal direction. Always check the full key on a wrap.
+      return ((x >> 2) + 1765 * (z >> 2)) & (SIZE - 1);
     }
 
     public int get(int x, int z) {

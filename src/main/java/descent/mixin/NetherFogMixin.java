@@ -11,7 +11,7 @@ abstract class NetherFogMixin {
   // Use the renderer's native thick fog path. Its fluid and status effect overrides still apply.
   @Inject(method = "isFoggyAt", at = @At("HEAD"), cancellable = true)
   private void descent$fog(int x, int z, CallbackInfoReturnable<Boolean> ci) {
-    if (NetherView.active()) ci.setReturnValue(true);
+    if (NetherView.active() || NetherView.cavern()) ci.setReturnValue(true);
   }
 
   @Inject(method = "getBrightnessDependentFogColor", at = @At("HEAD"), cancellable = true)

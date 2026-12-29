@@ -54,8 +54,30 @@ final class NetherTerrain {
         : Math.min(128, 32. + (y - SEA) * 96. / (top + 1 - SEA));
   }
 
+  private int biomeY(int y) {
+    return (int) height(y * 4) >> 2;
+  }
+
   Holder<Biome> biome(int x, int y, int z) {
-    return parameters.findValue(climate.sample(x, (int) height(y * 4) >> 2, z));
+    return parameters.findValue(climate.sample(x, biomeY(y), z));
+  }
+
+  // In one DH scratch chunk, several vertical quarts can resolve to the
+  // exact same Nether coordinate. Keep the original order of findValue
+  // calls, including its tie handling. Only reuse the climate input.
+  final class Scratch {
+    private final Climate.TargetPoint[] points = new Climate.TargetPoint[16];
+    private final int[] heights = new int[16];
+
+    Holder<Biome> biome(int x, int y, int z) {
+      int i = (x & 3) | ((z & 3) << 2);
+      int q = biomeY(y);
+      if (points[i] == null || heights[i] != q) {
+        points[i] = climate.sample(x, q, z);
+        heights[i] = q;
+      }
+      return parameters.findValue(points[i]);
+    }
   }
 
   void column(double[] grid, int index, int x, int z, Geology geology) {

@@ -201,8 +201,8 @@ final class ReliefScreen extends Screen {
                             + " the previous screen.";
                     case VOLCANISM -> "Underground magma chambers and submerged vents only.";
                     case ORES ->
-                        "Extra vein attempts, including imported ores. Fault zones add a local"
-                            + " bonus.";
+                        "100% repeats vanilla ore rates every 128 blocks. Compatible imports"
+                            + " use their own ore settings.";
                     case RIVERS ->
                         "River frequency. Enable underground rivers in the previous screen.";
                     case LAVA_SEAS -> "Adjust the size of open basins around the Nether lava sea.";

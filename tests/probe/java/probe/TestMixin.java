@@ -21,7 +21,7 @@ abstract class TestMixin {
   private static net.minecraft.world.level.levelgen.WorldOptions withStructures() {
     return new net.minecraft.world.level.levelgen.WorldOptions(
         Boolean.getBoolean("descentprobe.faults") ? 42L : Long.getLong("descentprobe.seed", 0L),
-        !Boolean.getBoolean("descentprobe.gearoff"),
+        true,
         false);
   }
 

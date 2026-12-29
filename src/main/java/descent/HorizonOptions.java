@@ -13,9 +13,16 @@ public record HorizonOptions(
     boolean overlay,
     int target,
     int detail,
-    int work) {
+    int work,
+    boolean oceanFloorLimit) {
   public static final HorizonOptions DEFAULT =
       new HorizonOptions(false, 1, true, false, true, true, false, 60, 25, 2);
+
+  public HorizonOptions(
+      boolean enabled, int profile, boolean caves, boolean ocean, boolean textures,
+      boolean throttle, boolean overlay, int target, int detail, int work) {
+    this(enabled, profile, caves, ocean, textures, throttle, overlay, target, detail, work, true);
+  }
 
   public HorizonOptions {
     if (profile < 0
@@ -29,7 +36,7 @@ public record HorizonOptions(
   }
 
   private static ModConfigSpec.IntValue quality, fps, percent, budget;
-  private static ModConfigSpec.BooleanValue master, underground, water, simple, adaptive, stats;
+  private static ModConfigSpec.BooleanValue master, underground, water, simple, adaptive, stats, floorLimit;
 
   static void configure(ModConfigSpec.Builder b) {
     b.push("distantHorizons");
@@ -39,6 +46,11 @@ public record HorizonOptions(
             .defineInRange("profile", 1, 0, 3);
     underground = b.define("caveCulling", true);
     water = b.define("oceanCulling", false);
+    floorLimit =
+        b.comment(
+                "Hide distant ocean detail below Y 0 when viewed from above. Diving restores full"
+                    + " depth. Works independently of view overrides.")
+            .define("oceanFloorLimit", DEFAULT.oceanFloorLimit());
     simple = b.define("simplifyTextures", true);
     budget =
         b.comment(
@@ -66,7 +78,8 @@ public record HorizonOptions(
             stats.get(),
             fps.get(),
             percent.get(),
-            budget.get())
+            budget.get(),
+            floorLimit.get())
         : DEFAULT;
   }
 
@@ -76,6 +89,7 @@ public record HorizonOptions(
     quality.set(profile);
     underground.set(caves);
     water.set(ocean);
+    floorLimit.set(oceanFloorLimit);
     simple.set(textures);
     adaptive.set(throttle);
     stats.set(overlay);

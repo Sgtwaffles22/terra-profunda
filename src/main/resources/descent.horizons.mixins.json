@@ -6,14 +6,24 @@
   "plugin": "descenthorizons.mixin.HorizonsPlugin",
   "mixins": [
     "HeightMixin",
+    "DetailSurfaceMixin",
+    "SurfaceClimateMixin",
+    "SurfaceAirMixin",
+    "LodBiomeMixin",
+    "ScratchBiomesMixin",
     "DistantRegionMixin",
     "DistantStructuresMixin",
-    "TemporaryNoiseMixin",
-    "TemporaryFeatureMixin",
-    "DirectionMixin",
-    "ChunkScanMixin",
-    "SkyLightMixin",
-    "CachedSurfaceMixin"
+    "UpdateQueueMixin",
+    "LightQueueMixin",
+    "HorizonRefreshMixin",
+    "MeshPriorityMixin",
+    "GenerationProgressMixin",
+    "CoverageMixin",
+    "GenerationOrderMixin",
+    "OceanSectionMixin",
+    "OceanColumnMixin",
+    "VerticalMergeMixin",
+    "DirectionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

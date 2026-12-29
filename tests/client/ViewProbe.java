@@ -1,10 +1,13 @@
 package descent.client;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import descent.NetherView;
+import descent.ShaftSight;
 import descent.VerticalRender;
 import descent.VerticalRender.Range;
 import java.lang.reflect.Proxy;
 import java.util.concurrent.locks.ReentrantLock;
+import net.minecraft.world.level.material.FogType;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.*;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -15,7 +18,33 @@ public final class ViewProbe {
     if (!ok) throw new AssertionError();
   }
 
+  private static void deepCavern() {
+    int y = -1738, roof = y + 260;
+    require(ViewScreen.dryCavern(y, FogType.NONE, roof, 0, false));
+    require(ViewScreen.dryCavern(-1900, FogType.NONE, roof, 0, false));
+    require(!ViewScreen.dryCavern(y, FogType.NONE, roof, 1, false));
+    require(!ViewScreen.dryCavern(y, FogType.NONE, y, 0, false));
+    require(ViewScreen.dryCavern(-45, FogType.NONE, 70, 0, true));
+    require(ViewScreen.dryCavern(48, FogType.NONE, 85, 0, true));
+    require(!ViewScreen.dryCavern(65, FogType.NONE, 85, 0, false));
+    require(!ViewScreen.dryCavern(65, FogType.NONE, 71, 0, true));
+    require(!ViewScreen.dryCavern(48, FogType.NONE, 85, 5, true));
+    for (var fluid : FogType.values())
+      if (fluid != FogType.NONE) require(!ViewScreen.dryCavern(y, fluid, roof, 0, false));
+    float far = ViewScreen.caveFar(192, 0);
+    require(far == 176 && far < roof - y && ViewScreen.caveFar(192, 6) == 80);
+    require(ViewScreen.caveFar(32, 32) == 24 && ViewScreen.caveFar(192, 1) == 12);
+    require(ShaftSight.extend(far, ShaftSight.blend(-90), ShaftSight.FAR) == far);
+    require(ShaftSight.extend(far, ShaftSight.blend(90), ShaftSight.FAR) == ShaftSight.FAR);
+    NetherView.setCavern(true);
+    require(NetherView.cavern() && !NetherView.active() && Horizons.skip());
+    NetherView.reset();
+    require(!NetherView.cavern() && !Horizons.skip());
+    System.out.println("CAVERN roof, open shafts, fluids, fog distances and camera reset passed");
+  }
+
   public static void main(String[] args) throws Exception {
+    deepCavern();
     var field = VerticalRender.class.getDeclaredField("SPEC");
     field.setAccessible(true);
     var spec = (ModConfigSpec) field.get(null);
@@ -53,10 +82,35 @@ public final class ViewProbe {
     var storage = (IConfigSpec.ILoadedConfig) loaded.newInstance(cfg, null, config);
     spec.acceptConfig(storage);
     require(VerticalRender.current().equals(new Range(0, 2)));
+    require(VerticalRender.dive().equals(VerticalRender.Dive.DEFAULT));
+    var silent = new VerticalRender.Dive(true, false);
+    require(VerticalRender.save(VerticalRender.current(), VerticalRender.visibility(), silent));
+    spec.acceptConfig(storage);
+    require(VerticalRender.dive().equals(silent));
+    require(!VerticalRender.save(VerticalRender.current()));
+    cfg.remove("deepOceanCalls");
+    cfg.remove("oceanDiveFade");
+    spec.correct(cfg);
+    spec.acceptConfig(storage);
+    require(VerticalRender.dive().equals(VerticalRender.Dive.DEFAULT));
     require(
         !descent.HorizonOptions.current().enabled()
             && descent.HorizonOptions.current().throttle()
-            && descent.HorizonOptions.current().detail() == 25);
+            && descent.HorizonOptions.current().detail() == 25
+            && descent.HorizonOptions.current().oceanFloorLimit());
+    var unlimited =
+        new descent.HorizonOptions(false, 1, true, false, true, true, false, 60, 25, 0, false);
+    unlimited.save();
+    spec.acceptConfig(storage);
+    require(descent.HorizonOptions.current().equals(unlimited));
+    cfg.remove("distantHorizons.oceanFloorLimit");
+    spec.correct(cfg);
+    spec.acceptConfig(storage);
+    require(descent.HorizonOptions.current().oceanFloorLimit());
+    require(
+        !descent.HorizonOptions.current().enabled()
+            && descent.HorizonOptions.current().work() == 0);
+    descent.HorizonOptions.DEFAULT.save();
     require(!VerticalRender.current().fullDepth());
     int[] values = {0, 2};
     for (int i = 0; i < 2; i++) {

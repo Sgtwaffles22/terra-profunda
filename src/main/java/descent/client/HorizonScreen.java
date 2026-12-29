@@ -10,6 +10,7 @@ final class HorizonScreen extends Screen {
   private static final String[] NAMES = {"Maximum FPS", "Balanced", "Quality", "Cinematic"};
   private final ViewScreen parent;
   private final boolean[] values = new boolean[6];
+  private boolean oceanFloorLimit;
   private int profile, fps, percent, work, x, y;
 
   HorizonScreen(ViewScreen parent, HorizonOptions t) {
@@ -25,6 +26,7 @@ final class HorizonScreen extends Screen {
     values[3] = t.textures();
     values[4] = t.throttle();
     values[5] = t.overlay();
+    oceanFloorLimit = t.oceanFloorLimit();
     profile = t.profile();
     work = t.work();
     fps = t.target();
@@ -34,7 +36,7 @@ final class HorizonScreen extends Screen {
   HorizonOptions result() {
     return new HorizonOptions(
         values[0], profile, values[1], values[2], values[3], values[4], values[5], fps, percent,
-        work);
+        work, oceanFloorLimit);
   }
 
   protected void init() {
@@ -65,19 +67,20 @@ final class HorizonScreen extends Screen {
       "Statistics"
     };
     String[] help = {
-      "Apply view quality and culling options. CPU and detail controls work independently.",
+      "Apply view quality and culling options. CPU, detail radius and the ocean depth limit work"
+          + " independently.",
       "Skip distant rendering in enclosed spaces.",
       "Skip distant rendering deep underwater and above continuous deep water when looking straight"
           + " down.",
       "Use flat colors for DH models on Balanced and Maximum FPS.",
-      "Slow background work during frame drops, fast travel or slow server ticks.",
-      "Show FPS, server tick time and the current DH policy."
+      "Slow work under load. Balanced can use 90% runtime while stationary.",
+      "Show FPS, server tick time, completed DH jobs per second, initial coverage and waits."
     };
     for (int i = 0; i < 6; i++) {
       int k = i;
       addRenderableWidget(
           Checkbox.builder(Component.literal(labels[i]), font)
-              .pos(x + 2 + (i % 2) * 149, y + 40 + 22 * (i / 2))
+              .pos(x + 2 + (i % 2) * 149, y + 38 + 20 * (i / 2))
               .maxWidth(145)
               .selected(values[i])
               .onValueChange((b, v) -> values[k] = v)
@@ -85,9 +88,21 @@ final class HorizonScreen extends Screen {
               .build());
     }
     addRenderableWidget(
+        Checkbox.builder(Component.literal("Hide distant ocean detail below Y 0"), font)
+            .pos(x + 2, y + 98)
+            .maxWidth(292)
+            .selected(oceanFloorLimit)
+            .onValueChange((b, v) -> oceanFloorLimit = v)
+            .tooltip(
+                Tooltip.create(
+                    Component.literal(
+                        "Only affects distant oceans seen from above. Diving restores full depth."
+                            + " Land, rivers, lakes and cached terrain stay unchanged.")))
+            .build());
+    addRenderableWidget(
         new Steps(
             x,
-            y + 106,
+            y + 117,
             145,
             42,
             (fps - 30) / 5,
@@ -96,7 +111,7 @@ final class HorizonScreen extends Screen {
     addRenderableWidget(
             new Steps(
                 x + 149,
-                y + 106,
+                y + 117,
                 147,
                 20,
                 percent / 5,
@@ -105,7 +120,7 @@ final class HorizonScreen extends Screen {
         .setTooltip(
             Tooltip.create(
                 Component.literal(
-                    "Choose a CPU profile for local generation. 25% of 256 chunks is 64."
+                    "Maximum detail after startup. 25% of 256 chunks is 64."
                         + " Zero requests surface only.")));
     addRenderableWidget(
         Button.builder(
@@ -139,6 +154,6 @@ final class HorizonScreen extends Screen {
     super.renderBackground(g, mx, my, dt);
     g.fill(x - 4, y - 2, x + 300, y + 178, 0xff14212b);
     g.drawCenteredString(font, title, x + 148, y + 3, 0xffcf89);
-    g.drawCenteredString(font, Horizons.status(), x + 148, y + 135, 0x87ead6);
+    g.drawCenteredString(font, Horizons.status(), x + 148, y + 141, 0x87ead6);
   }
 }

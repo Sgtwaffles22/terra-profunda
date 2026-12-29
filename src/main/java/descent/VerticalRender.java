@@ -37,7 +37,7 @@ public final class VerticalRender {
 
   private static final int DEFAULT_BUDGET = 256;
   private static final ModConfigSpec SPEC;
-  private static final ModConfigSpec.BooleanValue ADAPTIVE, GEAR_MOTION;
+  private static final ModConfigSpec.BooleanValue ADAPTIVE, DIVE_FADE, DEEP_CALLS;
   private static final ModConfigSpec.IntValue RADIUS, BUDGET, SHAFT, WATER_DEPTH, DARKNESS;
 
   static {
@@ -78,10 +78,10 @@ public final class VerticalRender {
         builder
             .comment("Ocean tint strength in percent. The sky blocker remains opaque.")
             .defineInRange("oceanDarkness", 100, 25, 150);
-    GEAR_MOTION =
-        builder
-            .comment("Animate equipment highlights, action poses and moving fittings.")
-            .define("equipmentMotion", true);
+    DIVE_FADE = builder.comment("Fade unlit water and fog with depth in Hadal oceans.")
+        .define("oceanDiveFade", true);
+    DEEP_CALLS = builder.comment("Occasional distant calls during deep ocean dives. Uses Ambient volume.")
+        .define("deepOceanCalls", true);
     HorizonOptions.configure(builder);
     SPEC = builder.build();
   }
@@ -94,17 +94,6 @@ public final class VerticalRender {
 
   public interface View {
     int descent$verticalDistance();
-  }
-
-  public static boolean gearMotion() {
-    return !loaded() || GEAR_MOTION.get();
-  }
-
-  public static void toggleGearMotion() {
-    if (loaded()) {
-      GEAR_MOTION.set(!gearMotion());
-      SPEC.save();
-    }
   }
 
   public static boolean loaded() {
@@ -125,12 +114,27 @@ public final class VerticalRender {
         : OceanMask.Visibility.DEFAULT;
   }
 
+  public record Dive(boolean fade, boolean calls) {
+    public static final Dive DEFAULT = new Dive(true, true);
+  }
+
+  public static Dive dive() {
+    return loaded() ? new Dive(DIVE_FADE.get(), DEEP_CALLS.get()) : Dive.DEFAULT;
+  }
+
   public static boolean save(Range next) {
     return save(next, visibility());
   }
 
   public static boolean save(Range next, OceanMask.Visibility view) {
-    if (!loaded() || (next.equals(current()) && view.equals(visibility()))) return false;
+    return save(next, view, dive());
+  }
+
+  public static boolean save(Range next, OceanMask.Visibility view, Dive options) {
+    if (!loaded() || (next.equals(current()) && view.equals(visibility()) && options.equals(dive())))
+      return false;
+    DIVE_FADE.set(options.fade());
+    DEEP_CALLS.set(options.calls());
     WATER_DEPTH.set(view.depth());
     DARKNESS.set(view.darkness());
 
