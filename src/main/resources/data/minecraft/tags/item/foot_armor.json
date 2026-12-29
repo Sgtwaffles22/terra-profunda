@@ -1,5 +1,8 @@
 {
+  "replace": false,
   "values": [
-    "descent:descent_boots"
+    "descent:verdite_boots",
+    "descent:rimeguard_boots",
+    "descent:abyssal_boots"
   ]
 }

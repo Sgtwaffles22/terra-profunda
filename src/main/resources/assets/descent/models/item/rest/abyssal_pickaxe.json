@@ -1,0 +1,47 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "descent:item/rest/abyssal_pickaxe"
+  },
+  "base": {
+    "parent": "descent:item/rig/abyssal_pickaxe",
+    "textures": {
+      "surface": "descent:item/rest/abyssal_pickaxe"
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "gui_light": "front",
+      "textures": {
+        "particle": "descent:item/rest/abyssal_pickaxe",
+        "art": "descent:item/rest/abyssal_pickaxe"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            7.99
+          ],
+          "to": [
+            16,
+            16,
+            8.01
+          ],
+          "faces": {
+            "south": {
+              "texture": "#art",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

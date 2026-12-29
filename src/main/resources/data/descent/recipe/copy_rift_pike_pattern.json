@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "descent:rift_pike_pattern"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "descent:rime_shard"
+    }
+  ],
+  "result": {
+    "id": "descent:rift_pike_pattern",
+    "count": 2
+  }
+}

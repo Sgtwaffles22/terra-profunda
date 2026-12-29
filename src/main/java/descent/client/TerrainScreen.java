@@ -12,8 +12,8 @@ final class TerrainScreen extends Screen {
   record Draft(TerrainOptions options, int size, boolean integrated) {}
 
   private final WorldTypeMenu parent;
-  private int size, depth, caves, frequency, thickness;
-  private boolean integrated, rivers, islands, ores, biomes;
+  private int size, depth, caves, frequency, thickness, openings;
+  private boolean integrated, rivers, ores, biomes;
   private Steps layers;
   private int x, y;
   private descent.Geology geology;
@@ -47,12 +47,12 @@ final class TerrainScreen extends Screen {
     integrated = d.integrated;
     var t = d.options;
     geology = t.geology().enabled ? t.geology() : descent.Geology.DEFAULT;
+    openings = t.openings();
     depth = t.depth();
     caves = t.caves();
     frequency = t.frequency();
     thickness = t.thickness();
     rivers = t.rivers();
-    islands = t.islands();
     ores = t.ores();
     biomes = t.biomes();
   }
@@ -60,7 +60,7 @@ final class TerrainScreen extends Screen {
   Draft draft() {
     return new Draft(
         new TerrainOptions(
-            depth, caves, frequency, rivers, islands, thickness, ores, biomes, geology),
+            depth, caves, frequency, rivers, thickness, ores, biomes, geology, openings),
         size,
         integrated);
   }
@@ -104,7 +104,15 @@ final class TerrainScreen extends Screen {
                 n -> frequency = 50 + 5 * n))
         .setTooltip(Tooltip.create(text("frequencyTip")));
     check("rivers", 0, 2, rivers, (b, v) -> rivers = v);
-    check("islands", 1, 2, islands, (b, v) -> islands = v);
+    boolean faults = geology.get(descent.Geology.Field.FAULTS) > 0;
+    var breaches =
+        addRenderableWidget(
+            CycleButton.<Integer>builder(i -> text("openings" + i))
+                .withValues(0, 1, 2, 3)
+                .withInitialValue(faults ? openings : 0)
+                .create(x + 150, y + 46, 146, 20, text("openings"), (b, v) -> openings = v));
+    breaches.active = faults;
+    breaches.setTooltip(Tooltip.create(text(faults ? "openingsTip" : "faultsOff")));
     check(
         "nether",
         0,

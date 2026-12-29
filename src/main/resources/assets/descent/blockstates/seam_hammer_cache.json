@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "descent:block/seam_hammer_cache"
+    }
+  }
+}

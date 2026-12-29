@@ -11,24 +11,16 @@ import net.minecraft.network.chat.*;
 import net.minecraft.world.level.levelgen.WorldOptions;
 
 final class ReliefScreen extends Screen {
-  static final String[] TABS = {
-    "Surface", "Oceans", "Caves", "Geology", "Water", "Nether", "Performance"
-  };
+  static final String[] TABS = {"Oceans", "Caves", "Geology", "Water", "Nether"};
   static final Field[][] FIELDS = {
-    {MOUNTAINS, RUGGEDNESS, VALLEYS},
-    {TRENCHES, ISLANDS, SHELF},
+    {TRENCHES, SHELF},
     {HEIGHT, LINKS, VERTICAL},
     {REGIONS, FAULTS, BANDS, ORES},
     {AQUIFERS, SEAS, RIVERS},
-    {LAVA_SEAS, VAULTS, VOLCANISM},
-    {DETAIL}
+    {LAVA_SEAS, VAULTS, VOLCANISM}
   };
   static final String[] LABELS = {
-    "Mountains",
-    "Ruggedness",
-    "Valleys",
     "Trenches",
-    "Island density",
     "Shelf width",
     "Cavern height",
     "Connections",
@@ -42,8 +34,7 @@ final class ReliefScreen extends Screen {
     "River density",
     "Lava seas",
     "Vault size",
-    "Volcanism",
-    "Terrain detail"
+    "Deep volcanism"
   };
   static final String[] PRESETS = {
     "Balanced", "Realistic", "Extreme", "Ocean World", "Hollow Earth", "Volcanic", "Custom"
@@ -78,27 +69,11 @@ final class ReliefScreen extends Screen {
     Geology g = Geology.DEFAULT;
     g =
         switch (n) {
-          case 1 ->
-              g.with(MOUNTAINS, 85)
-                  .with(RUGGEDNESS, 65)
-                  .with(FAULTS, 45)
-                  .with(BANDS, 65)
-                  .with(VOLCANISM, 35);
-          case 2 ->
-              g.with(MOUNTAINS, 190)
-                  .with(VALLEYS, 160)
-                  .with(RUGGEDNESS, 165)
-                  .with(TRENCHES, 175)
-                  .with(FAULTS, 165)
-                  .with(HEIGHT, 160);
-          case 3 -> g.with(ISLANDS, 135).with(SHELF, 65).with(TRENCHES, 150);
+          case 1 -> g.with(FAULTS, 45).with(BANDS, 65).with(VOLCANISM, 35);
+          case 2 -> g.with(TRENCHES, 175).with(FAULTS, 165).with(HEIGHT, 160);
+          case 3 -> g.with(SHELF, 65).with(TRENCHES, 150);
           case 4 -> g.with(HEIGHT, 195).with(LINKS, 195).with(VERTICAL, 170).with(SEAS, 175);
-          case 5 ->
-              g.with(VOLCANISM, 200)
-                  .with(LAVA_SEAS, 170)
-                  .with(FAULTS, 175)
-                  .with(ISLANDS, 180)
-                  .with(VAULTS, 165);
+          case 5 -> g.with(VOLCANISM, 200).with(LAVA_SEAS, 170).with(FAULTS, 175).with(VAULTS, 165);
           default -> g;
         };
     return new TerrainScreen.Draft(
@@ -106,7 +81,6 @@ final class ReliefScreen extends Screen {
             n == 1 ? 1 : 2,
             n == 4 ? 2 : n == 2 ? 1 : 0,
             n == 4 ? 145 : n == 1 ? 75 : 100,
-            true,
             true,
             n == 5 ? 512 : 256,
             true,
@@ -124,11 +98,11 @@ final class ReliefScreen extends Screen {
             t.caves(),
             t.frequency(),
             t.rivers(),
-            t.islands(),
             t.thickness(),
             t.ores(),
             t.biomes(),
-            geo),
+            geo,
+            t.openings()),
         draft.size(),
         draft.integrated());
   }
@@ -146,13 +120,13 @@ final class ReliefScreen extends Screen {
   protected void init() {
     x = (width - 308) / 2;
     y = (height - 176) / 2;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < TABS.length; i++) {
       int tab = i;
       button(
                   TABS[i],
-                  (i % 4) * 77,
-                  (i / 4) * 20,
-                  75,
+                  (i % 3) * 103,
+                  (i / 3) * 20,
+                  101,
                   () -> {
                     page(tab);
                     rebuildWidgets();
@@ -162,9 +136,9 @@ final class ReliefScreen extends Screen {
     }
     button(
             new String[] {"Map", "Depth", "Section"}[mode],
-            231,
+            206,
             20,
-            75,
+            101,
             () -> {
               mode = (mode + 1) % 3;
               changed();
@@ -213,7 +187,7 @@ final class ReliefScreen extends Screen {
                   }));
       slider.active =
           switch (f) {
-            case ISLANDS -> draft.options().islands();
+            case TRENCHES, SHELF -> draft.options().depth() > 0;
             case RIVERS -> draft.options().rivers();
             case LAVA_SEAS, VAULTS -> draft.integrated();
             default -> true;
@@ -222,15 +196,16 @@ final class ReliefScreen extends Screen {
           Tooltip.create(
               txt(
                   switch (f) {
-                    case DETAIL ->
-                        "Controls fine variations in mountain terrain. This setting is saved with the world.";
+                    case FAULTS ->
+                        "Zero disables deep faults and their surface openings. Adjust openings on"
+                            + " the previous screen.";
+                    case VOLCANISM -> "Underground magma chambers and submerged vents only.";
                     case ORES ->
                         "Extra vein attempts, including imported ores. Fault zones add a local"
                             + " bonus.";
                     case RIVERS ->
                         "River frequency. Enable underground rivers in the previous screen.";
-                    case LAVA_SEAS ->
-                        "Width of lava rivers and open basins around the existing lava sea.";
+                    case LAVA_SEAS -> "Adjust the size of open basins around the Nether lava sea.";
                     case REGIONS -> "Regional rock contrast. Zero keeps the biome palette.";
                     default -> "100% is the balanced setting. Changes apply to the new world.";
                   })));
@@ -286,11 +261,6 @@ final class ReliefScreen extends Screen {
       int wx = ((mx - x - 171) / 2 - 33) * 62, wz = mode == 2 ? 0 : ((my - y - 44) / 2 - 22) * 94;
       int wy = 319 - ((my - y - 44) / 2) * 54;
       setTooltipForNextRenderPass(txt("X " + wx + "  Z " + wz + (mode == 2 ? "  Y " + wy : "")));
-    }
-    if (page == 6) {
-      gr.drawString(font, "Mountain terrain", x + 2, y + 96, 0xffd895);
-      gr.drawString(font, "Below 50%   Smoother slopes", x + 2, y + 111, 0xa7e5e6);
-      gr.drawString(font, "Above 100%   Finer ridges", x + 2, y + 126, 0xa7e5e6);
     }
   }
 }

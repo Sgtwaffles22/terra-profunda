@@ -1,0 +1,16 @@
+{
+  "type": "descent:equipment_upgrade",
+  "template": {
+    "item": "descent:belay_reel_pattern"
+  },
+  "base": {
+    "item": "minecraft:fishing_rod"
+  },
+  "addition": {
+    "item": "descent:verdite_plate"
+  },
+  "result": {
+    "count": 1,
+    "id": "descent:belay_reel"
+  }
+}

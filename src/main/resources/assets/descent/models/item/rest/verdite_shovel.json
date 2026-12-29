@@ -1,0 +1,47 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "descent:item/rest/verdite_shovel"
+  },
+  "base": {
+    "parent": "descent:item/rig/verdite_shovel",
+    "textures": {
+      "surface": "descent:item/rest/verdite_shovel"
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "gui_light": "front",
+      "textures": {
+        "particle": "descent:item/rest/verdite_shovel",
+        "art": "descent:item/rest/verdite_shovel"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            7.99
+          ],
+          "to": [
+            16,
+            16,
+            8.01
+          ],
+          "faces": {
+            "south": {
+              "texture": "#art",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

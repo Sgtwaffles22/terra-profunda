@@ -1,7 +1,0 @@
-{
-  "type": "descent:settlement",
-  "biomes": "#descent:caves",
-  "district": 2,
-  "step": "top_layer_modification",
-  "spawn_overrides": {}
-}

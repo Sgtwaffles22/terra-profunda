@@ -242,6 +242,7 @@ public final class FeatureBridge {
   }
 
   public static void decorate(WorldGenRegion level, ChunkGenerator generator, ChunkAccess chunk) {
+    if (level instanceof DistantWork.Region && DistantWork.temporary(chunk)) return;
     if (!(generator.getBiomeSource() instanceof Strata source)
         || !descent.Depth.supported(chunk.getMinBuildHeight())
         || source.features.rules.isEmpty()) return;

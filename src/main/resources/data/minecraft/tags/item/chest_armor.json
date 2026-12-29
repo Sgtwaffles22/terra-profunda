@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "descent:verdite_chestplate",
+    "descent:rimeguard_chestplate",
+    "descent:abyssal_chestplate"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "descent:equipment_upgrade",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "descent:rimeguard_hoe"
+  },
+  "addition": {
+    "item": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "count": 1,
+    "id": "minecraft:netherite_hoe"
+  }
+}

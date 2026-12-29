@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "descenthorizons.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "descenthorizons.mixin.HorizonsPlugin",
+  "mixins": [
+    "HeightMixin",
+    "DistantRegionMixin",
+    "DistantStructuresMixin",
+    "TemporaryNoiseMixin",
+    "TemporaryFeatureMixin",
+    "DirectionMixin",
+    "ChunkScanMixin",
+    "SkyLightMixin",
+    "CachedSurfaceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

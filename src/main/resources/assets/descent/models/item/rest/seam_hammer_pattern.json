@@ -1,0 +1,47 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "descent:item/rest/seam_hammer_pattern"
+  },
+  "base": {
+    "parent": "descent:item/rig/seam_hammer_pattern",
+    "textures": {
+      "surface": "descent:item/rest/seam_hammer_pattern"
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "gui_light": "front",
+      "textures": {
+        "particle": "descent:item/rest/seam_hammer_pattern",
+        "art": "descent:item/rest/seam_hammer_pattern"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            7.99
+          ],
+          "to": [
+            16,
+            16,
+            8.01
+          ],
+          "faces": {
+            "south": {
+              "texture": "#art",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

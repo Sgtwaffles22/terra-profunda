@@ -2,7 +2,6 @@ package descent;
 
 import static net.minecraft.world.level.block.Blocks.*;
 
-import net.minecraft.tags.*;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -21,73 +20,6 @@ final class Marine {
     if (h > -480) return (patch & 64) == 0 ? TUFF : ANDESITE;
     if (h > -1000) return (patch & 64) == 0 ? DEEPSLATE : TUFF;
     return (patch & 64) == 0 ? BASALT : BLACKSTONE;
-  }
-
-  // One possible cone per 640-block cell. The outer apron is part of the
-  // seabed lattice, so a peak never needs a kilometer of extra block writes.
-  private static double radius(Climate.Sampler climate, int x, int z, Strata source) {
-    int u = Math.floorDiv(x, 640), v = Math.floorDiv(z, 640);
-    long k = Terrain.hash(Strata.climateSalt(climate), u, 817, v);
-    int a = u * 640 + 192 + (int) (k & 255), b = v * 640 + 192 + (int) ((k >>> 8) & 255);
-    int dx = x - a, dz = z - b;
-    if (source.geo.enabled) {
-      int rate = source.geo.get(Geology.Field.ISLANDS);
-      if ((k >>> 26 & 65535) * 100 >= rate * 65536) return 200;
-      int delta = (k & 65536) == 0 ? 1 : -1;
-      if (Math.abs(dx) > 194 || Math.abs(dz) > 165) return 200;
-      if (HadalOcean.offshore(climate, a, b) < 448) return 200;
-      double r = Math.hypot(dx, dz) * (1 + .065 * Math.sin(dx * .09) + .05 * Math.cos(dz * .12));
-      if ((k >>> 42 & 127) < rate * .64)
-        r = Math.min(r, Math.hypot(dx - 103, dz - 56 * delta) * 1.47);
-      if (rate > 100 && (k >>> 49 & 127) < (rate - 100) * 1.28)
-        r = Math.min(r, Math.hypot(dx + 115, dz + 54 * delta) * 1.68);
-      return r;
-    }
-    if (Math.abs(dx) > 132 || Math.abs(dz) > 132 || HadalOcean.offshore(climate, a, b) < 448)
-      return 200;
-    return Math.sqrt(dx * dx + dz * dz)
-        * (1 + .065 * Math.sin(dx * .09) + .05 * Math.cos(dz * .12));
-  }
-
-  static int raise(Climate.Sampler climate, int x, int z, int floor, Strata source) {
-    double r = radius(climate, x, z, source);
-    if (r >= 118) return floor;
-    double f = Math.clamp((118 - r) / 51, 0, 1);
-    return (int) Math.round(floor + (42 - floor) * f * f * (3 - 2 * f));
-  }
-
-  static boolean cone(Climate.Sampler climate, int x, int z, Strata source) {
-    return radius(climate, x, z, source) < 100;
-  }
-
-  static int peak(Climate.Sampler climate, int x, int z, Strata source) {
-    double r = radius(climate, x, z, source);
-    return r > 62 ? -2048 : (int) Math.round(113 - r * 1.16 - 25 * Math.max(0, 1 - r / 10));
-  }
-
-  static void island(ChunkAccess c, Climate.Sampler climate, Strata source) {
-    int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
-    if (!cone(climate, x0 + 8, z0 + 8, source)) return;
-    var map = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
-    var surface = c.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-    for (int z = 0; z < 16; z++)
-      for (int x = 0; x < 16; x++) {
-        double r = radius(climate, x0 + x, z0 + z, source);
-        if (r > 62 || !c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN))
-          continue;
-        int old = map.getHighestTaken(x, z);
-        if (old > 56 || old < -100) continue;
-        int height = (int) Math.round(113 - r * 1.16 - 25 * Math.max(0, 1 - r / 10));
-        for (int y = old + 1; y <= height; y++) {
-          Block rock = r < 6 && y >= 87 ? MAGMA_BLOCK : y > 86 || (y & 7) < 2 ? BASALT : BLACKSTONE;
-          write(c, x, y, z, rock);
-        }
-        if (height > old) {
-          var state = c.getSection(c.getSectionIndex(height)).getBlockState(x, height & 15, z);
-          map.update(x, height, z, state);
-          surface.update(x, height, z, state);
-        }
-      }
   }
 
   static void decorate(ChunkAccess c, Climate.Sampler climate, Strata source, int[] beds) {
@@ -170,6 +102,7 @@ final class Marine {
           int y = bed + chimney + n;
           var section = c.getSection(c.getSectionIndex(y));
           if (!section.getBlockState(x, y & 15, z).is(WATER)) break;
+          Support.record(c, x, y, z, bubbles);
           section.setBlockState(x, y & 15, z, bubbles, false);
         }
       }
@@ -178,7 +111,9 @@ final class Marine {
 
   private static void write(ChunkAccess c, int x, int y, int z, Block block) {
     var section = c.getSection(c.getSectionIndex(y));
-    if (!section.getBlockState(x, y & 15, z).hasBlockEntity())
+    if (!section.getBlockState(x, y & 15, z).hasBlockEntity()) {
+      Support.record(c, x, y, z, block.defaultBlockState());
       section.setBlockState(x, y & 15, z, block.defaultBlockState(), false);
+    }
   }
 }

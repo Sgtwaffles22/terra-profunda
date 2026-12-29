@@ -62,8 +62,11 @@ final class BiomeBridge {
         Set<Holder<Biome>> possible,
         boolean caves,
         Strata source) {
-      bottom = caves ? source.caveQuart() : Depth.BEYOND >> 2;
-      rows = new Row[(caves ? -18 : source.netherQuart()) - bottom + 1];
+      // New cave maps have one weighted table spanning the full Overworld.
+      // Keep the old JSON altitude fields only for worlds with legacy placement.
+      boolean unrestricted = caves && source.continuous;
+      bottom = unrestricted ? Depth.BEYOND >> 2 : caves ? source.caveQuart() : Depth.BEYOND >> 2;
+      rows = new Row[unrestricted ? 1 : (caves ? -18 : source.netherQuart()) - bottom + 1];
       this.percent = percent;
       this.possible = Collections.unmodifiableSet(new LinkedHashSet<>(possible));
       var materials = new HashMap<ResourceKey<Biome>, Block>();
@@ -71,13 +74,16 @@ final class BiomeBridge {
       floors = Map.copyOf(materials);
       for (int i = 0; i < rows.length; i++) {
         int y = (i + bottom) * 4;
-        var active = rules.stream().filter(r -> y >= r.low && y <= r.high).toList();
+        var active =
+            unrestricted
+                ? List.copyOf(rules)
+                : rules.stream().filter(r -> y >= r.low && y <= r.high).toList();
         rows[i] = new Row(active, active.stream().mapToInt(Rule::weight).sum());
       }
     }
 
     Holder<Biome> choose(int quartY, long region) {
-      int i = quartY - bottom;
+      int i = rows.length == 1 ? 0 : quartY - bottom;
       if (i < 0 || i >= rows.length || rows[i].total == 0) return null;
       // Use independent bits from the base 3/8 custom, 5/8 vanilla choice.
       if (((region >>> 32) & 0xffff) * 100 >= percent * 65536L) return null;
@@ -98,8 +104,20 @@ final class BiomeBridge {
     var access = event.getServer().registryAccess();
     var stem = access.registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
     if (stem == null || !(stem.generator().getBiomeSource() instanceof Strata source)) return;
-    Path path = FMLPaths.CONFIGDIR.get().resolve("long-descent-biomes.json");
     source.install(null);
+    if (source.continuous && source.integrated) {
+      source.bindNether(access, event.getServer().getWorldData().worldGenOptions().seed());
+      LOG.info("Long Descent uses the five vanilla Nether biomes");
+    } else if (!source.continuous) legacyNether(access, stem, source);
+    caves(access, stem.generator(), source);
+    stem.generator().refreshFeaturesPerStep();
+    StructureBridge.load(access, source);
+    if (source.integrated) MobBridge.load(access, source);
+    FeatureBridge.load(access, source);
+  }
+
+  private static void legacyNether(RegistryAccess access, LevelStem stem, Strata source) {
+    Path path = FMLPaths.CONFIGDIR.get().resolve("long-descent-biomes.json");
     try {
       var gson = new GsonBuilder().setPrettyPrinting().create();
       if (Files.notExists(path))
@@ -176,11 +194,6 @@ final class BiomeBridge {
     } catch (Exception e) {
       LOG.error("Cannot load {}. Using the original eight Nether biomes.", path, e);
     }
-    caves(access, stem.generator(), source);
-    stem.generator().refreshFeaturesPerStep();
-    StructureBridge.load(access, source);
-    if (source.integrated) MobBridge.load(access, source);
-    FeatureBridge.load(access, source);
   }
 
   private static Extra cave(String name, int low, int high) {
@@ -249,9 +262,11 @@ final class BiomeBridge {
             || tagged(holder)
             || ex.weight < 1
             || ex.weight > 1000
-            || ex.minY < -999
-            || ex.maxY > -65
-            || Math.max(-248, Math.ceilDiv(ex.minY, 4)) > Math.min(-18, Math.floorDiv(ex.maxY, 4))
+            || !source.continuous
+                && (ex.minY < -999
+                    || ex.maxY > -65
+                    || Math.max(-248, Math.ceilDiv(ex.minY, 4))
+                        > Math.min(-18, Math.floorDiv(ex.maxY, 4)))
             || floor == null
             || floor instanceof FallingBlock
             || floor.defaultBlockState().hasBlockEntity()

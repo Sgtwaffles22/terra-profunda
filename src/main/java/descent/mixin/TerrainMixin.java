@@ -23,7 +23,13 @@ abstract class TerrainMixin {
       org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
     if (descent.Depth.supported(c.getMinBuildHeight())
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source) {
-      Terrain.build(c, region.getSeed(), structures, region.registryAccess(), source);
+      if (region instanceof DistantWork.Region && DistantWork.temporary(c)) {
+        // DH's FEATURES pipeline runs buildSurface, but skips applyCarvers.
+        // Retain the submerged shelf and water above zero on the temporary chunk.
+        if (source.hadal) HadalOcean.preview(c, random.sampler(), source);
+        return;
+      }
+      Terrain.build(c, region.getSeed(), structures, region, source);
     }
   }
 
@@ -37,6 +43,7 @@ abstract class TerrainMixin {
       ChunkAccess c,
       GenerationStep.Carving step,
       org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    if (region instanceof DistantWork.Region && DistantWork.temporary(c)) return;
     if (step == GenerationStep.Carving.AIR
         && c.getMinBuildHeight() == Depth.BEYOND
         && ((NoiseBasedChunkGenerator) (Object) this).getBiomeSource() instanceof Strata source

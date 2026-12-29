@@ -1,0 +1,16 @@
+{
+  "type": "descent:equipment_upgrade",
+  "template": {
+    "item": "descent:inlay_pattern"
+  },
+  "base": {
+    "item": "minecraft:iron_sword"
+  },
+  "addition": {
+    "item": "descent:verdite_plate"
+  },
+  "result": {
+    "count": 1,
+    "id": "descent:verdite_sword"
+  }
+}

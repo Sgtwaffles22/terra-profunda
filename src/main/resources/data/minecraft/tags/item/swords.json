@@ -1,5 +1,9 @@
 {
+  "replace": false,
   "values": [
-    "descent:cinder_blade"
+    "descent:verdite_sword",
+    "descent:rimeguard_sword",
+    "descent:abyssal_sword",
+    "descent:rift_pike"
   ]
 }

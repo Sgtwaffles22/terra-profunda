@@ -62,11 +62,7 @@ final class TerrainPreview {
     int h =
         c < -.19
             ? Math.min(53, HadalOcean.seabed(climate, x, z, source))
-            : Relief.height(seed, x, z, 64 + (int) Math.min(108, (c + .19) * 84), source.geo);
-    if (h < 56 && source.options.islands()) {
-      int peak = Relief.distant(source, climate, seed, x, z, h + 1);
-      if (peak > 63) h = peak - 1;
-    }
+            : Math.clamp((int)Math.round(64 + 128 * climate.depth().compute(point)), 63, 319);
     if (mode == 2) {
       int rock =
           switch (Relief.region(seed, x, z, source.geo)) {

@@ -28,6 +28,8 @@ abstract class LightStorageMixin {
         || !(chunkSource.getLevel() instanceof Level level)
         || level.dimension() != Level.OVERWORLD
         || !descent.Depth.matches(level)) return live.copy();
+    if (descent.DeepSections.ENABLED && live instanceof descent.DeepSections.LightWriter writer)
+      writer.descent$enableLookups();
     source.descent$changes(changedSections);
     try {
       return live.copy();

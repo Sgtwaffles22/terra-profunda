@@ -19,7 +19,10 @@ abstract class TestMixin {
               target =
                   "Lnet/minecraft/gametest/framework/GameTestServer;WORLD_OPTIONS:Lnet/minecraft/world/level/levelgen/WorldOptions;"))
   private static net.minecraft.world.level.levelgen.WorldOptions withStructures() {
-    return new net.minecraft.world.level.levelgen.WorldOptions(0L, true, false);
+    return new net.minecraft.world.level.levelgen.WorldOptions(
+        Boolean.getBoolean("descentprobe.faults") ? 42L : Long.getLong("descentprobe.seed", 0L),
+        !Boolean.getBoolean("descentprobe.gearoff"),
+        false);
   }
 
   @Redirect(

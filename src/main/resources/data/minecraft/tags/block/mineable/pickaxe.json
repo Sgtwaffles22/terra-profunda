@@ -6,39 +6,7 @@
     "descent:bloodstone_ore",
     "descent:ghostglass_ore",
     "descent:sunheart_ore",
-    "descent:lift_station",
-    "descent:lift_panel",
-    "descent:freight_dock",
-    {
-      "id": "descent:lift_winch",
-      "required": false
-    },
     "descent:echo_opal_ore",
-    "descent:opal_prism",
-    "descent:abyss_seal",
-    "descent:drill_rig",
-    "descent:tunnel_borer",
-    "descent:shaft_brace",
-    "descent:landing_gate",
-    "descent:roller_belt",
-    "descent:workshop",
-    {
-      "id": "descent:crown_drive",
-      "required": false
-    },
-    "descent:rotary_head",
-    "descent:horizontal_borer",
-    "descent:track_layer",
-    "descent:crusher",
-    "descent:industrial_smelter",
-    "descent:depot",
-    "descent:builders_yard",
-    "descent:rail_signal",
-    "descent:rail_switch",
-    "descent:call_button",
-    "descent:warehouse",
-    "descent:freight_platform",
-    "descent:tunnel_lining",
-    "descent:tunnel_lamp"
+    "descent:opal_prism"
   ]
 }

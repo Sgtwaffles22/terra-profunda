@@ -42,6 +42,7 @@ final class HadalProbe {
     System.out.println("PROBE predicted trench " + target);
     require(best == HadalOcean.FLOOR, "deepest trench");
     var c = l.getChunkAt(target);
+    OceanProbe.check(c);
 
     int found = 0;
     int dry = 0;
@@ -128,20 +129,7 @@ final class HadalProbe {
             -760),
         "wet refuge accepted");
     StorageProbe.check(l, c);
-    var p = GuideProbe.player(l, "Diver");
-    var mods = net.neoforged.fml.ModList.get();
-    if (mods.isLoaded("descent_inhabitants")) {
-      for (int i = 4; i <= 6; i++) {
-        if (i == 6 && !mods.isLoaded("descent_exploration")) continue;
-        var district = descent.inhabitants.Settlement.locate(l, BlockPos.ZERO, i);
-        require(
-            district != null && district.getY() < -1777 && district.getY() > -1952,
-            "Hadal landmark " + i);
-        if (i < 6 && mods.isLoaded("descent_industry"))
-          RailProbe.district(l, p, district.west(3).below(), i, mods.isLoaded("create"));
-        System.out.println("PROBE Hadal landmark " + i + " " + district);
-      }
-    }
+    var p = new Probe.TestPlayer(l,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Diver"));
     var origin = new BlockPos(8, 202, 8);
     var portal =
         (net.minecraft.world.level.block.NetherPortalBlock)

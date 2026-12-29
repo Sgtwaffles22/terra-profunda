@@ -1,0 +1,16 @@
+{
+  "type": "descent:equipment_upgrade",
+  "template": {
+    "item": "descent:ghostglass_visor_pattern"
+  },
+  "base": {
+    "item": "minecraft:diamond_helmet"
+  },
+  "addition": {
+    "item": "descent:ghostglass_lens"
+  },
+  "result": {
+    "count": 1,
+    "id": "descent:ghostglass_visor"
+  }
+}

@@ -10,7 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class DescentTab {
-  // Nine columns. Each ore sits directly above its shard. New registrations follow these rows.
+  // A row of ores, one of drops, then nine pieces for each new family.
   private static final List<String> ORDER =
       List.of(
           "verdite_ore",
@@ -19,29 +19,23 @@ final class DescentTab {
           "bloodstone_ore",
           "ghostglass_ore",
           "sunheart_ore",
-          "foreman_pick",
-          "cinder_blade",
-          "descent_boots",
+          "echo_opal_ore",
+          "opal_prism",
+          "depth_gauge",
           "verdite_shard",
           "violet_opal_shard",
           "rime_shard",
           "bloodstone_shard",
           "ghostglass_shard",
           "sunheart_shard",
-          "deepsteel_ingot",
-          "foreman_seal",
-          "cinder_crown",
-          "lift_station",
-          "lift_panel",
-          "freight_dock",
-          "lift_winch",
-          "resonance_bell",
-          "frost_weaver_spawn_egg",
-          "ember_wisp_spawn_egg",
-          "lost_foreman_spawn_egg",
-          "cinder_king_spawn_egg");
+          "echo_opal_shard",
+          "inlay_pattern",
+          "echo_pattern");
+  private static final java.util.Map<String, Integer> POSITIONS = new java.util.HashMap<>();
 
   static void register(IEventBus bus, DeferredRegister.Items items) {
+    for (var key : ORDER) POSITIONS.put(key, POSITIONS.size());
+    for (var key : descent.gear.Equipment.names()) POSITIONS.putIfAbsent(key, POSITIONS.size());
     var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "descent");
     tabs.register(
         "main",
@@ -63,9 +57,6 @@ final class DescentTab {
   }
 
   private static int position(String name) {
-    int slot = ORDER.indexOf(name);
-    return slot < 0 ? ORDER.size() : slot;
+    return POSITIONS.getOrDefault(name, Integer.MAX_VALUE);
   }
-
-  private DescentTab() {}
 }

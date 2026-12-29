@@ -3,231 +3,306 @@ package testmod;
 import static testmod.Probe.require;
 
 import descent.Strata;
-import java.util.*;
-import net.minecraft.core.BlockPos;
+import java.nio.file.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.*;
-import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.levelgen.*;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 final class BiomeProbe {
-  private static final List<String> vanilla =
-      List.of(
-          "minecraft:nether_wastes",
-          "minecraft:crimson_forest",
-          "minecraft:warped_forest",
-          "minecraft:soul_sand_valley",
-          "minecraft:basalt_deltas");
-  private static final List<String> custom =
-      List.of("descent:crimson_rift", "descent:soul_catacombs", "descent:cinder_sea");
-  private static final List<Block> geology =
-      List.of(
-          Blocks.NETHERRACK,
-          Blocks.CRIMSON_NYLIUM,
-          Blocks.WARPED_NYLIUM,
-          Blocks.SOUL_SAND,
-          Blocks.BASALT);
+  static long sq(long n) {
+    return n * n;
+  }
 
-  static void check(ServerLevel level) {
-    var source = level.getChunkSource().getGenerator().getBiomeSource();
-    var climate = level.getChunkSource().randomState().sampler();
-    var alternate =
-        RandomState.create(
-                level
-                    .registryAccess()
-                    .registryOrThrow(Registries.NOISE_SETTINGS)
-                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD),
-                level.registryAccess().lookupOrThrow(Registries.NOISE),
-                7291L)
-            .sampler();
-    var choices = new TreeMap<String, ChunkPos>();
-    var imported = new TreeSet<String>();
-    boolean bop = net.neoforged.fml.ModList.get().isLoaded("biomesoplenty");
-    if (bop)
-      imported.addAll(
-          List.of(
-              "biomesoplenty:crystalline_chasm",
-              "biomesoplenty:erupting_inferno",
-              "biomesoplenty:undergrowth",
-              "biomesoplenty:visceral_heap",
-              "biomesoplenty:withered_abyss"));
-    boolean fixture =
+  static long distance(Climate.ParameterPoint p, Climate.TargetPoint t) {
+    return sq(p.temperature().distance(t.temperature()))
+        + sq(p.humidity().distance(t.humidity()))
+        + sq(p.erosion().distance(t.erosion()))
+        + sq(p.continentalness().distance(t.continentalness()))
+        + sq(p.depth().distance(t.depth()))
+        + sq(p.weirdness().distance(t.weirdness()))
+        + sq(p.offset());
+  }
+
+  static final class Ties {
+    final Climate.ParameterList<net.minecraft.resources.ResourceKey<Biome>> params =
+        MultiNoiseBiomeSourceParameterList.knownPresets()
+            .get(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD);
+    int count = 0;
+
+    void verify(Climate.TargetPoint point, String a, String b) {
+      if (a.equals(b)) return;
+      long best = Long.MAX_VALUE, left = best, right = best;
+      for (var pair : params.values()) {
+        long d = distance(pair.getFirst(), point);
+        best = Math.min(best, d);
+        var name = pair.getSecond().location().toString();
+        if (name.equals(a)) left = Math.min(left, d);
+        if (name.equals(b)) right = Math.min(right, d);
+      }
+      require(
+          left == best && right == best,
+          "non-vanilla biome "
+              + a
+              + " vs "
+              + b
+              + " at "
+              + point
+              + " scores "
+              + left
+              + " "
+              + right
+              + " "
+              + best);
+      count++;
+    }
+  }
+
+  static void regions(ServerLevel level, Strata source, Climate.Sampler climate) {
+    var ops =
         level
             .registryAccess()
-            .registryOrThrow(Registries.BIOME)
-            .containsKey(net.minecraft.resources.ResourceLocation.parse("descentprobe:manual"));
-    if (fixture) imported.add("descentprobe:auto");
-    var possible =
-        source.possibleBiomes().stream()
-            .map(h -> h.unwrapKey().orElseThrow().location().toString())
-            .toList();
+            .createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+    var saved = BiomeSource.CODEC.encodeStart(ops, source).getOrThrow();
+    boolean modern = saved.getAsJsonObject().has("continuous_regions");
+    var restored = BiomeSource.CODEC.parse(ops, saved).getOrThrow();
     require(
-        possible.containsAll(imported)
-            && !possible.contains("descentprobe:ignored")
-            && !possible.contains("descentprobe:cycle"),
-        "wrong possible biomes");
-    int total = 0, hits = 0;
-    for (int layer = 0; layer < 3; layer++) {
-      var expected = new HashSet<>(vanilla);
-      expected.add(custom.get(layer));
-      expected.addAll(imported);
-      if (fixture && layer == 1) expected.add("descentprobe:manual");
-      Set<String> seen = new TreeSet<>(), second = new TreeSet<>();
-      int changes = 0;
-      for (int x = -120; x <= 120; x += 8)
-        for (int z = -120; z <= 120; z += 8)
-          for (int y = -256; y >= -494; y -= 9) {
-            if (Strata.band(y * 4) != layer + 3) continue;
-            String id =
-                source
-                    .getNoiseBiome(x, y, z, climate)
-                    .unwrapKey()
-                    .orElseThrow()
-                    .location()
-                    .toString();
-            String other =
-                source
-                    .getNoiseBiome(x, y, z, alternate)
-                    .unwrapKey()
-                    .orElseThrow()
-                    .location()
-                    .toString();
-            total++;
-            if (imported.contains(id) || id.equals("descentprobe:manual")) hits++;
-            seen.add(id);
-            second.add(other);
-            if (!id.equals(other)) changes++;
-          }
+        saved.equals(BiomeSource.CODEC.encodeStart(ops, restored).getOrThrow()),
+        "biome layout round trip");
+    if (modern) {
+      saved.getAsJsonObject().remove("natural_caves");
+      if (saved.getAsJsonObject().has("terrain"))
+        saved.getAsJsonObject().getAsJsonObject("terrain").remove("surface_openings");
+      var previous = BiomeSource.CODEC.parse(ops, saved).getOrThrow();
       require(
-          seen.equals(expected) && second.equals(expected) && changes > 0,
-          "invalid biome distribution " + seen + " / " + second);
-      System.out.println("PROBE depth band " + layer + " on both seeds " + seen);
+          previous instanceof Strata s
+              && !s.naturalCaves
+              && s.continuous
+              && saved.equals(BiomeSource.CODEC.encodeStart(ops, previous).getOrThrow()),
+          "3.7.5 cave layout");
+      saved.getAsJsonObject().remove("continuous_regions");
+      var legacy = BiomeSource.CODEC.parse(ops, saved).getOrThrow();
+      require(
+          saved.equals(BiomeSource.CODEC.encodeStart(ops, legacy).getOrThrow()),
+          "old biome layout must remain on disk");
     }
-    System.out.println("PROBE imported " + hits + " / " + total);
-    if (!imported.isEmpty())
-      require(hits > total * 0.18 && hits < total * 0.32, "unexpected imported share");
-    if (level.getMinBuildHeight() == -2032 && !imported.isEmpty()) {
-      var reef = new TreeSet<String>();
-      for (int x = -320; x <= 320; x += 12)
-        for (int z = -320; z <= 320; z += 12) {
-          String id =
-              source
-                  .getNoiseBiome(x, -506, z, climate)
-                  .unwrapKey()
-                  .orElseThrow()
-                  .location()
-                  .toString();
-          if (imported.contains(id)) reef.add(id);
-        }
-      require(reef.containsAll(imported), "reef imports " + reef);
-      System.out.println("PROBE imports at Y -2024 " + reef);
-    }
-    if (fixture) imported.add("descentprobe:manual");
-    // Find well represented samples close to the origin before generating full chunks.
-    Map<String, Integer> score = new HashMap<>();
-    for (int cx = -6; cx <= 6; cx++)
-      for (int cz = -6; cz <= 6; cz++) {
-        Map<String, Integer> weights = new HashMap<>();
-        for (int y = -252; y >= -485; y--) {
-          String id =
-              source
-                  .getNoiseBiome(cx * 4 + 2, y, cz * 4 + 2, climate)
-                  .unwrapKey()
-                  .orElseThrow()
-                  .location()
-                  .toString();
-          weights.merge(id, 1, Integer::sum);
-        }
-        for (var entry : weights.entrySet()) {
-          int s = entry.getValue() - Math.abs(cx) - Math.abs(cz);
-          if (s > score.getOrDefault(entry.getKey(), -999)) {
-            score.put(entry.getKey(), s);
-            choices.put(entry.getKey(), new ChunkPos(cx, cz));
+    for (boolean nether : new boolean[] {false, true}) {
+      var found = new java.util.HashSet<String>();
+      int changed = 0, edges = 0, specks = 0, vertical = 0, checks = 0;
+      int[] heights =
+          nether
+              ? new int[] {-1808, -1872, -1936}
+              : new int[] {-304, -632, -940, -1216, -1496, -1660};
+      for (int y : heights) {
+        int q = y >> 2;
+        for (int z = -192; z < 192; z += 2)
+          for (int x = -192; x < 192; x += 2) {
+            var here = source.getNoiseBiome(x, q, z, climate);
+            String id = here.unwrapKey().orElseThrow().location().toString();
+            found.add(id);
+            require(
+                here.is(net.minecraft.tags.BiomeTags.IS_NETHER) == nether, "wrong domain " + id);
+            int diffs = 0;
+            for (int n : new int[] {-1, 1}) {
+              if (!here.equals(source.getNoiseBiome(x + n, q, z, climate))) diffs++;
+              if (!here.equals(source.getNoiseBiome(x, q, z + n, climate))) diffs++;
+            }
+            if (diffs == 4) specks++;
+            changed += diffs;
+            edges += 4;
+            if (!here.equals(source.getNoiseBiome(x, q + 1, z, climate))) vertical++;
+            checks++;
           }
+      }
+      System.out.println(
+          "PROBE "
+              + (nether ? "Nether" : "cave")
+              + " layout "
+              + modern
+              + " horizontal edges "
+              + changed
+              + "/"
+              + edges
+              + " vertical "
+              + vertical
+              + "/"
+              + checks
+              + " isolated "
+              + specks
+              + " types "
+              + found.size()
+              + " "
+              + found);
+      if (modern) {
+        if (nether) {
+          var only =
+              java.util.Set.of(
+                  "minecraft:nether_wastes",
+                  "minecraft:crimson_forest",
+                  "minecraft:warped_forest",
+                  "minecraft:soul_sand_valley",
+                  "minecraft:basalt_deltas");
+          require(found.equals(only), "expected only vanilla Nether biomes");
+          require(
+              source.possibleBiomes().stream()
+                      .filter(b -> b.is(net.minecraft.tags.BiomeTags.IS_NETHER))
+                      .count()
+                  == 5,
+              "unexpected possible Nether biome");
+        } else require(found.size() == 9, "missing native cave biome");
+        require(
+            changed * 100 < edges * 2 && vertical * 100 < checks * 4 && specks * 1000 < checks,
+            "fragmented biome edges");
+      }
+    }
+  }
+
+  static void lava(ServerLevel level) {
+    var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+    int upper = 0, sea = 0, unsupported = 0, basins = 0, walls = 0;
+    for (int cx = 11; cx <= 15; cx++)
+      for (int cz = -4; cz <= 0; cz++) {
+        var chunk = level.getChunk(cx, cz);
+        for (int x = cx * 16; x < cx * 16 + 16; x++)
+          for (int z = cz * 16; z < cz * 16 + 16; z++) {
+            int run = 0;
+            for (int y = -1952; y <= -1500; y++) {
+              var state = chunk.getBlockState(pos.set(x, y, z));
+              if (state.is(net.minecraft.world.level.block.Blocks.NETHERRACK)) {
+                if (++run == 32) walls++;
+              } else run = 0;
+              if (!state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) continue;
+              if (y == -1920) upper++;
+              if (y == -1952) sea++;
+              if (y > -1777) basins++;
+              if (chunk.getBlockState(pos.set(x, y - 1, z)).isAir()) {
+                if (unsupported < 4) System.out.println("PROBE lava gap " + x + " " + y + " " + z);
+                unsupported++;
+              }
+            }
+          }
+      }
+    System.out.println(
+        "PROBE site 25 chunks: sea "
+            + sea
+            + " raised "
+            + upper
+            + " higher pools "
+            + basins
+            + " unsupported "
+            + unsupported
+            + " tall netherrack "
+            + walls);
+    require(unsupported == 0, "lava over air");
+    require(upper < 64, "elevated lava trough");
+  }
+
+  static void netherCheck(ServerLevel level, Strata source, Climate.Sampler climate) {
+    var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+    var vanilla = nether.getChunkSource().getGenerator().getBiomeSource();
+    var ref = nether.getChunkSource().randomState().sampler();
+    int n = 0, diffs = 0;
+    for (int x = -256; x <= 256; x += 4)
+      for (int z = -256; z <= 256; z += 4) {
+        var expected = vanilla.getNoiseBiome(x, 16, z, ref);
+        for (int y : new int[] {-1780, -1860, -1952, -2024}) {
+          var h = source.getNoiseBiome(x, y >> 2, z, climate);
+          if (!h.equals(expected)) diffs++;
+          n++;
         }
       }
-    Set<String> saved = new TreeSet<>(), foreignBlocks = new TreeSet<>();
-    int floors = 0;
-    Set<String> plants = new TreeSet<>();
-    boolean ndu = net.neoforged.fml.ModList.get().isLoaded("netherdepthsupgrade");
-    Set<Block> rock = new HashSet<>(), trees = new HashSet<>();
-    for (var pos : new LinkedHashSet<>(choices.values())) {
-      var c = level.getChunk(pos.x, pos.z);
-      for (int x = 0; x < 16; x++)
-        for (int z = 0; z < 16; z++) {
-          for (int y = level.getMinBuildHeight(); y <= -996; y++) {
-            int qx = (pos.getMinBlockX() + x) >> 2, qz = (pos.getMinBlockZ() + z) >> 2;
-            var holder = c.getNoiseBiome(qx, y >> 2, qz);
-            if (((x | z | y) & 3) == 0) {
-              require(
-                  holder.is(
-                      source.getNoiseBiome(qx, y >> 2, qz, climate).unwrapKey().orElseThrow()),
-                  "lookup differs from generated biome");
-              if (y < -1008) saved.add(holder.unwrapKey().orElseThrow().location().toString());
-            }
-            if (y >= -1000) {
-              var id =
-                  level
-                      .getBiome(new BlockPos(pos.getMinBlockX() + x, y, pos.getMinBlockZ() + z))
-                      .unwrapKey()
-                      .orElseThrow()
-                      .location()
-                      .toString();
-              require(!vanilla.contains(id) && !imported.contains(id), "leak above Nether");
-            }
-            Block block = c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z).getBlock();
-            if (fixture
-                && block == Blocks.RED_CONCRETE
-                && holder
-                    .unwrapKey()
-                    .orElseThrow()
-                    .location()
-                    .toString()
-                    .equals("descentprobe:manual")) floors++;
-            if (ndu && y < -1000) {
-              var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
-              if (key.getNamespace().equals("netherdepthsupgrade")) plants.add(key.getPath());
-            }
-            if (bop && y < -1000) {
-              var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
-              if (key.getNamespace().equals("biomesoplenty")) foreignBlocks.add(key.toString());
-            }
-            if (block == Blocks.CRIMSON_STEM
-                || block == Blocks.WARPED_STEM
-                || block == Blocks.NETHER_WART_BLOCK
-                || block == Blocks.WARPED_WART_BLOCK) trees.add(block);
-            int n = geology.indexOf(block);
-            if (n >= 0
-                && holder.unwrapKey().orElseThrow().location().toString().equals(vanilla.get(n)))
-              rock.add(block);
-          }
+    System.out.println("PROBE standalone Nether differences " + diffs + "/" + n);
+    require(diffs * 1000 < n, "different Nether biome map");
+  }
+
+  static void temperatures(Strata source, Climate.Sampler climate) {
+    int tested = 0;
+    for (int q : new int[] {-24, -94, -203, -300, -422}) {
+      var ids = new java.util.HashSet<String>();
+      for (int x = -640; x < 640; x += 4)
+        for (int z = -640; z < 640; z += 4) {
+          var here = source.getNoiseBiome(x, q, z, climate);
+          ids.add(here.unwrapKey().orElseThrow().location().toString());
+          if (here.value().getBaseTemperature() < 1.5f) continue;
+          for (int dx = -2; dx <= 2; dx += 2)
+            for (int dy = -2; dy <= 2; dy += 2)
+              for (int dz = -2; dz <= 2; dz += 2) {
+                var next = source.getNoiseBiome(x + dx, q + dy, z + dz, climate);
+                require(next.value().getBaseTemperature() >= .15f, "ice next to magma");
+                tested++;
+              }
         }
+      System.out.println("PROBE temperature depth " + (q * 4) + " biomes " + ids.size());
+      require(ids.size() == 9, "missing cave biome at " + q + " " + ids);
     }
-    System.out.println("PROBE generated " + saved + " materials " + rock + " stems " + trees);
-    System.out.println("PROBE mod blocks " + foreignBlocks + " manual floors " + floors);
-    System.out.println("PROBE deep lava plants " + plants);
-    if (ndu)
-      require(
-          plants.stream().anyMatch(p -> p.contains("seagrass") || p.contains("kelp")),
-          "missing deep lava vegetation");
-    if (bop && !fixture) {
-      require(foreignBlocks.contains("biomesoplenty:hellbark_log"), "missing modded tree");
-      require(foreignBlocks.contains("biomesoplenty:rose_quartz_block"), "missing crystals");
+    System.out.println("PROBE hot/cold guard comparisons " + tested);
+    require(tested > 1000, "missing hot regions");
+  }
+
+  static void check(ServerLevel l) throws Exception {
+    var access = l.registryAccess();
+    var vanilla =
+        access
+            .registryOrThrow(Registries.WORLD_PRESET)
+            .getOrThrow(WorldPresets.NORMAL)
+            .overworld()
+            .orElseThrow()
+            .generator()
+            .getBiomeSource();
+    var ref =
+        RandomState.create(
+                access
+                    .registryOrThrow(Registries.NOISE_SETTINGS)
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD),
+                access.registryOrThrow(Registries.NOISE).asLookup(),
+                l.getSeed())
+            .sampler();
+    var source = (Strata) l.getChunkSource().getGenerator().getBiomeSource();
+    var climate = l.getChunkSource().randomState().sampler();
+    regions(l, source, climate);
+    temperatures(source, climate);
+    netherCheck(l, source, climate);
+    var ties = new Ties();
+    int samples = 0;
+    if (Files.exists(Path.of("sample.txt"))) {
+      try (var reader = Files.newBufferedReader(Path.of("sample.txt"))) {
+        for (String line; (line = reader.readLine()) != null; ) {
+          var row = line.split(" ");
+          int x = Integer.parseInt(row[0]),
+              y = Integer.parseInt(row[1]),
+              z = Integer.parseInt(row[2]);
+          var expected = vanilla.getNoiseBiome(x, y, z, ref);
+          ties.verify(
+              ref.sample(x, y, z),
+              expected.unwrapKey().orElseThrow().location().toString(),
+              row[3]);
+          samples++;
+        }
+      }
+      System.out.println(
+          "PROBE saved surface equal-score alternatives " + ties.count + " of " + samples);
+      require(samples > 0, "surface biome mismatch");
     }
-    require(saved.containsAll(imported), "missing generated modded biome " + imported);
-    if (bop && !fixture) require(!foreignBlocks.isEmpty(), "missing modded features");
-    if (fixture) require(floors > 0, "manual floor override missing");
-    require(saved.containsAll(vanilla) && saved.containsAll(custom), "missing generated biome");
-    require(rock.containsAll(geology), "missing ground material");
-    require(
-        trees.containsAll(
-            List.of(
-                Blocks.CRIMSON_STEM,
-                Blocks.WARPED_STEM,
-                Blocks.NETHER_WART_BLOCK,
-                Blocks.WARPED_WART_BLOCK)),
-        "huge fungus missing");
+    ties.count = 0;
+    lava(l);
+    int generated = 0;
+    for (int cx : new int[] {-11, -3, 0, 6})
+      for (int cz : new int[] {-12, 0, 4}) {
+        var c = l.getChunk(cx, cz);
+        for (int x = cx * 4; x < cx * 4 + 4; x++)
+          for (int z = cz * 4; z < cz * 4 + 4; z++)
+            for (int y = 0; y < 80; y++) {
+              var original = vanilla.getNoiseBiome(x, y, z, ref);
+              ties.verify(
+                  ref.sample(x, y, z),
+                  original.unwrapKey().get().location().toString(),
+                  c.getNoiseBiome(x, y, z).unwrapKey().get().location().toString());
+              require(ref.sample(x, y, z).equals(climate.sample(x, y, z)), "altered climate");
+              generated++;
+            }
+      }
+    System.out.println(
+        "PROBE fresh surface samples " + generated + " equal-score alternatives " + ties.count);
   }
 }

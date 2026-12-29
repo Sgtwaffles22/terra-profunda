@@ -39,6 +39,12 @@ public final class Strata extends BiomeSource {
                       TerrainOptions.CODEC
                           .optionalFieldOf("terrain")
                           .forGetter(s -> s.modern ? Optional.of(s.options) : Optional.empty()),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("continuous_regions", false)
+                          .forGetter(s -> s.continuous),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("natural_caves", false)
+                          .forGetter(s -> s.naturalCaves),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -49,6 +55,7 @@ public final class Strata extends BiomeSource {
   public final boolean hadal, integrated, modern;
   public final TerrainOptions options;
   public final Geology geo;
+  public final boolean continuous, naturalCaves;
 
   Strata configured(
       TerrainOptions draft,
@@ -61,6 +68,8 @@ public final class Strata extends BiomeSource {
         integrated,
         shape,
         Optional.of(draft),
+        continuous,
+        naturalCaves,
         access.registryOrThrow(Registries.BIOME).asLookup());
   }
 
@@ -142,7 +151,11 @@ public final class Strata extends BiomeSource {
       boolean integrated,
       Optional<Holder<DensityFunction>> oceanShape,
       Optional<TerrainOptions> options,
+      boolean continuous,
+      boolean naturalCaves,
       HolderGetter<Biome> registry) {
+    this.continuous = continuous;
+    this.naturalCaves = naturalCaves && continuous;
     this.modern = hadal && options.isPresent();
     this.options = modern ? options.get() : TerrainOptions.DEFAULT;
     this.geo = modern ? this.options.geology() : Geology.LEGACY;
@@ -152,6 +165,19 @@ public final class Strata extends BiomeSource {
     this.integrated = integrated;
     this.layers = List.copyOf(layers);
     this.nether = VANILLA.stream().<Holder<Biome>>map(registry::getOrThrow).toList();
+  }
+
+  // Each generator owns its own bounded, lazily populated border samples.
+  final java.util.concurrent.atomic.AtomicReferenceArray<Terrain.Edge> borders =
+      new java.util.concurrent.atomic.AtomicReferenceArray<>(512);
+  private volatile NetherTerrain netherTerrain;
+
+  void bindNether(net.minecraft.core.RegistryAccess access, long seed) {
+    netherTerrain = new NetherTerrain(access, seed, top(), nether);
+  }
+
+  NetherTerrain netherTerrain() {
+    return netherTerrain;
   }
 
   private volatile BiomeBridge.Pool pool;
@@ -180,6 +206,7 @@ public final class Strata extends BiomeSource {
 
   boolean undergroundNether(Holder<Biome> h) {
     if (!integrated) return false;
+    if (continuous) return nether.contains(h);
     return nether.contains(h)
         || layers.subList(3, 6).contains(h)
         || floor(h.unwrapKey().orElseThrow()) != null;
@@ -215,7 +242,8 @@ public final class Strata extends BiomeSource {
     if (!integrated)
       return Stream.concat(surface.possibleBiomes().stream(), layers.stream().limit(3));
     return Stream.concat(
-        surface.possibleBiomes().stream(), Stream.concat(layers.stream(), nether.stream()));
+        surface.possibleBiomes().stream(),
+        Stream.concat(continuous ? layers.stream().limit(3) : layers.stream(), nether.stream()));
   }
 
   // Both chunk generation and structure searches have the same seeded climate
@@ -264,6 +292,14 @@ public final class Strata extends BiomeSource {
 
   public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
     if (y >= -16) return surface.getNoiseBiome(x, y, z, sampler);
+    if (continuous) {
+      if (integrated && y * 4 <= top()) {
+        var terrain = netherTerrain;
+        // The server binds the seed before generation. Menus have no seeded router yet.
+        return terrain == null ? nether.get(0) : terrain.biome(x, y, z);
+      }
+      return underground(x, y, z, climateSalt(sampler));
+    }
     // Leave two cells for Minecraft's fuzzy boundary at the portal threshold.
     if (integrated && y <= netherQuart()) {
       long hash = region(x, y, z, climateSalt(sampler));
@@ -282,6 +318,27 @@ public final class Strata extends BiomeSource {
       if (pick != null) return pick;
     }
     return layers.get(terrainBand(y * 4));
+  }
+
+  int layer(Holder<Biome> biome) {
+    return layers.indexOf(biome);
+  }
+
+  private Holder<Biome> underground(int x, int y, int z, long salt) {
+    var regions = BiomeRegions.at(salt);
+    long ticket = regions.sample(x, y, z, regions.shift(x, z));
+    double heat = regions.heat(x, y, z);
+    // Temperate rock separates the extremes at the vanilla and Nether seams.
+    if (y >= -18 || integrated && y * 4 - top() < 12) heat = 0;
+    var mix = caves;
+    if (mix != null) {
+      var pick = mix.choose(y, ticket);
+      if (pick != null && BiomeRegions.accepts(pick.value().getBaseTemperature(), heat))
+        return pick;
+    }
+    int choice = (int) ((ticket >>> 48) % 3);
+    if (choice == 2 && heat > -.20) choice = (int) (ticket >>> 63);
+    return layers.get(choice);
   }
 
   // Keep all six ore tiers in either mode, using cave rock and biomes in the separate preset.

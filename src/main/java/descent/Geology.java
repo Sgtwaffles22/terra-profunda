@@ -7,11 +7,7 @@ import java.util.*;
 /** Percentages stored sparsely in the biome source. An absent geology object means 3.5. */
 public final class Geology {
   public enum Field {
-    MOUNTAINS,
-    RUGGEDNESS,
-    VALLEYS,
     TRENCHES,
-    ISLANDS,
     SHELF,
     HEIGHT,
     LINKS,
@@ -25,8 +21,7 @@ public final class Geology {
     RIVERS,
     LAVA_SEAS,
     VAULTS,
-    VOLCANISM,
-    DETAIL
+    VOLCANISM
   }
 
   public static final Geology LEGACY = new Geology(false, Map.of()),
@@ -47,12 +42,16 @@ public final class Geology {
       Codec.unboundedMap(Codec.STRING, Codec.intRange(0, 200))
           .comapFlatMap(
               m -> {
-                for (String key : m.keySet()) {
+                // Pre-3.7.1 worlds may contain these retired controls. Never
+                // interpret them as a request to modify the surface.
+                var active = new HashMap<>(m);
+                active.keySet().removeAll(Set.of("mountains","ruggedness","valleys","islands","detail"));
+                for (String key : active.keySet()) {
                   if (Arrays.stream(Field.values())
                       .noneMatch(f -> f.name().toLowerCase(Locale.ROOT).equals(key)))
                     return DataResult.error(() -> "Unknown geology control " + key);
                 }
-                return DataResult.success(new Geology(true, m));
+                return DataResult.success(new Geology(true, active));
               },
               v -> v.values);
   private static final String[] KEYS =

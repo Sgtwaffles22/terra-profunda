@@ -15,17 +15,23 @@ public record TerrainOptions(
     int caves,
     int frequency,
     boolean rivers,
-    boolean islands,
     int thickness,
     boolean ores,
     boolean biomes,
-    Geology geology) {
-  public TerrainOptions(int d, int c, int f, boolean r, boolean i, int t, boolean o, boolean b) {
-    this(d, c, f, r, i, t, o, b, Geology.DEFAULT);
+    Geology geology,
+    int openings) {
+  // The codec defaults absent settings to Off. Fresh presets opt in explicitly.
+  public static final int OCCASIONAL = 2;
+
+  public TerrainOptions(int d, int c, int f, boolean r, int t, boolean o, boolean b, Geology g) {
+    this(d, c, f, r, t, o, b, g, OCCASIONAL);
   }
 
-  public static final TerrainOptions DEFAULT =
-      new TerrainOptions(2, 0, 100, true, true, 256, true, true);
+  public TerrainOptions(int d, int c, int f, boolean r, int t, boolean o, boolean b) {
+    this(d, c, f, r, t, o, b, Geology.DEFAULT);
+  }
+
+  public static final TerrainOptions DEFAULT = new TerrainOptions(2, 0, 100, true, 256, true, true);
   public static final Codec<TerrainOptions> CODEC =
       RecordCodecBuilder.create(
           i ->
@@ -40,9 +46,6 @@ public record TerrainOptions(
                           .optionalFieldOf("cave_frequency", 100)
                           .forGetter(TerrainOptions::frequency),
                       Codec.BOOL.optionalFieldOf("rivers", true).forGetter(TerrainOptions::rivers),
-                      Codec.BOOL
-                          .optionalFieldOf("volcanic_islands", true)
-                          .forGetter(TerrainOptions::islands),
                       Codec.intRange(0, 4)
                           .optionalFieldOf("nether_steps", 0)
                           .forGetter(t -> (t.thickness - 256) / 64),
@@ -55,15 +58,20 @@ public record TerrainOptions(
                       Geology.CODEC
                           .optionalFieldOf("geology")
                           .forGetter(
-                              t -> t.geology.enabled ? Optional.of(t.geology) : Optional.empty()))
+                              t -> t.geology.enabled ? Optional.of(t.geology) : Optional.empty()),
+                      Codec.intRange(0, 3)
+                          .optionalFieldOf("surface_openings", 0)
+                          .forGetter(TerrainOptions::openings))
                   .apply(
                       i,
-                      (d, c, f, r, v, n, o, b, g) ->
+                      (d, c, f, r, n, o, b, g, openings) ->
                           new TerrainOptions(
-                              d, c, f, r, v, 256 + n * 64, o, b, g.orElse(Geology.LEGACY))));
+                              d, c, f, r, 256 + n * 64, o, b, g.orElse(Geology.LEGACY), openings)));
 
   public TerrainOptions {
-    if (depth < 0
+    if (openings < 0
+        || openings > 3
+        || depth < 0
         || depth > 2
         || caves < 0
         || caves > 2

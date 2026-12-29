@@ -44,6 +44,10 @@ abstract class NetherPlacementMixin {
         || !source.integrated
         || !descent.Depth.supported(ctx.getMinBuildHeight())
         || ctx.topFeature().isEmpty()) return;
+    if (ctx.getLevel() instanceof descent.DistantWork.Region) {
+      result.setReturnValue(Stream.empty());
+      return;
+    }
     var id =
         ctx.getLevel()
             .registryAccess()

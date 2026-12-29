@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "descent:verdite_helmet",
+    "descent:rimeguard_helmet",
+    "descent:abyssal_helmet",
+    "descent:ghostglass_visor"
+  ]
+}

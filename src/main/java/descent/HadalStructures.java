@@ -78,12 +78,6 @@ public final class HadalStructures {
             || structure == registry.get(BuiltinStructures.OCEAN_RUIN_WARM);
     if (!seabed && !monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure)
       return Optional.of(stub);
-    if ((seabed || monument)
-        && source.modern
-        && source.options.islands()
-        && Marine.cone(
-            ctx.randomState().sampler(), stub.position().getX(), stub.position().getZ(), source))
-      return Optional.empty();
     if (source.options.depth() == 0 && (seabed || monument)) return Optional.of(stub);
     var builder = stub.getPiecesBuilder();
     if (builder.isEmpty()) return Optional.empty();
@@ -162,9 +156,11 @@ public final class HadalStructures {
           var section = c.getSection(c.getSectionIndex(y));
           var old = section.getBlockState(x & 15, y & 15, z & 15);
           if (!old.hasBlockEntity()
-              && (!old.isSolid() || !old.getFluidState().isEmpty() || y > box.maxY()))
-            section.setBlockState(
-                x & 15, y & 15, z & 15, (y < 0 ? DEEPSLATE : STONE).defaultBlockState(), false);
+              && (!old.isSolid() || !old.getFluidState().isEmpty() || y > box.maxY())) {
+            var state = (y < 0 ? DEEPSLATE : STONE).defaultBlockState();
+            Support.record(c, x & 15, y, z & 15, state);
+            section.setBlockState(x & 15, y & 15, z & 15, state, false);
+          }
         }
       }
   }
@@ -186,10 +182,14 @@ public final class HadalStructures {
         int old = map.getHighestTaken(x, z);
         highest = Math.max(highest, old);
         // Fill the downhill side all the way to rock. Cut into the uphill side.
-        for (int y = Math.min(bed - 6, old); y <= bed; y++)
+        for (int y = Math.min(bed - 6, old); y <= bed; y++) {
+          Support.record(c, x, y, z, rock);
           c.getSection(c.getSectionIndex(y)).setBlockState(x, y & 15, z, rock, false);
-        for (int y = bed + 1; y <= Math.min(56, Math.max(old, bed + 26)); y++)
+        }
+        for (int y = bed + 1; y <= Math.min(56, Math.max(old, bed + 26)); y++) {
+          Support.record(c, x, y, z, water);
           c.getSection(c.getSectionIndex(y)).setBlockState(x, y & 15, z, water, false);
+        }
         if (old > bed && old <= 56) map.update(x, old, z, water);
         if (old < bed) map.update(x, bed, z, rock);
       }

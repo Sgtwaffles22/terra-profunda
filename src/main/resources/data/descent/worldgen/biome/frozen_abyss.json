@@ -46,12 +46,6 @@
         "minCount": 1,
         "maxCount": 2,
         "weight": 12
-      },
-      {
-        "type": "descent:frost_weaver",
-        "minCount": 1,
-        "maxCount": 1,
-        "weight": 9
       }
     ],
     "underground_water_creature": [],

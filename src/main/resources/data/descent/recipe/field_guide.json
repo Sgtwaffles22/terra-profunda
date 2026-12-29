@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    { "item": "minecraft:book" },
-    { "item": "minecraft:torch" }
-  ],
-  "result": { "id": "descent:field_guide", "count": 1 }
-}

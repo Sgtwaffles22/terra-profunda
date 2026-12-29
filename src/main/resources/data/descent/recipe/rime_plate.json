@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "descent:rime_shard"
+    },
+    {
+      "item": "descent:rime_shard"
+    },
+    {
+      "item": "descent:violet_opal_shard"
+    },
+    {
+      "item": "descent:violet_opal_shard"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "id": "descent:rime_plate",
+    "count": 1
+  }
+}

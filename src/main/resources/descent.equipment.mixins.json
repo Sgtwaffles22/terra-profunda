@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "descent.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": ["ToolPoseMixin"],
+  "injectors": {"defaultRequire": 1}
+}
