@@ -1,5 +1,7 @@
 # The Long Descent · Equipment guide
 
+> **Historical equipment reference for 3.8.2:** Custom ores and equipment were removed in the 3.9.0 development series. Keep this guide only for older versions. Back up saves before upgrading; removed items and blocks may disappear.
+
 **Minecraft Java 1.21.1 · NeoForge · 3.8.2**
 
 The main JAR adds 32 pieces of equipment, ten crafting items and four types of cache. Open **equipment.html** locally to rotate each piece and calculate materials. All 32 pieces and the ten crafting items appear in the mod’s creative tab. World generation places the caches.

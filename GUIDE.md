@@ -1,5 +1,7 @@
 # The Long Descent 3.8.2
 
+> **Version-specific guide:** This document describes the public 3.8.2 release. The 3.9.0 development series removes custom shard ores, armour, weapons, tools and equipment caches. See the [current project overview](README.md) before upgrading.
+
 Local unified build for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 
 ## Weapons and tools in 3.8.2
