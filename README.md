@@ -4,11 +4,15 @@
 
 **From the highest peaks to the darkest depths.**
 
-**Version 4.0.0 · Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
+**Version 4.0.1 · Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Download 4.0.0](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.0.0/terra-profunda-1.21.1-4.0.0.jar) · [Clean source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.0.0/terra-profunda-4.0.0-source.zip) · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.0.0) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
+[Published releases](https://github.com/Sgtwaffles22/terra-profunda/releases) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
 
 Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. Terra Profunda focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
+
+## Integrated Nether visibility · 4.0.1
+
+At 12 chunks with the default vertical range, dry caverns in the integrated Nether start fading at 32 blocks and reach black at 128. Shorter view limits still bring the fade in before the terrain ends. Mines above the Nether keep their existing visibility. This change works in existing worlds.
 
 ## Features
 
@@ -18,11 +22,11 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Upgrading to 4.0.0
+## Upgrading to 4.0.1
 
 Formerly **The Long Descent**. Older releases, filenames, artwork and in-game labels may still use that name. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
 
-**If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
+**If you use Abandoned Mines**, install version 1.4.0-beta.2.2 alongside Terra Profunda 4.0.1 on the server and every client. Beta.2.1 only supports terrain through 4.0.0. Terra Profunda also works on its own.
 
 ## Separate mine generation · 3.9.5
 

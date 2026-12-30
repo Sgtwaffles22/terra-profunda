@@ -1,10 +1,10 @@
-# Terra Profunda · 4.0.0
+# Terra Profunda · 4.0.1
 
 *From the highest peaks to the darkest depths.*
 
 Terra Profunda is the new name for The Long Descent. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
 
-**If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
+**If you use Abandoned Mines**, install version 1.4.0-beta.2.2 alongside Terra Profunda 4.0.1 on the server and every client. Beta.2.1 only supports terrain through 4.0.0. Terra Profunda also works on its own.
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 
@@ -79,7 +79,7 @@ This build registers no custom blocks, items or creative tabs. The seven shard o
 
 ## Black fade in caves
 
-Enclosed, dry caves in Terra Profunda worlds fade to black before the edge of the loaded view. At 12 chunks with default vertical settings the fade starts about 114 blocks away and reaches black at 176. The integrated Nether keeps its shorter fog range. The background turns black too, so distant sky and surface previews stay hidden when a cave ceiling falls outside the view. This works with or without DH and leaves the normal distance controls alone.
+Enclosed, dry caves in Terra Profunda worlds fade to black before the edge of the loaded view. At 12 chunks with default vertical settings the fade starts about 114 blocks away and reaches black at 176. In the integrated Nether the fade starts at 32 blocks and reaches black at 128 under those settings. At shorter view limits it starts one quarter of the way to the capped fog distance. Lava, water, blindness, darkness and the standalone Nether keep their own visibility rules. The background turns black too, so distant sky and surface previews stay hidden when a cave ceiling falls outside the view. This works with or without DH and leaves the normal distance controls alone.
 
 The check uses the loaded camera column and skylight. Above Y −64 it also checks for at least eight blocks of cover and four consecutive rock layers to avoid darkening the view under trees and ordinary buildings. Direct skylight, open shafts, submersion and powder snow bypass this effect. Looking down with the optional full-depth shaft mode still extends visibility.
 
@@ -264,7 +264,7 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **terra-profunda-1.21.1-4.0.0.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 4.0.0. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **terra-profunda-1.21.1-4.0.1.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 4.0.1. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 
@@ -287,4 +287,4 @@ From the project root, run
 python3 build.py "$LIBS" --client "$DESCENT_CLIENT" --patched-client "$NEOFORGE_CLIENT" --dh "$DESCENT_DH"
 ```
 
-The build writes `build/terra-profunda-1.21.1-4.0.0.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.
+The build writes `build/terra-profunda-1.21.1-4.0.1.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.

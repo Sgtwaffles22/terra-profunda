@@ -1,8 +1,10 @@
-# Terra Profunda · 4.0.0
+# Terra Profunda · 4.0.1
 
 Version 3.9.3 was originally published as The Long Descent. Its JAR filenames and in-game menu labels retain that name.
 
 ## Cave fog checks
+
+In an enclosed dry cave, use a 12-chunk render distance and default vertical range. Travel into the integrated Nether and back up. The terrain fade should move from 114.4–176 blocks to 32–128 and back. Verify that the background stays black underground with and without Distant Horizons.
 
 Look upward in an enclosed dry cave with DH rendering enabled, vanilla fog disabled in DH and the double-pass fade selected. Compare a nearby light with a second light beyond the visible range. The first should stay visible and the second should fade to black. Check again inside the integrated Nether, then return to daylight and verify the distant view comes back without changing DH settings.
 
