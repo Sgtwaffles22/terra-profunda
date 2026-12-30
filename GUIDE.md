@@ -253,26 +253,14 @@ Open **Mods → The Long Descent → Config**. The client settings live in `conf
 
 For a terrain comparison, use a fresh world with the same seed, preset and advanced settings. Allow terrain to finish loading, then compare nearby blocks with the distant view.
 
-## Building and verifying
+## Building from source
 
-Use Python 3, a JDK with Java 21 support and the libraries directory of a Linux NeoForge 21.1.269 server installation. Set DESCENT_CLIENT to the mapped 1.21.1 client JAR and DESCENT_DH to the Distant Horizons 3.5.0 NeoForge JAR. Also set NEOFORGE_CLIENT to the matching NeoForge 21.1.269 client patch JAR or pass --patched-client. The script tries to find it relative to the mapped client. For the sound check, keep the launcher’s JOrbis and LWJGL libraries in the client libraries directory. These libraries are build inputs and are not bundled. Set LIBS to the absolute server libraries path and SODIUM to the optional Sodium 0.8.15 JAR.
+Use Python 3 and a JDK that supports `javac --release 21`. Set `LIBS` to the libraries directory of a NeoForge 21.1.269 server installation. Set `DESCENT_CLIENT` to the mapped Minecraft 1.21.1 client JAR, `NEOFORGE_CLIENT` to the matching NeoForge client patch JAR and `DESCENT_DH` to the Distant Horizons 3.5.0 NeoForge JAR. These local libraries supply the compile classpath and stay outside the mod.
+
+From the project root, run
 
 ```bash
-python3 build.py "$LIBS" --check
-BIOME_SEED=42 OPENING_COUNT=24 python3 build.py "$LIBS" --reuse --test openings
-BIOME_SEED=42 OPENING_COUNT=12 OPENING_VARIANT=off python3 build.py "$LIBS" --reuse --test openings
-python3 build.py "$LIBS" --reuse --test runtime --sodium-renderer "$SODIUM"
-for test in classic faults separate wide hadal biomes ores oreseparate
-do
-    python3 build.py "$LIBS" --reuse --test "$test" || exit 1
-done
+python3 build.py "$LIBS" --client "$DESCENT_CLIENT" --patched-client "$NEOFORGE_CLIENT" --dh "$DESCENT_DH"
 ```
 
-Use the mod JAR in build. Optional --mod accepts an additional test mod such as Create. The --dh-probe flag builds a test-only auxiliary JAR for disposable dedicated servers. With DH 3.5.0 and a fresh Hadal Depths or default Overworld, the probe verifies partial chunk handling, native scan heights, lighting and water. Use `-Ddescent.checkFlat=true` with a new standard Hadal world on seed 0 to compare seam columns with DH and verify the vanilla-seabed control. See [Performance](PERFORMANCE.md) for the optional trench, coastline and throughput tests. Look for `FIELD done` in the server log. Never install that probe in a player instance. Renderer tests run headlessly and do not benchmark live client FPS or graphics drivers.
-
-The optional `--test outposts` check uses `BIOME_SEED` and `OUTPOST_SITES`. Supply a file of previously observed Hadal outpost centre X and Z block coordinates, separated by one space per line, for the given seed. Put suspected floating sites first. The check verifies surviving buildings after decoration and needs at least one suitable site. Local test coordinates and the world seed are excluded from the archive.
-
-The `ores` and `oreseparate` tests check integrated and separate Nether worlds. Add `--mod /path/to/create.jar` to verify zinc alongside vanilla deposits. Use `--previous-caves` to simulate a world saved before 3.7.6. This removes the new field only in the disposable server's copy. The tests examine biome coverage, rock, exposed minerals, open shafts, water support, side gaps and waterfall anchors. They accept an optional `BIOME_SEED`.
-
-
-The `openings` probe uses an isolated GameTest world. Supply `OPENING_VARIANT=wide` or `OPENING_VARIANT=separate` to test the other presets. The `off` variant removes the new field from a copy of the preset inside the test directory to reproduce an older save. Use `OPENING_ORDER=reverse` for the reverse order test. To exercise the birch trunk fixture, use `BIOME_SEED=93781 OPENING_VARIANT=wide OPENING_ORDER=wooded`. The optional `OPENING_MAPS=1` flag includes post-generation measurements in the test log. Each row-major 48×48 map stores three signed big-endian shorts per position, giving the original rim height, the first collision or liquid below it and the final world surface. Zero triples indicate uncut positions. Only the test harness records these data.
+The build writes `build/the-long-descent-1.21.1-3.9.2.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.

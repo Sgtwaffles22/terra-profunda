@@ -4,7 +4,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.2/the-long-descent-3.9.2-source-clean.zip) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. The Long Descent focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 

@@ -1,7 +1,0 @@
-modLoader="javafml"
-loaderVersion="[4,)"
-license="All Rights Reserved"
-[[mods]]
-modId="fieldcheck"
-version="1.0.0"
-displayName="Isolated field comparison"

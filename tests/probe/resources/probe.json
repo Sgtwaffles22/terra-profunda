@@ -1,1 +1,0 @@
-{"required":true,"package":"probe","compatibilityLevel":"JAVA_21","mixins":["TestMixin","OpeningMixin","ExplorerAccess"],"injectors":{"defaultRequire":1}}

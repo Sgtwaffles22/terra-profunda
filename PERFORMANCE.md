@@ -2,7 +2,7 @@
 
 ## Frozen ocean checks
 
-Run `--test runtime --renderer` with the [build instructions](GUIDE.md#building-and-verifying) to check ice cover, submerged ice, magma inclusions, dry openings and the camera at boat and flight heights. Ice can interrupt an individual tint layer. When the water resumes, lower layers can draw again. Only uninterrupted water allows the renderer to skip deep sections. The scan still stops at the configured depth.
+Ice can interrupt an individual tint layer. When the water resumes, lower layers can draw again. Only uninterrupted water allows the renderer to skip deep sections. The scan still stops at the configured depth.
 
 A separate headless replay of 289 frozen and cold ocean chunks at the default 96-block depth covered 73,984 columns. In 3.9.1, the renderer skipped 7,592 backdrop faces under ice and 68,328 tint faces. The counts fell to zero in 3.9.2. Both builds marked the same 189 chunks as uninterrupted water. This checks generated geometry without a GPU. The private replay data is excluded from the packages.
 
@@ -10,13 +10,11 @@ A separate headless replay of 289 frozen and cold ocean chunks at the default 96
 
 The headless renderer test exercises Minecraft’s sky and block brightness lookups at Y −1776, −1777, −1784, −1776 and −1777. It compares all 256 combinations per position with the Overworld light curve. Terrain 3.9.0 differed in 765 of 1,280 comparisons. Terrain 3.9.1 matched in all 1,280, both alone and with the Sodium 0.8.15 fixture, Create 6.0.10 and the separate Mines 1.3.1-local.391 mod. The checks also cover the fog flag, the separate Nether’s ambient value and the underwater lightmap filter. They run without a GPU.
 
-To repeat the boundary test, run the [runtime checks](GUIDE.md#building-and-verifying) with `--test runtime --renderer` or `--test runtime --sodium-renderer "$SODIUM"`. Supply each optional companion with its own `--mod` argument.
-
 ## 3.9.0 sand and water depth
 
 The ocean tests generated full NeoForge chunks with normal and large oceans. At Y −1728 the two trenches contained 507 columns with three sand blocks over solid rock and five magma vents. The large-ocean basin at Y −1028 had another 256 three-layer sand columns. The water heightmaps matched the designed seafloor. The two border checks examined 993 solid blocks across steep trench walls. The samples cover one test seed.
 
-To repeat the focused checks, set `JAVA_TOOL_OPTIONS=-Ddescentprobe.oceanOnly=true` and run the [build commands](GUIDE.md#building-and-verifying) once with `--test hadal` and again with `--test wide`. The preview and server chunk paths share the same sand placement code.
+The preview and server chunk paths share the same sand placement code.
 
 ## Alpha.13 dive checks
 
@@ -25,7 +23,6 @@ The client looks at one loaded column per active deep dive tick. A section whose
 The isolated runtime tests ran both with the terrain core alone and with Descent Mines 1.1.1 loaded separately alongside a Sodium 0.8.15 renderer fixture. The test constructs a 1,673-block water column at negative X and exercises a river biome, kelp, an ice cap, a missing chunk and 36 breaks across nine heights. The headless renderer calls the transformed pixel hook for all 256 combinations of block and sky light. Block light levels 12–15 keep their original colour.
 
 The client checks cover sunlight attenuation, vision aid strength, short fog distances, settings migration, first and repeat call timing, re-entry and reset. Minecraft’s sound event parser resolves the subtitle and its JOrbis decoder reads the entire 9.6-second stereo clip. These checks use synthetic water columns and CPU rendering fixtures. Perceived brightness, volume and shader compatibility still need in-game evaluation.
-
 
 ## Alpha.11 startup checks
 
@@ -64,7 +61,7 @@ The ore tests sample 1,024 bands against the distributions of the registered Min
 
 ## Alpha.8 terrain checks
 
-A fresh standard Hadal world on seed 0 provides the ocean fixtures. Run the headless DH probe with `-Ddescent.checkFlat=true` to sample 65,536 positions including negative coordinates. The same positions with ocean depth disabled must all defer to the vanilla seabed. The probe excludes structures by bounding box and checks a 16 × 16 area straddling four chunks at each level. It compares the playable floor and all water positions with both DH scratch chunks and encoded columns.
+The ocean checks used a standard Hadal world on seed 0 and sampled 65,536 positions including negative coordinates. The same positions with ocean depth disabled must all defer to the vanilla seabed. The probe excludes structures by bounding box and checks a 16 × 16 area straddling four chunks at each level. It compares the playable floor and all water positions with both DH scratch chunks and encoded columns.
 
 | Test | Result |
 |---|---|
@@ -125,8 +122,6 @@ These measurements cover individual operations. Actual distant chunks per second
 
 The alpha.7 regression suite used Minecraft 1.21.1, NeoForge 21.1.269, DH 3.5.0, Create 6.0.10 and Lithium 0.15.4 in isolated worlds. All 16 incomplete test chunks produced nonempty previews. Both detailed shoreline samples matched the original water in all 4,096 positions each. Rough previews differed at 57 and 10 of 1,024 positions respectively. The trench and dive checks below returned the same results as alpha.6. A separate headless Sodium test passed with DH absent.
 
-Run the standard build with `--check --dh-probe` to exercise the budget, batching and vertical checks and build the test fixture. In a disposable test server use `-Ddescent.checkRefresh=true` for tree scheduling and `-Ddescent.checkQueue=true` for dispatch and lighting. Keep the test fixture out of regular worlds.
-
 ## Ocean rendering in alpha.6 and alpha.7
 
 The client applies the Y 0 limit to the render input of individual ocean columns in Hadal worlds. A mesh uses one camera state across the section and its neighbouring edges. Once uploaded, a section that includes eligible water is rebuilt by DH if the current view needs the other mode. The original column list, palette and stored generation steps remain available. There is no change to the generation queue, the full-height scan or the DH database.
@@ -143,8 +138,6 @@ That is a **45.2% reduction in input spans** in this fixture. Savings vary with 
 The headless test used DH’s real data transformer with test colours, block models and textured LODs disabled. Each water column retained its surface and covered an opaque Y 0 floor. After a dive all render and void data matched DH’s native output. A second check compared 458,239 playable water positions and 256 beds against the unmodified ocean. These checks do not exercise an actual GPU upload, shader pack or the time it takes for a visible tile to refresh.
 
 Additional checks cover missing and incomplete columns, dry land, rivers, lakes, shallow banks, lava, air gaps, incorrect water height, disconnected spans, split water at the cutoff, a dive during a mesh build, resurfacing, the independent checkbox and loading older config files. The earlier 16-chunk missing-terrain case, a mixed Large Oceans shoreline and a headless Sodium runtime without DH were also checked.
-
-To reproduce the ocean test, build with `--check --dh-probe`. In a disposable server with the probe, use the standard Hadal preset, seed 0 and `-Ddescent.checkTrench=true`. The test-only JAR belongs outside a gameplay instance.
 
 ## Earlier alpha.5 measurements
 
@@ -200,8 +193,6 @@ Each fresh localhost server used five visible processors and a 4 GiB heap. Two a
 
 The checks used Java 21, Minecraft 1.21.1, NeoForge 21.1.269, Distant Horizons 3.5.0, Create 6.0.10 and Lithium 0.15.4. The native minimum stayed at Y −2032 in deep worlds and Y −64 in the default Overworld. All 16 chunks in the previous unfinished-chunk case produced terrain. Headless Sodium 0.8.15 tests and Hadal and Large Oceans generation without DH passed. The DH hooks require version 3.5.0.
 
-Run the build with `--check --dh-probe`. The classpath tests include concurrent refresh and vertical equivalence checks. For disposable local DH servers, use the probe described in the README. Add `-Ddescent.checkQueue=true -Ddescent.checkRefresh=true` for the worker and tree tests. The queue test accepts `-Ddescent.queueBaseline=true` for measuring the old worker. Use `-Ddescent.checkCoast=true` for shoreline sampling. Optional `descent.coastChunkX` and `descent.coastChunkZ` system properties select an aligned site on a known seed. Both must be multiples of four. The queue test uses a separate worker and the tree check uses a simulated client level with no GPU.
-
 ## Earlier alpha.4 measurements
 
 Distant Horizons produced **26.92 detailed chunks per second** on alpha.4 and **24.50** on alpha.3. The combined change was **+9.8%**. Each row shows one fresh disposable world, in test order.
@@ -240,15 +231,6 @@ The separate trench fixture compared 256 floors and 458,239 water positions. Nat
 
 Across two comparisons during development, 271 of 272 chunks had identical serialized block, biome, height and light digests every time. One boundary chunk varied. Both versions of that chunk occurred with the new surface optimizations enabled and disabled. All output variants had a match in the control runs. The test does not establish the cause of the variation or guarantee identical output across all runs.
 
-### Repeating the alpha.4 tests
-
-Build with `--dh-probe` as described in [build guide](GUIDE.md#building-and-verifying). Use the production JAR and `build/surface-test-only.jar` only in a disposable local test server with DH 3.5.0. These switches are for the test harness.
-
-* Use `-Ddescent.checkSpeed=true -Ddescent.detailOnly=true` on fresh Large Oceans worlds. Use the same harness and seed for both builds, exclude batch −1 and reverse the order on the repeat.
-* Add `-Ddescent.verifyDetail=true` in separate comparison runs. Compare the DIGEST entries by chunk coordinates. The control omits DetailSurfaceMixin, SurfaceClimateMixin and SurfaceAirMixin from the test copy’s DH mixin list.
-* For the marine regression use `-Ddescent.checkMarine=true` on standard Hadal seed 0. For the trench use `-Ddescent.checkTrench=true`. For shoreline sampling use `-Ddescent.checkCoast=true` in either ocean preset.
-* Without DH run `--test hadal` and `--test wide` with Create and Lithium.
-
 ## Earlier alpha.3 results
 
 On the Large Oceans test world, DH generated **36,191 rough surface columns per second** with alpha.3 compared with **18,470** with alpha.2, a gain of **95.9%**. Detailed terrain including conversion rose from **22.63 to 23.65 chunks per second** (+4.5%). These are combined rates across two runs per build. Actual exploration speed depends on player movement, server load, the cache and other mods. The tests did not measure client FPS.
@@ -278,16 +260,6 @@ The shoreline test selects an unloaded coast using Minecraft's biome and height 
 | Large Oceans | 4,096 / 4,096 | 970 / 1,024 |
 
 A rough shoreline may shift when more detail arrives. The check requires exact agreement for detailed water and allows up to 10% disagreement in the rough sample. These are regression checks on two coasts. They do not guarantee every shoreline will be identical.
-
-### Repeating the alpha.3 tests
-
-Build with `--dh-probe` as described in [build guide](GUIDE.md#building-and-verifying). Use the production mod and `build/surface-test-only.jar` on disposable DH 3.5.0 servers only. Use one JVM option per fresh run.
-
-* `-Ddescent.checkCoast=true` checks the coast in either Hadal Depths or Large Oceans on seed 0.
-* `-Ddescent.checkTrench=true` compares the deep trench on standard Hadal Depths, seed 0.
-* `-Ddescent.checkSpeed=true` measures the Large Oceans preset on a chosen seed. Compare identical seeds. Exclude batch −1 from each set of results.
-
-For independent terrain checks without DH, run `--test hadal` and `--test wide` with the Create and Lithium JARs. The tests never ship in the production mod.
 
 ## Earlier alpha.1 measurements
 
@@ -324,17 +296,3 @@ In a separate 16-chunk comparison at the surface generation stage, both builds p
 ## Client compatibility
 
 The renderer tests covered 1,200 camera moves and a shaft down to Y −2032 with the Sodium fixture. These results do not measure gameplay FPS.
-
-## Running the checks
-
-Use the Java 21 build environment in [build guide](GUIDE.md#building-and-verifying). Point CREATE and LITHIUM at your local mod JARs. Run these commands in the extracted source directory. The example seed is for local tests. Timing results and checksums depend on the seed.
-
-```bash
-python3 build.py "$LIBS" --check --timing-probe
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test perf --mod "$CREATE" --mod "$LITHIUM"
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test biomes
-BIOME_SEED=42 python3 build.py "$LIBS" --reuse --test ores --mod "$CREATE"
-python3 build.py "$LIBS" --reuse --test runtime --sodium-renderer "$SODIUM"
-```
-
-The timing fixture in `tests/timing/java/Timing.java` contains the same warmup and 36 requests. The measurements above ran that sequence inside the disposable GameTest launcher. The standalone fixture also waits for 180 server ticks and records idle times. Use a clean benchmark world for every run. Set `-Ddescent.timing.snapshot=true` to capture the full states and compare two directories with `python3 tests/timing/compare.py before after`. Keep the testing fixture out of regular worlds.
