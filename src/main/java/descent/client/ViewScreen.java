@@ -117,9 +117,11 @@ public final class ViewScreen extends Screen {
     event.setBlue(0);
   }
 
-  static float caveFar(float distance, int sections) {
+  static float caveFar(float distance, int sections, boolean nether) {
     float limit = sections == 0 ? distance : Math.min(distance, 16f * sections);
-    return Math.max(limit * .75f, limit - 16f);
+    float edge = Math.max(limit * .75f, limit - 16f);
+    // Leave room for the black fade before the mesh ends, even with a short vertical range.
+    return nether ? Math.min(128f, edge) : edge;
   }
 
   private static void terrainFog(ViewportEvent.RenderFog event) {
@@ -137,12 +139,10 @@ public final class ViewScreen extends Screen {
     if (NetherView.cavern()) {
       var mc = Minecraft.getInstance();
       if (mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
-      // The native thick-fog path hides the sky but would cap a cave at 96 blocks.
-      // Keep up to one section for the fade to finish before terrain cuts off.
-      float edge =
-          caveFar(mc.gameRenderer.getRenderDistance(), VerticalRender.current().sections());
-      far = NetherView.active() ? Math.min(far, edge) : edge;
-      near = NetherView.active() ? Math.min(near, .65f * far) : .65f * far;
+      // Keep the integrated Nether hazier than the caves, without the native 96-block cap.
+      boolean nether = NetherView.active();
+      far = caveFar(mc.gameRenderer.getRenderDistance(), VerticalRender.current().sections(), nether);
+      near = (nether ? .25f : .65f) * far;
       event.setFogShape(FogShape.SPHERE);
     }
     event.setNearPlaneDistance(ShaftSight.extend(near, amount, 2400));
