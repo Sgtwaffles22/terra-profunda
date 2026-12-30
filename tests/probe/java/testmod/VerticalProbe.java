@@ -160,6 +160,7 @@ public final class VerticalProbe {
   private static void vanilla(ServerLevel level) throws ReflectiveOperationException {
     String path = "testmod.probe.client.renderer.";
     cavernFog(path);
+    boundary(path, level);
     lightmap(path, level.dimensionType());
     var area = Class.forName(path + "ViewArea");
     var graph = Class.forName(path + "SectionOcclusionGraph");
@@ -213,6 +214,57 @@ public final class VerticalProbe {
     System.out.println("PROBE cavern fog on, off and reset with normal Overworld brightness");
   }
 
+  private static float skyRead, blockRead;
+
+  public static void onLight(float sky, float block) {
+    skyRead = sky;
+    blockRead = block;
+  }
+
+  // Test inside and outside the actual threshold while the camera state is active.
+  private static void boundary(String path, ServerLevel level) throws ReflectiveOperationException {
+    var lightType = Class.forName(path + "LightTexture");
+    var light = lightType.getConstructor().newInstance();
+    var update = lightType.getMethod(
+        "updateLightTexture", DimensionType.class, int.class, int.class, int.class);
+    var brightness = lightType.getMethod("getBrightness", DimensionType.class, int.class);
+    var fog = Class.forName(path + "DimensionSpecialEffects$OverworldEffects");
+    var effects = fog.getConstructor().newInstance();
+    var foggy = fog.getMethod("isFoggyAt", int.class, int.class);
+    var nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+    int top = descent.api.NetherRegion.top(level);
+    int mismatches = 0;
+    try {
+      for (int y : new int[]{top + 1, top, top - 7, top + 1, top}) {
+        var pos = new BlockPos(32, y, 832);
+        NetherView.update(level, pos);
+        require(NetherView.active() == (y <= top), "wrong Nether boundary");
+        require((boolean) foggy.invoke(effects, 32, 832) == (y <= top), "Nether fog changed");
+        for (int sky = 0; sky < 16; ++sky) {
+          for (int block = 0; block < 16; ++block) {
+            update.invoke(light, level.dimensionType(), block, sky, 0xff806040);
+            if (block == 0 && sky == 0)
+              System.out.println("PROBE Y " + y + " dark sky " + skyRead + " block " + blockRead);
+            if (skyRead != (float) brightness.invoke(null, level.dimensionType(), sky)
+                || blockRead != (float) brightness.invoke(null, level.dimensionType(), block))
+              ++mismatches;
+            require(pixels[sky * 16 + block] == 0xff806040, "unexpected underwater attenuation");
+          }
+        }
+      }
+      NetherView.update(nether, new BlockPos(32, 70, 832));
+      require(!NetherView.active(), "standalone Nether incorrectly overridden");
+      update.invoke(light, nether.dimensionType(), 0, 0, 0xff806040);
+      System.out.println("PROBE standalone Nether dark sky " + skyRead + " block " + blockRead);
+      require(skyRead == nether.dimensionType().ambientLight() && blockRead == skyRead,
+          "standalone Nether lighting changed");
+      require(mismatches == 0, "integrated Nether light mismatch count " + mismatches);
+    } finally {
+      NetherView.reset();
+    }
+    System.out.println("PROBE light continuity, 1280 comparisons, fog and standalone Nether passed");
+  }
+
   private static final int[] pixels = new int[16 * 16];
 
   public static void onPixel(int block, int sky, int abgr) {
@@ -231,7 +283,8 @@ public final class VerticalProbe {
       for (int sky = 0; sky < 16; sky++) {
         for (int block = 0; block < 16; block++) {
           float ambient = (float) update.invoke(light, dimension, block, sky, color);
-          require(ambient == dimension.ambientLight(), "dive changed dimension brightness");
+          if (sky == 0)
+            require(ambient == dimension.ambientLight(), "dive changed dimension brightness");
           int pixel = pixels[sky * 16 + block];
           require(pixel == DiveLight.pixel(block, color), "incorrect lightmap pixel or axes");
           if (block == 0) {

@@ -16,9 +16,13 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Sandy ocean floors · 3.9.0
+## Integrated Nether lighting · 3.9.1
 
-[Download The Long Descent 3.9.0](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.0/the-long-descent-1.21.1-3.9.0.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.0)
+[Download The Long Descent 3.9.1](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.1/the-long-descent-1.21.1-3.9.1.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.1)
+
+The integrated Nether keeps the Overworld’s light response when you cross its upper boundary. Dark corners stay dark, local lights still illuminate blocks and the Nether fog still appears. The separate Nether dimension keeps its own lighting. This client fix applies in existing chunks without regenerating terrain or clearing caches.
+
+## Sandy ocean floors · 3.9.0
 
 New Hadal Depths ocean floors have **three blocks of sand over solid rock**. The sand replaces the upper rock layers, so water depth stays the same. Vents, underwater openings and structures keep their own materials. Explore new chunks to see the change. Existing chunks keep their previous ocean floor.
 
@@ -30,7 +34,7 @@ In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks 
 
 **Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
-**Abandoned Mines is optional.** If your world uses it, install [Abandoned Mines 1.3.1](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1) alongside terrain 3.9.0 on the server and every client. Older companion versions can block startup. The dedicated server rail fix is built in.
+**Abandoned Mines is optional.** If your world uses it, install the separate [Abandoned Mines 1.3.1-local.391](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1-local.391) alongside terrain 3.9.1 on the server and every client. The original Mines 1.3.1 version check rejects terrain 3.9.1.
 
 ## Start a world
 

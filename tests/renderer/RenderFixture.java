@@ -182,10 +182,16 @@ public class RenderFixture {
     find(source, "getBrightness").accept(w);
     var update = find(source, "updateLightTexture");
     var m = method(w, update.name, "(" + type + "III)F");
-    m.visitVarInsn(ALOAD, 1);
-    m.visitInsn(ICONST_0);
-    call(update, "getBrightness", m, 0);
-    m.visitVarInsn(FSTORE, 5);
+    // Copy both brightness lookups in client order. First sky, then emitted block light.
+    for (int i = 0; i < 2; i++) {
+      m.visitVarInsn(ALOAD, 1);
+      m.visitVarInsn(ILOAD, i == 0 ? 3 : 2);
+      call(update, "getBrightness", m, i);
+      m.visitVarInsn(FSTORE, 5 + i);
+    }
+    m.visitVarInsn(FLOAD, 5);
+    m.visitVarInsn(FLOAD, 6);
+    m.visitMethodInsn(INVOKESTATIC, "testmod/VerticalProbe", "onLight", "(FF)V", false);
     m.visitTypeInsn(NEW, image);
     m.visitInsn(DUP);
     m.visitMethodInsn(INVOKESPECIAL, image, "<init>", "()V", false);

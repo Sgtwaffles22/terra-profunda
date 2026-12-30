@@ -1,12 +1,16 @@
-# The Long Descent 3.9.0
+# The Long Descent 3.9.1
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
+
+## Integrated Nether lighting · 3.9.1
+
+The integrated Nether keeps the Overworld’s light response when you cross its upper boundary. Dark corners stay dark, local lights still illuminate blocks and the Nether fog still appears. The separate Nether dimension keeps its own lighting. This client fix applies in existing chunks without regenerating terrain or clearing caches.
 
 ## Deep ocean dives
 
 **Start a fresh world or use a backup copy.** The 3.9 series removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-**Abandoned Mines is optional.** If your world uses it, install [Abandoned Mines 1.3.1](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1) alongside terrain 3.9.0 on the server and every client. Older companion versions can block startup. The dedicated server rail fix is built in.
+**Abandoned Mines is optional.** If your world uses it, install the separate [Abandoned Mines 1.3.1-local.391](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1-local.391) alongside terrain 3.9.1 on the server and every client. The original Mines 1.3.1 version check rejects terrain 3.9.1.
 
 Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
 
@@ -34,7 +38,7 @@ Use **Create New World → Hadal Depths** with the same seed, **Large Oceans** a
 * The generator checks an entire low island, including diagonal connections across chunk boundaries. An isolated patch can be flooded if it covers at most 160 columns, its top stays at or below Y 69 and the projected floor under the patch and surrounding ocean is at least 254 blocks below the waterline. Alpha.9 missed long, narrow patches because of a separate 16-block width limit. That limit is gone.
 * The regular and detailed DH previews use the same island decision as playable chunks. The cleared area follows the planned seabed, including sloping trench walls. Shallow coasts, taller islands, icebergs and larger land masses retain their protections.
 * Alpha.10 restored alpha.8’s queue order. Alpha.11 supersedes that startup behaviour. It keeps the configured radius, native scan limits and the above-water ocean optimization. See [performance checks](PERFORMANCE.md) for the test scope.
-* Alpha.9’s underwater checks still apply to warm and cold ruins, submerged shipwrecks, monuments and ocean ruined portals. The floor under each site and its buffer must support the building. A detached ruin on a ledge can be skipped independently of the main building. Wrecks on beaches and land buildings keep their existing placement. The source archive includes the [above-ground prototype](future/above-ground/README.md) outside the compiled source tree.
+* Alpha.9’s underwater checks still apply to warm and cold ruins, submerged shipwrecks, monuments and ocean ruined portals. The floor under each site and its buffer must support the building. A detached ruin on a ledge can be skipped independently of the main building. Wrecks on beaches and land buildings keep their existing placement.
 * The shelf water fix, chunk section packing and ore count optimizations from alpha.9 remain active.
 
 ## Terrain-only alpha.8
@@ -230,7 +234,7 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.0.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.0. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.1.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.1. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 

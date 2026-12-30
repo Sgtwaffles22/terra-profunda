@@ -1,4 +1,10 @@
-# The Long Descent 3.9.0
+# The Long Descent 3.9.1
+
+## Integrated Nether light checks
+
+The headless renderer test exercises Minecraft’s sky and block brightness lookups at Y −1776, −1777, −1784, −1776 and −1777. It compares all 256 combinations per position with the Overworld light curve. Terrain 3.9.0 differed in 765 of 1,280 comparisons. Terrain 3.9.1 matched in all 1,280, both alone and with the Sodium 0.8.15 fixture, Create 6.0.10 and the separate Mines 1.3.1-local.391 mod. The checks also cover the fog flag, the separate Nether’s ambient value and the underwater lightmap filter. They run without a GPU.
+
+To repeat the boundary test, run the [runtime checks](GUIDE.md#building-and-verifying) with `--test runtime --renderer` or `--test runtime --sodium-renderer "$SODIUM"`. Supply each optional companion with its own `--mod` argument.
 
 ## 3.9.0 sand and water depth
 

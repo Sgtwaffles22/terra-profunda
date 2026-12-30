@@ -6,28 +6,20 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 
-/** Render thread only. Retain dimension settings, never a level or player. */
+/** Render thread only. Keep the camera flags independent of the dimension lightmap. */
 public final class NetherView {
-  private static DimensionType source, nether;
-  private static boolean cavern;
+  private static boolean active, cavern;
 
   public static void update(BlockGetter access, BlockPos camera) {
     cavern = false;
-    if (access instanceof Level level && NetherRegion.underground(level, camera)) {
-      if (source != level.dimensionType()) {
-        source = level.dimensionType();
-        nether = NetherRegion.mechanicsAt(level, camera);
-      }
-    } else reset();
+    active = access instanceof Level level && NetherRegion.underground(level, camera);
   }
 
   public static void reset() {
-    source = nether = null;
-    cavern = false;
+    active = cavern = false;
   }
 
-  // The sky pass reads this after fog color is computed. A cave must never switch
-  // on the Nether light map, compass, clock or music.
+  // A cave can hide the sky without changing the compass, clock or music.
   public static void setCavern(boolean value) {
     cavern = value;
   }
@@ -37,11 +29,13 @@ public final class NetherView {
   }
 
   public static boolean active() {
-    return nether != null;
+    return active;
   }
 
+  /** @deprecated For binary compatibility. Use the actual level's dimension type directly. */
+  @Deprecated
   public static DimensionType light(DimensionType original) {
-    return original == source && nether != null ? nether : original;
+    return original;
   }
 
   private NetherView() {}
