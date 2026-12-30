@@ -10,6 +10,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /** All shapes use world coordinates. Only the current chunk is written. */
 final class Marine {
   static final int HIGHEST_BED = -55;
+  static final int SAND_DEPTH = 3;
 
   private Marine() {}
 
@@ -20,13 +21,13 @@ final class Marine {
       int bed = beds[i], x = i & 15, z = i >> 4;
       if (bed >= HadalOcean.SEA) continue;
       int depth = 0;
-      for (; depth <= 3; depth++) {
+      for (; depth <= SAND_DEPTH; depth++) {
         int y = bed - depth;
         var block = c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z).getBlock();
         if (block != STONE && block != DEEPSLATE && block != TUFF) break;
       }
-      if (depth == 4) {
-        for (int y = bed; y > bed - 3; y--) write(c, x, y, z, SAND, preview);
+      if (depth > SAND_DEPTH) {
+        for (int y = bed; y > bed - SAND_DEPTH; y--) write(c, x, y, z, SAND, preview);
       }
     }
   }

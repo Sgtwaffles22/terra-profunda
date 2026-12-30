@@ -1,4 +1,8 @@
-# The Long Descent 3.9.2
+# The Long Descent 3.9.3
+
+## Seabed structure checks
+
+In new Hadal Depths chunks, check the three sand layers and solid rock beneath shipwrecks and ocean monuments, including the three-block border around each monument. Verify that the wreck chests, monument gold and water above the roof remain intact.
 
 ## Frozen ocean checks
 

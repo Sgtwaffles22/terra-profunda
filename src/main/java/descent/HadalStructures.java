@@ -236,6 +236,7 @@ public final class HadalStructures {
     int bed = box.minY() - 1;
     var map = c.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
     var rock = (bed < -300 ? DEEPSLATE : STONE).defaultBlockState();
+    var sand = SAND.defaultBlockState();
     var water = WATER.defaultBlockState();
     int highest = bed;
     for (int x = 0; x < 16; x++)
@@ -246,17 +247,19 @@ public final class HadalStructures {
             || z + z0 > box.maxZ() + margin) continue;
         int old = map.getHighestTaken(x, z);
         highest = Math.max(highest, old);
-        // Fill the downhill side all the way to rock. Cut into the uphill side.
+        // Leveling runs after Marine.sand. Build from the bottom up so the
+        // matching sand cap always rests on rock, even on the downhill side.
         for (int y = Math.min(bed - 6, old); y <= bed; y++) {
-          Support.record(c, x, y, z, rock);
-          c.getSection(c.getSectionIndex(y)).setBlockState(x, y & 15, z, rock, false);
+          var state = y > bed - Marine.SAND_DEPTH ? sand : rock;
+          Support.record(c, x, y, z, state);
+          c.getSection(c.getSectionIndex(y)).setBlockState(x, y & 15, z, state, false);
         }
         for (int y = bed + 1; y <= Math.min(MAX_CUT, Math.max(old, bed + 26)); y++) {
           Support.record(c, x, y, z, water);
           c.getSection(c.getSectionIndex(y)).setBlockState(x, y & 15, z, water, false);
         }
         if (old > bed && old <= MAX_CUT) map.update(x, old, z, water);
-        if (old < bed) map.update(x, bed, z, rock);
+        if (old < bed) map.update(x, bed, z, sand);
       }
 
     // A terrace cut into a slope exposes new water below the former cave ceiling.

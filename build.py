@@ -10,7 +10,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parent
 BUILD=ROOT/'build'
-MOD=BUILD/'the-long-descent-1.21.1-3.9.2.jar'
+MOD=BUILD/'the-long-descent-1.21.1-3.9.3.jar'
 VERSION='21.1.269'
 
 def compile_jar(target, source, classpath, resources):

@@ -4,7 +4,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.2/the-long-descent-3.9.2-source-clean.zip) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-3.9.3-source.zip) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. The Long Descent focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 
@@ -16,9 +16,15 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Frozen ocean visibility · 3.9.2
+## Sandy foundations · 3.9.3
 
-[Download The Long Descent 3.9.2](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.2/the-long-descent-1.21.1-3.9.2.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.2)
+[Download The Long Descent 3.9.3](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-1.21.1-3.9.3.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.3)
+
+New shipwrecks and ocean monuments in Hadal Depths now sit on three layers of sand over solid rock. The sand continues across the border around each monument. Underwater ruins and ocean ruined portals use the same foundation, with their own structure blocks placed afterward.
+
+Placement heights, ocean depths, beached wrecks and trial chambers are unchanged. Previously generated chunks keep their original blocks. To compare a particular site, create a fresh world with the same seed and ocean settings.
+
+## Frozen ocean visibility · 3.9.2
 
 In 3.9.1, looking down from a boat or flying over a frozen ocean could reveal bright streaks in the water. The renderer skipped the entire column beneath each iceberg. It now draws the deep ocean backdrop and tint wherever open water resumes below the ice. Actual openings, solid floors and the ice itself stay visible.
 
@@ -40,7 +46,7 @@ In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks 
 
 **Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
-**Abandoned Mines is optional.** If your world uses Mines, install the separate [Abandoned Mines 1.3.2-local.392](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.2-local.392) with terrain 3.9.2 on the server and each client. The original Mines 1.3.2 only accepts terrain versions through 3.9.1.
+**Abandoned Mines is optional.** Version 1.3.4 supports terrain 3.9.3. If you use Mines, keep the companion separate and use matching versions on the server and each client.
 
 ## Start a world
 
