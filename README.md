@@ -1,4 +1,4 @@
-![Terra Profunda, formerly The Long Descent](docs/banner.png)
+![Terra Profunda](docs/banner.png)
 
 # Terra Profunda
 
@@ -20,7 +20,7 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 
 ## Upgrading to 4.0.0
 
-Formerly **The Long Descent**. Older releases, filenames, artwork and in-game labels may still use that name. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
+Formerly **The Long Descent**. Older releases, filenames and in-game labels may still use that name. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
 
 **If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
 
