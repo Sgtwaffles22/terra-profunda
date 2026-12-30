@@ -1,4 +1,6 @@
-# The Long Descent 3.9.3
+# Terra Profunda · 3.9.3
+
+This release was originally published as The Long Descent. Existing JAR filenames and in-game menu labels retain that name.
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 

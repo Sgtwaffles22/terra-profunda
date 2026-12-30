@@ -1,12 +1,16 @@
-![The Long Descent](docs/banner.png)
+![Terra Profunda, formerly The Long Descent](docs/banner.png)
 
-# The Long Descent
+# Terra Profunda
+
+**From the highest peaks to the darkest depths.**
+
+Formerly **The Long Descent**. Older releases, filenames, artwork and in-game labels may still use that name. The existing mod ID `descent` is unchanged.
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-3.9.3-source.zip) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Releases](https://github.com/Sgtwaffles22/terra-profunda/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.9.3/the-long-descent-3.9.3-source.zip) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
 
-Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. The Long Descent focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
+Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. Terra Profunda focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 
 ## Features
 
@@ -18,7 +22,7 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 
 ## Sandy foundations · 3.9.3
 
-[Download The Long Descent 3.9.3](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-1.21.1-3.9.3.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.3)
+[Download 3.9.3 (original release)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.9.3/the-long-descent-1.21.1-3.9.3.jar) · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v3.9.3)
 
 New shipwrecks and ocean monuments in Hadal Depths now sit on three layers of sand over solid rock. The sand continues across the border around each monument. Underwater ruins and ocean ruined portals use the same foundation, with their own structure blocks placed afterward.
 
@@ -60,5 +64,5 @@ Back up existing worlds before updating. Terrain changes only affect new chunks 
 
 - [World settings, installation and building from source](GUIDE.md)
 - [Performance and compatibility tests](PERFORMANCE.md)
-- [Stable 3.8.2 equipment guide](https://github.com/Sgtwaffles22/the-long-descent/blob/v3.8.2/EQUIPMENT.md)
-- [Release history and downloads](https://github.com/Sgtwaffles22/the-long-descent/releases)
+- [Stable 3.8.2 equipment guide](https://github.com/Sgtwaffles22/terra-profunda/blob/v3.8.2/EQUIPMENT.md)
+- [Release history and downloads](https://github.com/Sgtwaffles22/terra-profunda/releases)

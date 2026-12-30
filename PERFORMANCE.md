@@ -1,4 +1,6 @@
-# The Long Descent 3.9.3
+# Terra Profunda · 3.9.3
+
+This release was originally published as The Long Descent. Existing JAR filenames and in-game menu labels retain that name.
 
 ## Seabed structure checks
 
