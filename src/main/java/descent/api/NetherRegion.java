@@ -21,7 +21,7 @@ public final class NetherRegion {
 
   private NetherRegion() {}
 
-  /** True in the original Nether and in the underground Nether of The Long Descent. */
+  /** True in the original Nether and in the underground Nether of Terra Profunda. */
   public static boolean isNether(LevelReader world, BlockPos pos) {
     if (world instanceof ServerLevelAccessor server)
       return dimensionAt(server, pos.getY()) == Level.NETHER;

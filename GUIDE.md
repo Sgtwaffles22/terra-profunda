@@ -1,12 +1,18 @@
-# The Long Descent 3.9.5
+# Terra Profunda 4.0.0
+
+*From the highest peaks to the darkest depths.*
+
+Terra Profunda is the new name for The Long Descent. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
+
+**If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 
 ## Separate mine generation · 3.9.5
 
-[Descent Mines](https://github.com/Sgtwaffles22/abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
+[Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
 
-Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Descent Mines installed on the server and clients for worlds that use its blocks or entities.
+Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Abandoned Mines installed on the server and clients for worlds that use its blocks or entities.
 
 ## Underground visibility with Distant Horizons · 3.9.4
 
@@ -34,9 +40,7 @@ The integrated Nether keeps the Overworld’s light response when you cross its 
 
 **Start a fresh world or use a backup copy.** The 3.9 series removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-**Abandoned Mines is optional.** Version 1.4.0-beta.1 supports terrain 3.9.5. If you use Mines, keep the companion separate and use matching versions on the server and each client.
-
-Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
+Open **Mods → Terra Profunda → Config**. Both new controls start on. Select **Done** to save them independently.
 
 * **Dive fade** leaves the top 24 blocks of ocean unchanged. As you descend, the water darkens in two stages. At 224 blocks below the surface, unlit water is almost black and distant terrain fades out by 18 blocks. Nearby light sources still illuminate their surroundings. Night Vision and Conduit Power reduce the added darkness by 75%.
 * **Deep calls** adds a distant, low groan after you spend 12–30 seconds at least 160 blocks below sea level. Later calls start 110–230 seconds apart. Pitch varies slightly and the call grows louder in deeper water. The sound uses **Ambient/Environment** volume and supports Minecraft subtitles. It signals no actual mob or attack.
@@ -47,13 +51,13 @@ The client checks the ocean biome near sea level and a path of water up from the
 
 ## Alpha.11 previews first
 
-In a local Long Descent world, the managed CPU profiles let Distant Horizons 3.5.0 start with **Surface Only** when your saved plan is **Surface Then Chunks**. Wide previews get three priority turns for each ordinary turn. Minecraft continues to load the playable area normally. You may see fewer trees and buildings on the horizon until the detailed pass catches up.
+In a local Terra Profunda world, the managed CPU profiles let Distant Horizons 3.5.0 start with **Surface Only** when your saved plan is **Surface Then Chunks**. Wide previews get three priority turns for each ordinary turn. Minecraft continues to load the playable area normally. You may see fewer trees and buildings on the horizon until the detailed pass catches up.
 
 At a Minecraft distance of 12 chunks and a DH distance of 256, the detailed pass waits for at least 85% coverage across rings 15–64 and 70% across rings 15–32. The near check helps prevent a strip of missing terrain next to the player. Cached and freshly generated terrain both count. A long move during startup recenters the check without restarting the timer. After eight minutes of unpaused client ticks, detail can resume even if holes remain.
 
 With 25% detail, DH’s regeneration radius then grows from 16 to 64 chunks over 30 seconds of active ticks. The full DH render distance stays at 256 throughout. The mod leaves smaller caps, externally owned settings, explicit surface-only mode and DH’s native scan limits in place. Select **DH default** under CPU to opt out. There is no need to change settings or clear a cache.
 
-Use **Mods → The Long Descent → Config → Distant Horizons → Statistics** to follow near and wider coverage. The radius and percentages above are startup targets. DH continues filling more distant terrain in the background. See the [test notes](PERFORMANCE.md) for details.
+Use **Mods → Terra Profunda → Config → Distant Horizons → Statistics** to follow near and wider coverage. The radius and percentages above are startup targets. DH continues filling more distant terrain in the background. See the [test notes](PERFORMANCE.md) for details.
 
 ## Alpha.10 island detection
 
@@ -73,7 +77,7 @@ This build registers no custom blocks, items or creative tabs. The seven shard o
 
 ## Black fade in caves
 
-Enclosed, dry caves in Long Descent worlds fade to black before the edge of the loaded view. At 12 chunks with default vertical settings the fade starts about 114 blocks away and reaches black at 176. The integrated Nether keeps its shorter fog range. The background turns black too, so distant sky and surface previews stay hidden when a cave ceiling falls outside the view. This works with or without DH and leaves the normal distance controls alone.
+Enclosed, dry caves in Terra Profunda worlds fade to black before the edge of the loaded view. At 12 chunks with default vertical settings the fade starts about 114 blocks away and reaches black at 176. The integrated Nether keeps its shorter fog range. The background turns black too, so distant sky and surface previews stay hidden when a cave ceiling falls outside the view. This works with or without DH and leaves the normal distance controls alone.
 
 The check uses the loaded camera column and skylight. Above Y −64 it also checks for at least eight blocks of cover and four consecutive rock layers to avoid darkening the view under trees and ordinary buildings. Direct skylight, open shafts, submersion and powder snow bypass this effect. Looking down with the optional full-depth shaft mode still extends visibility.
 
@@ -103,11 +107,11 @@ Ocean ridges, raised volcanoes and isolated underwater arches are gone from the 
 
 ## Earlier distant terrain in alpha.8 (historical)
 
-In a local Long Descent world with Distant Horizons 3.5.0, small surface previews get an early turn alongside nearby requests. The queue gives a modest preference to terrain ahead of the camera and along your travel direction. Incomplete tiles can redraw sooner, while repeated updates to a covered tile are grouped together.
+In a local Terra Profunda world with Distant Horizons 3.5.0, small surface previews get an early turn alongside nearby requests. The queue gives a modest preference to terrain ahead of the camera and along your travel direction. Incomplete tiles can redraw sooner, while repeated updates to a covered tile are grouped together.
 
 At a 256-chunk view distance and 25% detail, the second pass starts at 16 chunks and grows to 64 as the initial horizon fills. The surface pass keeps the full 256-chunk target throughout. A smaller cap or **Surface only** still takes precedence. With Adaptive work enabled, Balanced can use up to 90% worker time while stationary and eases back after a slowdown. Your saved DH settings stay intact.
 
-For live feedback, open **Mods → The Long Descent → Config → Distant Horizons → Statistics** and press **Done** on both screens. The overlay shows recent completed DH jobs per second, estimated coverage around your starting position and a recent queue status. Jobs can cover different areas. Cached terrain counts toward coverage only. See [test results and measurement limits](PERFORMANCE.md).
+For live feedback, open **Mods → Terra Profunda → Config → Distant Horizons → Statistics** and press **Done** on both screens. The overlay shows recent completed DH jobs per second, estimated coverage around your starting position and a recent queue status. Jobs can cover different areas. Cached terrain counts toward coverage only. See [test results and measurement limits](PERFORMANCE.md).
 
 The above-water ocean optimization and native DH scan limits are unchanged. DH can reuse its existing cache.
 
@@ -121,7 +125,7 @@ There are no new settings to apply. Your configured render distance, DH’s full
 
 ## Distant oceans since alpha.6
 
-**Mods → The Long Descent → Config → Distant Horizons → Hide distant ocean detail below Y 0** is on by default. The checkbox works independently of View overrides and the CPU setting. Turn it off for the original view. Press Done on both screens to save.
+**Mods → Terra Profunda → Config → Distant Horizons → Hide distant ocean detail below Y 0** is on by default. The checkbox works independently of View overrides and the CPU setting. Turn it off for the original view. Press Done on both screens to save.
 
 When the camera is above the sea in a Hadal world, DH can replace the bottom of a deep ocean preview with a dark, opaque floor at Y 0. The water surface stays at its original height. The view only changes where continuous ocean water reaches below zero and a solid backing material is available. Land, rivers, lakes, shallow banks, exposed structures and ambiguous columns keep their original detail.
 
@@ -133,7 +137,7 @@ The limit is applied when DH 3.5.0 builds render geometry. It does not change pl
 
 On Distant Horizons 3.5.0, the worker that checks nearby chunk changes can sleep during DH’s existing 250 ms wait. It wakes when new work arrives. For tall columns, DH skips repeat checks of vertical segments it already rejected. It keeps its own rules for merging blocks and its full vertical scan.
 
-In a local Long Descent Overworld, repeated notices for the same render tile and its neighbours are combined for 125 ms. Under load, redraws can wait up to half a second for handoff on the next tree tick. Every changed tile can be queued again after handoff. Missing tiles near the camera are ranked by their closest edge, including diagonal gaps. DH still chooses which tiles need generation and controls how many tasks it accepts.
+In a local Terra Profunda Overworld, repeated notices for the same render tile and its neighbours are combined for 125 ms. Under load, redraws can wait up to half a second for handoff on the next tree tick. Every changed tile can be queued again after handoff. Missing tiles near the camera are ranked by their closest edge, including diagonal gaps. DH still chooses which tiles need generation and controls how many tasks it accepts.
 
 Detailed Hadal ocean previews now account for vanilla caves and canyons opening into the sea. The fast preview checks the terrain density near sea level and can adjust an estimated height by up to two blocks. Some distant water edges can still move as more detail arrives.
 
@@ -241,7 +245,7 @@ Create a **new Hadal Depths world** to use these changes. Keep **Large Oceans** 
 
 ## Changes in 3.7.3
 
-Open **Mods → The Long Descent → Config → Distant Horizons**. Apply changes with **Done** on both screens. The following generation controls are temporary in local Long Descent worlds running DH 3.5.0. They leave the distance in DH's own configuration unchanged.
+Open **Mods → Terra Profunda → Config → Distant Horizons**. Apply changes with **Done** on both screens. The following generation controls are temporary in local Terra Profunda worlds running DH 3.5.0. They leave the distance in DH's own configuration unchanged.
 
 * **CPU** selects 4 workers at 75%, 5 at 85% (default), 6 at 90% or 6 at 100%. On smaller systems the worker count is capped according to available processors. Choose **DH default** to release thread, detail and directional priority controls.
 * **Adaptive work** lowers the duty cycle to 35% during low FPS, fast travel or slow server ticks. Recovery needs 80 unstressed client ticks. DH’s own server health and travel protections remain available.
@@ -258,11 +262,11 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.5.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.5. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **terra-profunda-1.21.1-4.0.0.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 4.0.0. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 
-Open **Mods → The Long Descent → Config**. The client settings live in `config/long-descent-unified-client.toml`. Older client configuration files remain untouched.
+Open **Mods → Terra Profunda → Config**. The client settings live in `config/long-descent-unified-client.toml`. Older client configuration files remain untouched.
 
 * **Vertical distance** starts at **Renderer default**. Minecraft, Sodium and DH keep control of distance. For a local view limit, select 1–32 sections of 16 blocks each, capped by horizontal distance.
 * **Full depth** requires Sodium 0.8.15. Set the vertical range above zero, then move **Extra shaft depth** fully right. Keep **Adaptive** for simplified distant surfaces or choose **Full detail** for higher memory and rendering cost. Select **Done** on both screens. Return the first slider to zero to disable both controls.
@@ -281,4 +285,4 @@ From the project root, run
 python3 build.py "$LIBS" --client "$DESCENT_CLIENT" --patched-client "$NEOFORGE_CLIENT" --dh "$DESCENT_DH"
 ```
 
-The build writes `build/the-long-descent-1.21.1-3.9.5.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.
+The build writes `build/terra-profunda-1.21.1-4.0.0.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.

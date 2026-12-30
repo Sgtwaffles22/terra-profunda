@@ -4,7 +4,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-Open [the comparison gallery](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.8.2/the-long-descent-3.8.2.zip) and select **Compare** to drag between versions. The ten pairs come from Minecraft clients running 3.8.1 and 3.8.2. Keep the previews folder beside the gallery. The [equipment guide](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.8.2/the-long-descent-3.8.2.zip) also works offline.
+Open [the comparison gallery](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.8.2/the-long-descent-3.8.2.zip) and select **Compare** to drag between versions. The ten pairs come from Minecraft clients running 3.8.1 and 3.8.2. Keep the previews folder beside the gallery. The [equipment guide](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.8.2/the-long-descent-3.8.2.zip) also works offline.
 
 ## Results
 

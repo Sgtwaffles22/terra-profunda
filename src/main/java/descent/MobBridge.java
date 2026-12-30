@@ -138,7 +138,7 @@ final class MobBridge {
             || ex.maxCount < ex.minCount
             || ex.maxCount > 32
             || ex.biomes == null) {
-          LOG.warn("Skipping invalid or unavailable Long Descent mob {}", id);
+          LOG.warn("Skipping invalid or unavailable Terra Profunda mob {}", id);
           continue;
         }
         var matches =
@@ -195,7 +195,7 @@ final class MobBridge {
       for (var categories : result.values()) affected.addAll(categories.keySet());
       source.mobs = new Pool(Map.copyOf(result), Collections.unmodifiableSet(affected));
       LOG.info(
-          "Long Descent Nether mobs: added or overridden {}, already registered {}",
+          "Terra Profunda Nether mobs: added or overridden {}, already registered {}",
           imported,
           nativeTypes.stream().map(t -> entities.getKey(t).toString()).sorted().toList());
     } catch (Exception e) {

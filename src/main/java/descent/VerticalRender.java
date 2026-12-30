@@ -45,7 +45,7 @@ public final class VerticalRender {
     RADIUS =
         builder
             .comment(
-                "Terrain sections above and below the camera in the Long Descent Overworld.",
+                "Terrain sections above and below the camera in a Terra Profunda Overworld.",
                 "Each section is 16 blocks. Zero restores the normal renderer. Restart after"
                     + " editing.")
             .defineInRange("verticalSections", DEFAULTS.sections(), 0, MAX_RADIUS);
@@ -186,14 +186,14 @@ public final class VerticalRender {
     int effective = range.above(horizontal);
     LogUtils.getLogger()
         .info(
-            "Long Descent Sodium vertical range {} sections each way, budget {}",
+            "Terra Profunda Sodium vertical range {} sections each way, budget {}",
             effective,
             budget);
     int shaft = range.below(horizontal, true) - effective;
     if (range.fullDepth())
       LogUtils.getLogger()
           .info(
-              "Long Descent full depth down to Y {}, adaptive {}",
+              "Terra Profunda full depth down to Y {}, adaptive {}",
               level.getMinBuildHeight(),
               range.adaptive());
     return new VerticalWindow(

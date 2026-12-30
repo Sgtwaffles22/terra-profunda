@@ -69,7 +69,7 @@ public final class LocateCommand {
     if (!Gates.active(level) || !level.structureManager().shouldGenerateStructures()) {
       source.sendFailure(
           Component.literal(
-              "Use this command in The Long Descent Overworld with structures enabled."));
+              "Use this command in a Terra Profunda Overworld with structures enabled."));
       return 0;
     }
     var target =

@@ -231,7 +231,7 @@ public final class FeatureBridge {
       }
       rules.sort(Comparator.comparingInt(Rule::step).thenComparing(Rule::id));
       source.features = new Plan(Collections.unmodifiableSet(managed), List.copyOf(rules));
-      LOG.info("Long Descent underground features: {}", rules.stream().map(Rule::id).toList());
+      LOG.info("Terra Profunda underground features: {}", rules.stream().map(Rule::id).toList());
     } catch (Exception e) {
       LOG.error("Cannot read {}. Leaving native feature placement intact.", path, e);
     }

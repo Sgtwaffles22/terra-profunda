@@ -52,9 +52,9 @@ final class PerformanceLog {
               String.format(
                   Locale.ROOT,
                   frames
-                      ? "Long Descent client %.1f FPS, mean %.2f ms/frame, worst %.2f ms/frame,"
+                      ? "Terra Profunda client %.1f FPS, mean %.2f ms/frame, worst %.2f ms/frame,"
                             + " >=50 ms %d, >=100 ms %d"
-                      : "Long Descent server %.1f ticks/s, mean %.2f ms/tick, worst %.2f ms/tick,"
+                      : "Terra Profunda server %.1f ticks/s, mean %.2f ms/tick, worst %.2f ms/tick,"
                             + " >=50 ms %d, >=100 ms %d",
                   count * 1e9 / (now - start),
                   total / 1e6 / count,

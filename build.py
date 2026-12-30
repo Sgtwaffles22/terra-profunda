@@ -1,4 +1,4 @@
-"""Build The Long Descent using local NeoForge, Minecraft and Distant Horizons libraries."""
+"""Build Terra Profunda using local NeoForge, Minecraft and Distant Horizons libraries."""
 from pathlib import Path
 import argparse
 import json
@@ -10,7 +10,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parent
 BUILD=ROOT/'build'
-MOD=BUILD/'the-long-descent-1.21.1-3.9.5.jar'
+MOD=BUILD/'terra-profunda-1.21.1-4.0.0.jar'
 VERSION='21.1.269'
 
 def compile_jar(target, source, classpath, resources):
@@ -19,6 +19,7 @@ def compile_jar(target, source, classpath, resources):
                  '-cp', os.pathsep.join(map(str, classpath)), '-d', tmp]
         subprocess.run(javac + sorted(map(str, source.rglob('*.java'))), check=True)
         shutil.copytree(resources, tmp, dirs_exist_ok=True)
+        shutil.copyfile(ROOT / 'docs/logo.png', Path(tmp) / 'terra-profunda.png')
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
             for f in sorted(Path(tmp).rglob('*')):
                 if f.is_file():

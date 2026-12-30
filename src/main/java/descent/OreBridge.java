@@ -103,7 +103,7 @@ public final class OreBridge {
           next.add(new Rule(List.copyOf(lower), -2026, -1000, attempts, size, false, true));
       }
       rules = List.copyOf(next);
-      LOG.info("Long Descent ore pools: {}", rules);
+      LOG.info("Terra Profunda ore pools: {}", rules);
     } catch (Exception e) {
       LOG.error("Cannot read {}. Keeping the last valid ore rules.", path, e);
     }

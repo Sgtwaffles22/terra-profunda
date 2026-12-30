@@ -1,12 +1,14 @@
-![The Long Descent](docs/banner.png)
+![Terra Profunda](docs/banner.png)
 
-# The Long Descent
+# Terra Profunda
 
-**Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
+*From the highest peaks to the darkest depths.*
 
-[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+**Version 4.0.0 · Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. The Long Descent focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
+[Releases](https://github.com/Sgtwaffles22/terra-profunda/releases) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
+
+Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. Terra Profunda focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 
 ## Features
 
@@ -16,11 +18,17 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
+## Upgrading to 4.0.0
+
+Terra Profunda is the new name for The Long Descent. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
+
+**If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
+
 ## Separate mine generation · 3.9.5
 
-[Descent Mines](https://github.com/Sgtwaffles22/abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
+[Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
 
-Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Descent Mines installed on the server and clients for worlds that use its blocks or entities.
+Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Abandoned Mines installed on the server and clients for worlds that use its blocks or entities.
 
 ## Underground visibility with Distant Horizons · 3.9.4
 
@@ -54,9 +62,7 @@ New Hadal Depths ocean floors have **three blocks of sand over solid rock**. The
 
 In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks down, unlit water is nearly black. Light sources still work, and Night Vision or Conduit Power reduces the added darkness. Stay at least 160 blocks down for 12–30 seconds to hear a distant groan. The call is ambient and supports subtitles.
 
-**Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
-
-**Abandoned Mines is optional.** Version 1.4.0-beta.1 supports terrain 3.9.5. If you use Mines, keep the companion separate and use matching versions on the server and each client.
+**Dive fade** and **Deep calls** can be switched off independently under **Mods → Terra Profunda → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
 ## Start a world
 
@@ -64,11 +70,11 @@ In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks 
 2. Select **Create New World → World → World Type → Hadal Depths**. The Default world type keeps Minecraft’s standard height.
 3. Leave **Large Oceans** off for the usual continent layout, or enable it for wider seas. Choose **Integrated Nether** independently. **Advanced** includes settings for trench depth, cave biomes and surface openings.
 
-Back up existing worlds before updating. Terrain changes only affect new chunks and can leave seams at older borders. Remove the obsolete standalone Long Descent Horizons companion. Keep Distant Horizons itself if you use it.
+Back up existing worlds before updating. Terrain changes only affect new chunks and can leave seams at older borders. Remove the obsolete standalone `descent_horizons` companion. Keep Distant Horizons itself if you use it.
 
 ## Documentation
 
 - [World settings, installation and building from source](GUIDE.md)
 - [Performance and compatibility tests](PERFORMANCE.md)
-- [Stable 3.8.2 equipment guide](https://github.com/Sgtwaffles22/the-long-descent/blob/v3.8.2/EQUIPMENT.md)
-- [Release history and downloads](https://github.com/Sgtwaffles22/the-long-descent/releases)
+- [Stable 3.8.2 equipment guide](https://github.com/Sgtwaffles22/terra-profunda/blob/v3.8.2/EQUIPMENT.md)
+- [Release history and downloads](https://github.com/Sgtwaffles22/terra-profunda/releases)

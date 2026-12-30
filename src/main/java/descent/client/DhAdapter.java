@@ -17,7 +17,7 @@ import java.util.*;
 
 /** The only class with a hard DH API reference. Loaded on a client with the optional mod. */
 public final class DhAdapter implements Horizons.Bridge {
-  private static final String USER = "The Long Descent";
+  private static final String USER = "Terra Profunda";
   private String detail = "Waiting for DH";
   private double previousRuntime;
   private final List<Lease<?>> leases = new ArrayList<>();

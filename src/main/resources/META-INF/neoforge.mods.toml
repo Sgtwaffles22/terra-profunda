@@ -3,9 +3,11 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="descent"
-version="3.9.5"
-displayName="The Long Descent"
-description="Explore deep caves, oceans and the Abyss. Choose between an underground Nether and a separate Nether dimension."
+version="4.0.0"
+displayName="Terra Profunda"
+logoFile="terra-profunda.png"
+displayURL="https://github.com/Sgtwaffles22/terra-profunda"
+description="From the highest peaks to the darkest depths. Explore deep caves, oceans and the Abyss. Choose between an underground Nether and a separate Nether dimension."
 [[mixins]]
 config="descent.mixins.json"
 [[mixins]]

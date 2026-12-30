@@ -107,7 +107,7 @@ final class BiomeBridge {
     source.install(null);
     if (source.continuous && source.integrated) {
       source.bindNether(access, event.getServer().getWorldData().worldGenOptions().seed());
-      LOG.info("Long Descent uses the five vanilla Nether biomes");
+      LOG.info("Terra Profunda uses the five vanilla Nether biomes");
     } else if (!source.continuous) legacyNether(access, stem, source);
     caves(access, stem.generator(), source);
     stem.generator().refreshFeaturesPerStep();
@@ -142,7 +142,7 @@ final class BiomeBridge {
       for (var ex : config.extra) {
         var id = ex == null || ex.biome == null ? null : ResourceLocation.tryParse(ex.biome);
         if (id == null) {
-          LOG.warn("Invalid Long Descent biome entry");
+          LOG.warn("Invalid Terra Profunda biome entry");
           continue;
         }
         entries.put(id, ex);
@@ -186,7 +186,7 @@ final class BiomeBridge {
       if (!accepted.isEmpty())
         source.install(new Pool(config.regionPercent, accepted, possible, false, source));
       LOG.info(
-          "Long Descent Nether biome pool ({}%): {}",
+          "Terra Profunda Nether biome pool ({}%): {}",
           config.regionPercent,
           accepted.stream()
               .map(r -> r.biome.unwrapKey().orElseThrow().location().toString())
@@ -281,7 +281,7 @@ final class BiomeBridge {
             new Rule(holder, source.height(ex.minY), source.height(ex.maxY), ex.weight, floor));
       }
       source.caves = new Pool(config.regionPercent, accepted, possible, true, source);
-      LOG.info("Long Descent cave mix: {}", source.caves.floors.keySet());
+      LOG.info("Terra Profunda cave mix: {}", source.caves.floors.keySet());
     } catch (Exception e) {
       LOG.error("Cannot load {}. Using original cave mix.", path, e);
     }

@@ -88,7 +88,7 @@ public final class StructureBridge {
       for (var e : config.extra) {
         var id = e == null || e.structure == null ? null : ResourceLocation.tryParse(e.structure);
         if (id == null) {
-          LOG.warn("Skipping invalid Long Descent structure ID");
+          LOG.warn("Skipping invalid Terra Profunda structure ID");
           continue;
         }
         candidates.put(id, e);
@@ -122,7 +122,7 @@ public final class StructureBridge {
             new Rule(id, source.height(e.minY), source.height(e.maxY), e.chancePercent, e.carve));
       }
       LOG.info(
-          "Long Descent underground structures: {}",
+          "Terra Profunda underground structures: {}",
           rules.values().stream().map(Rule::id).toList());
     } catch (Exception e) {
       rules.clear();

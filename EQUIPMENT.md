@@ -6,7 +6,7 @@
 
 The main JAR adds 32 pieces of equipment, ten crafting items and four types of cache. Open **equipment.html** locally to rotate each piece and calculate materials. All 32 pieces and the ten crafting items appear in the mod’s creative tab. World generation places the caches.
 
-The 3.8.2 designs apply to your existing inventory. The three sets each have five tools with different strokes. The Rift Pike extends on a thrust and the Seam Hammer lights up during its downswing. The Belay Reel crank turns while attached. The Depth Gauge needle follows its cooldown, so use the on-screen message for the depth reading. Open [the gallery](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.8.2/the-long-descent-3.8.2.zip) to compare all 19 items with 3.8.1.
+The 3.8.2 designs apply to your existing inventory. The three sets each have five tools with different strokes. The Rift Pike extends on a thrust and the Seam Hammer lights up during its downswing. The Belay Reel crank turns while attached. The Depth Gauge needle follows its cooldown, so use the on-screen message for the depth reading. Open [the gallery](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.8.2/the-long-descent-3.8.2.zip) to compare all 19 items with 3.8.1.
 
 ## Get started
 
