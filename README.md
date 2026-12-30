@@ -1,12 +1,12 @@
-![Terra Profunda](docs/banner.png)
+![Terra Profunda, formerly The Long Descent](docs/banner.png)
 
 # Terra Profunda
 
-*From the highest peaks to the darkest depths.*
+**From the highest peaks to the darkest depths.**
 
 **Version 4.0.0 · Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Releases](https://github.com/Sgtwaffles22/terra-profunda/releases) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
+[Download 4.0.0](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.0.0/terra-profunda-1.21.1-4.0.0.jar) · [Clean source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.0.0/terra-profunda-4.0.0-source.zip) · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.0.0) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
 
 Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. Terra Profunda focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 
@@ -20,7 +20,7 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 
 ## Upgrading to 4.0.0
 
-Terra Profunda is the new name for The Long Descent. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
+Formerly **The Long Descent**. Older releases, filenames, artwork and in-game labels may still use that name. Version 4.0.0 keeps the `descent` mod ID, world presets, biome IDs, commands and configuration files from 3.9.5. Existing 3.9 worlds can continue without regenerating terrain. Replace the old terrain JAR on both the server and the client. Keep only one copy.
 
 **If you use Abandoned Mines**, install [1.4.0-beta.2.1](https://github.com/Sgtwaffles22/create-abandoned-mines/releases/tag/v1.4.0-beta.2.1) on the server and every client before opening your world. The original beta.2 excludes 4.0.0. Terra Profunda also works on its own.
 
@@ -37,6 +37,8 @@ Looking up in a dark cavern could reveal blue patches from the last surface view
 This change works in existing chunks. It leaves render distances, DH settings, cached terrain, local lighting and world generation unchanged.
 
 ## Sandy foundations · 3.9.3
+
+[Download 3.9.3 (original release)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v3.9.3/the-long-descent-1.21.1-3.9.3.jar) · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v3.9.3)
 
 New shipwrecks and ocean monuments in Hadal Depths now sit on three layers of sand over solid rock. The sand continues across the border around each monument. Underwater ruins and ocean ruined portals use the same foundation, with their own structure blocks placed afterward.
 

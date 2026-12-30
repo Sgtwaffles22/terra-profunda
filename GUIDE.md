@@ -1,4 +1,4 @@
-# Terra Profunda 4.0.0
+# Terra Profunda · 4.0.0
 
 *From the highest peaks to the darkest depths.*
 
@@ -21,6 +21,8 @@ Looking up in a dark cavern could reveal blue patches from the last surface view
 This change works in existing chunks. It leaves render distances, DH settings, cached terrain, local lighting and world generation unchanged.
 
 ## Sandy foundations · 3.9.3
+
+Version 3.9.3 was originally published as The Long Descent. Its JAR filenames and in-game menu labels retain that name.
 
 New shipwrecks and ocean monuments in Hadal Depths now sit on three layers of sand over solid rock. The sand continues across the border around each monument. Underwater ruins and ocean ruined portals use the same foundation, with their own structure blocks placed afterward.
 

@@ -1,4 +1,6 @@
-# Terra Profunda 4.0.0
+# Terra Profunda · 4.0.0
+
+Version 3.9.3 was originally published as The Long Descent. Its JAR filenames and in-game menu labels retain that name.
 
 ## Cave fog checks
 
