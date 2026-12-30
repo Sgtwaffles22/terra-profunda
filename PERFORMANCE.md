@@ -1,4 +1,10 @@
-# The Long Descent 3.9.0-alpha.13
+# The Long Descent 3.9.0
+
+## 3.9.0 sand and water depth
+
+The ocean tests generated full NeoForge chunks with normal and large oceans. At Y −1728 the two trenches contained 507 columns with three sand blocks over solid rock and five magma vents. The large-ocean basin at Y −1028 had another 256 three-layer sand columns. The water heightmaps matched the designed seafloor. The two border checks examined 993 solid blocks across steep trench walls. The samples cover one test seed.
+
+To repeat the focused checks, set `JAVA_TOOL_OPTIONS=-Ddescentprobe.oceanOnly=true` and run the [build commands](GUIDE.md#building-and-verifying) once with `--test hadal` and again with `--test wide`. The preview and server chunk paths share the same sand placement code.
 
 ## Alpha.13 dive checks
 

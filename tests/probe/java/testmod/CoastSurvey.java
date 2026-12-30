@@ -188,6 +188,17 @@ final class CoastSurvey {
     throw new AssertionError("no submerged ice cap in " + visited + " frozen ocean chunks");
   }
 
+  static boolean checkSand(net.minecraft.world.level.chunk.ChunkAccess chunk,
+      BlockPos.MutableBlockPos p, int x, int bed, int z) {
+    if (chunk.getBlockState(p.set(x, bed, z)).is(Blocks.MAGMA_BLOCK)) return false;
+    for (int d = 0; d < 3; d++)
+      require(chunk.getBlockState(p.set(x, bed - d, z)).is(Blocks.SAND),
+          "missing sand layer " + d + " at " + p);
+    var base = chunk.getBlockState(p.set(x, bed - 3, z));
+    require(base.isSolid() && !base.is(Blocks.SAND), "missing rock below sand " + p);
+    return true;
+  }
+
   private static BlockPos deepWater(ServerLevel l, Climate.Sampler climate, Strata source) {
     BlockPos pit = null, plain = null;
     int basin = HadalOcean.basinFloor(source);
@@ -216,6 +227,7 @@ final class CoastSurvey {
       }
     require(pit != null && plain != null, "missing distinct open ocean and trench sites");
     var chunk = l.getChunkAt(plain);
+    int sandy = 0;
     if (source.flatOceans) {
       var p = new BlockPos.MutableBlockPos();
       for (int x = 0; x < 16; x++)
@@ -224,10 +236,13 @@ final class CoastSurvey {
           require(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) == basin,
               "unexpected raised seabed at " + wx + "," + wz);
           require(chunk.getBlockState(p.set(wx, basin, wz)).isSolid(), "open basin floor " + p);
+          if (checkSand(chunk, p, wx, basin, wz)) sandy++;
           for (int y = basin + 1; y <= 62; y++)
             if (!chunk.getFluidState(p.set(wx, y, wz)).is(FluidTags.WATER))
               throw new AssertionError("gap or raised block " + p);
         }
+      require(sandy > 240, "too few sandy basin columns");
+      System.out.println("PROBE sandy basin columns with three layers on rock=" + sandy);
       System.out.println("PROBE 256 level basin columns " + plain + ", distinct trench " + pit);
     } else {
       int bed = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, 0, 0);

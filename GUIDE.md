@@ -1,12 +1,12 @@
-# The Long Descent 3.9.0-alpha.13
+# The Long Descent 3.9.0
 
-Terrain prerelease for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
+Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
 
-## Alpha.13 deep ocean dives
+## Deep ocean dives
 
-**Start a fresh world or use a backup copy.** Alpha.13 removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
+**Start a fresh world or use a backup copy.** The 3.9 series removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-**Abandoned Mines is optional and separate.** The public Mines 1.2.1 JAR requires terrain alpha.11 and will prevent alpha.13 from starting. Use a fresh instance without Mines, or keep your current setup for worlds that depend on it.
+**Abandoned Mines is optional.** If your world uses it, install [Abandoned Mines 1.3.1](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1) alongside terrain 3.9.0 on the server and every client. Older companion versions can block startup. The dedicated server rail fix is built in.
 
 Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
 
@@ -58,6 +58,8 @@ All nine cave biomes can contain coal, iron, copper, gold, redstone, lapis, diam
 With modded ores enabled, supported imports such as Create zinc use their registered counts, height distributions and vein rules. Automatic imports require ore tags and compatible placement rules. Unknown position filters are skipped. The settings in `config/long-descent-ores.json` still control exclusions and manual entries. Tag-only imports share a fallback attempt budget per 128 blocks. Explicit entries keep their configured attempt counts and bounds.
 
 ## Flat ocean floors
+
+In 3.9.0 a supported Hadal seabed has sand at floor level and the next two blocks below it. The fourth block remains rock. The generator leaves vent blocks and flooded openings intact. Both real terrain and Distant Horizons scratch chunks use this rule. The vanilla seabed setting keeps Minecraft’s terrain. Only newly generated chunks change. Cached distant views can take time to refresh.
 
 Use **Create New World → Hadal Depths** to get the new ocean profile. It works with either Nether option and each ocean size. The regular shoreline and shallow shelf lead to a smooth drop. The deep basin and the deeper trench have level beds. These are default heights with 256 integrated Nether layers.
 
@@ -228,7 +230,7 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.0-alpha.13.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Alpha.11 terrain and settings carry over to alpha.13. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.0.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.0. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 

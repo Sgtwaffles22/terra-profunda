@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 /** Continuous bathymetry sampled on the same four-block lattice as the surface climate. */
 public final class HadalOcean {
   public static final int FLOOR = Depth.HADAL_TOP + 49;
-  private static final int SEA = 63;
+  static final int SEA = 63;
 
   private HadalOcean() {}
 
@@ -382,12 +382,7 @@ public final class HadalOcean {
       if (bed == SEA && toe >= top) continue;
       int bottom = Math.min(top, Math.min(toe, bed)) - 6;
       for (int y = top; y >= bottom; y--) {
-        var block =
-            y == bed
-                ? source.modern
-                    ? Marine.sediment(x0 + x, z0 + z, bed, toe, Strata.climateSalt(climate))
-                    : (bed < -900 ? BASALT : bed < -220 ? TUFF : GRAVEL)
-                : y < -400 ? DEEPSLATE : STONE;
+        var block = y < -400 ? DEEPSLATE : STONE;
         if (!preview) Support.record(c, x, y, z, block.defaultBlockState());
         c.getSection(c.getSectionIndex(y))
             .setBlockState(x, y & 15, z, block.defaultBlockState(), false);
@@ -401,5 +396,6 @@ public final class HadalOcean {
     // flooded passages, arches and vents before lighting and heightmap conversion.
     if (source.modern && lowest <= Marine.HIGHEST_BED)
       Marine.decorate(c, climate, source, beds, footings, preview);
+    Marine.sand(c, beds, preview);
   }
 }

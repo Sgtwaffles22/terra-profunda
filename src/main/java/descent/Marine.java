@@ -13,15 +13,22 @@ final class Marine {
 
   private Marine() {}
 
-  static Block sediment(int x, int z, int y, int toe, long seed) {
-    if (y - toe > 4) return y < -400 ? DEEPSLATE : STONE;
-    long patch = Terrain.hash(seed, x >> 3, y >> 4, z >> 3);
-    int h = y + (int) (patch & 31);
-    if (h > 28) return SAND;
-    if (h > -120) return (patch & 64) == 0 ? CLAY : GRAVEL;
-    if (h > -480) return (patch & 64) == 0 ? TUFF : ANDESITE;
-    if (h > -1000) return (patch & 64) == 0 ? DEEPSLATE : TUFF;
-    return (patch & 64) == 0 ? BASALT : BLACKSTONE;
+  // Apply the cap after flooded passages and vents so a mouth stays open and
+  // gravity blocks always have a solid footing. Never raise the floor.
+  static void sand(ChunkAccess c, int[] beds, boolean preview) {
+    for (int i = 0; i < 256; i++) {
+      int bed = beds[i], x = i & 15, z = i >> 4;
+      if (bed >= HadalOcean.SEA) continue;
+      int depth = 0;
+      for (; depth <= 3; depth++) {
+        int y = bed - depth;
+        var block = c.getSection(c.getSectionIndex(y)).getBlockState(x, y & 15, z).getBlock();
+        if (block != STONE && block != DEEPSLATE && block != TUFF) break;
+      }
+      if (depth == 4) {
+        for (int y = bed; y > bed - 3; y--) write(c, x, y, z, SAND, preview);
+      }
+    }
   }
 
   static void decorate(

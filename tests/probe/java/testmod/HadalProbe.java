@@ -60,7 +60,7 @@ final class HadalProbe {
     // These seed-zero trenches are bare, ice-free sites. Start at the predicted
     // bed, since a stray block in midwater can itself become OCEAN_FLOOR.
     var pos = new BlockPos.MutableBlockPos();
-    int water = 0, features = 0;
+    int water = 0, features = 0, sandColumns = 0;
     for (int x = 0; x < 16; x++)
       for (int z = 0; z < 16; z++) {
         int wx = c.getPos().getMinBlockX() + x, wz = c.getPos().getMinBlockZ() + z;
@@ -68,6 +68,7 @@ final class HadalProbe {
         require(floor >= source.seaFloor() && floor < -1650, "trench fixture moved");
         for (int y = floor; y >= floor - 5; y--)
           require(c.getBlockState(pos.set(wx, y, wz)).isSolid(), "leaking floor " + pos);
+        if (source.flatOceans && CoastSurvey.checkSand(c, pos, wx, floor, wz)) sandColumns++;
         int highest = floor;
         for (int y = floor + 1; y < l.getSeaLevel(); y++) {
           var state = c.getBlockState(pos.set(wx, y, wz));
@@ -85,6 +86,10 @@ final class HadalProbe {
         require(c.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) == highest, "stale floor " + pos);
         require(l.getBiome(pos.set(wx, -1300, wz)).is(BiomeTags.IS_OCEAN), "ocean biome");
       }
+    if (source.flatOceans) {
+      require(sandColumns > 240, "too few sandy trench columns");
+      System.out.println("PROBE sandy trench columns with three layers on rock=" + sandColumns);
+    }
     System.out.println(
         "PROBE 256 deep ocean columns, water=" + water + " supported feature blocks=" + features);
     require(

@@ -16,17 +16,21 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Deep ocean dives · 3.9.0-alpha.13
+## Sandy ocean floors · 3.9.0
 
-[Download the alpha.13 JAR](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.0-alpha.13/the-long-descent-1.21.1-3.9.0-alpha.13.jar) · [Prerelease notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.0-alpha.13) · [Stable 3.8.2](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.8.2)
+[Download The Long Descent 3.9.0](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.0/the-long-descent-1.21.1-3.9.0.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.0)
 
-**Start a fresh world or use a backup copy.** Alpha.13 removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
+New Hadal Depths ocean floors have **three blocks of sand over solid rock**. The sand replaces the upper rock layers, so water depth stays the same. Vents, underwater openings and structures keep their own materials. Explore new chunks to see the change. Existing chunks keep their previous ocean floor.
+
+**World compatibility.** Worlds on the 3.9 terrain series keep their settings. The 3.9 series removed the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
+
+## Deep ocean dives
 
 In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks down, unlit water is nearly black. Light sources still work, and Night Vision or Conduit Power reduces the added darkness. Stay at least 160 blocks down for 12–30 seconds to hear a distant groan. The call is ambient and supports subtitles.
 
 **Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
-**Abandoned Mines is optional and separate.** The public Mines 1.2.1 JAR requires terrain alpha.11 and will prevent alpha.13 from starting. Use a fresh instance without Mines, or keep your current setup for worlds that depend on it.
+**Abandoned Mines is optional.** If your world uses it, install [Abandoned Mines 1.3.1](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1) alongside terrain 3.9.0 on the server and every client. Older companion versions can block startup. The dedicated server rail fix is built in.
 
 ## Start a world
 
