@@ -1,4 +1,10 @@
-# The Long Descent 3.9.1
+# The Long Descent 3.9.2
+
+## Frozen ocean checks
+
+Run `--test runtime --renderer` with the [build instructions](GUIDE.md#building-and-verifying) to check ice cover, submerged ice, magma inclusions, dry openings and the camera at boat and flight heights. Ice can interrupt an individual tint layer. When the water resumes, lower layers can draw again. Only uninterrupted water allows the renderer to skip deep sections. The scan still stops at the configured depth.
+
+A separate headless replay of 289 frozen and cold ocean chunks at the default 96-block depth covered 73,984 columns. In 3.9.1, the renderer skipped 7,592 backdrop faces under ice and 68,328 tint faces. The counts fell to zero in 3.9.2. Both builds marked the same 189 chunks as uninterrupted water. This checks generated geometry without a GPU. The private replay data is excluded from the packages.
 
 ## Integrated Nether light checks
 

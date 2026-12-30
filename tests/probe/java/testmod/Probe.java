@@ -93,6 +93,7 @@ public class Probe {
     }
     if (Boolean.getBoolean("descentprobe.runtime")) {
       DiveColumnProbe.run(l);
+      IceMaskProbe.run(l);
       VerticalProbe.run(l);
       LightProbe.run(l);
       return;

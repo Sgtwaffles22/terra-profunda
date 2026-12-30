@@ -16,9 +16,15 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Integrated Nether lighting · 3.9.1
+## Frozen ocean visibility · 3.9.2
 
-[Download The Long Descent 3.9.1](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.1/the-long-descent-1.21.1-3.9.1.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.1)
+[Download The Long Descent 3.9.2](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.2/the-long-descent-1.21.1-3.9.2.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.2)
+
+In 3.9.1, looking down from a boat or flying over a frozen ocean could reveal bright streaks in the water. The renderer skipped the entire column beneath each iceberg. It now draws the deep ocean backdrop and tint wherever open water resumes below the ice. Actual openings, solid floors and the ice itself stay visible.
+
+This applies to existing chunks without changing terrain or requiring a cache reset. To test, look down at an angle beside an iceberg in a deep ocean. Move past it in a boat, then dive to check that the underwater view returns.
+
+## Integrated Nether lighting · 3.9.1
 
 The integrated Nether keeps the Overworld’s light response when you cross its upper boundary. Dark corners stay dark, local lights still illuminate blocks and the Nether fog still appears. The separate Nether dimension keeps its own lighting. This client fix applies in existing chunks without regenerating terrain or clearing caches.
 
@@ -34,7 +40,7 @@ In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks 
 
 **Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
-**Abandoned Mines is optional.** If your world uses it, install the separate [Abandoned Mines 1.3.1-local.391](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1-local.391) alongside terrain 3.9.1 on the server and every client. The original Mines 1.3.1 version check rejects terrain 3.9.1.
+**Abandoned Mines is optional.** If your world uses Mines, install the separate [Abandoned Mines 1.3.2-local.392](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.2-local.392) with terrain 3.9.2 on the server and each client. The original Mines 1.3.2 only accepts terrain versions through 3.9.1.
 
 ## Start a world
 

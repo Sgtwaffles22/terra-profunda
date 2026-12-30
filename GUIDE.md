@@ -1,6 +1,12 @@
-# The Long Descent 3.9.1
+# The Long Descent 3.9.2
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
+
+## Frozen ocean visibility · 3.9.2
+
+In 3.9.1, looking down from a boat or flying over a frozen ocean could reveal bright streaks in the water. The renderer skipped the entire column beneath each iceberg. It now draws the deep ocean backdrop and tint wherever open water resumes below the ice. Actual openings, solid floors and the ice itself stay visible.
+
+This applies to existing chunks without changing terrain or requiring a cache reset. To test, look down at an angle beside an iceberg in a deep ocean. Move past it in a boat, then dive to check that the underwater view returns.
 
 ## Integrated Nether lighting · 3.9.1
 
@@ -10,7 +16,7 @@ The integrated Nether keeps the Overworld’s light response when you cross its 
 
 **Start a fresh world or use a backup copy.** The 3.9 series removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-**Abandoned Mines is optional.** If your world uses it, install the separate [Abandoned Mines 1.3.1-local.391](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.1-local.391) alongside terrain 3.9.1 on the server and every client. The original Mines 1.3.1 version check rejects terrain 3.9.1.
+**Abandoned Mines is optional.** If your world uses Mines, install the separate [Abandoned Mines 1.3.2-local.392](https://github.com/Sgtwaffles22/abandoned-mines/releases/tag/v1.3.2-local.392) with terrain 3.9.2 on the server and each client. The original Mines 1.3.2 only accepts terrain versions through 3.9.1.
 
 Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
 
@@ -234,7 +240,7 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.1.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.1. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.2.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.2. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 

@@ -2,7 +2,10 @@ package descent;
 
 import java.util.Arrays;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Top-facing occlusion only. The mask never replaces water or a real ocean floor. */
@@ -98,6 +101,11 @@ public final class OceanMask {
 
     boolean water(int x, int y, int z);
 
+    // A floating cap can hide water directly below it without blocking an angled view.
+    default boolean iceberg(int x, int y, int z) {
+      return false;
+    }
+
     default boolean allWater(int sectionY) {
       return false;
     }
@@ -131,6 +139,22 @@ public final class OceanMask {
                 .is(FluidTags.WATER);
           }
 
+          private BlockState state(int x, int y, int z) {
+            return chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x, y & 15, z);
+          }
+
+          public boolean iceberg(int x, int y, int z) {
+            var block = state(x, y, z);
+            if (block.is(BlockTags.ICE) || block.is(Blocks.FROSTED_ICE)) return true;
+            // A magma pocket can interrupt an iceberg. Never bridge a bare vent or floor.
+            if (!block.is(Blocks.MAGMA_BLOCK)) return false;
+            for (int dy = 1; dy <= 2; ++dy) {
+              if (y + dy <= TOP && state(x, y + dy, z).is(BlockTags.ICE)) return true;
+              if (y >= dy && state(x, y - dy, z).is(BlockTags.ICE)) return true;
+            }
+            return false;
+          }
+
           public boolean allWater(int sectionY) {
             var section = chunk.getSection(chunk.getSectionIndex(sectionY << 4));
             return !section.getStates().maybeHas(s -> !s.getFluidState().is(FluidTags.WATER));
@@ -144,8 +168,8 @@ public final class OceanMask {
   }
 
   public static OceanMask sample(Sample s, Visibility view) {
-    // Start with one bit per ocean column. A gap permanently clears that bit
-    // for all deeper layers. A uniform water section costs one palette check.
+    // Each bit tracks a column that can still have open water below it. A dry gap
+    // or the seabed stops it permanently. Ice only interrupts the faces it occupies.
     int[] wet = null;
     for (int v = 0; v < 16; v += 4)
       for (int u = 0; u < 16; u += 4) {
@@ -156,32 +180,44 @@ public final class OceanMask {
     if (wet == null) return EMPTY;
     int[] rows = null;
     int layer = LAYERS - 1;
+    boolean hasIce = false;
     for (int y = TOP; y >= view.bottom(); ) {
       boolean uniform = s.allWater(y >> 4);
       int end = Math.max(view.bottom(), y & ~15);
       for (; y >= end; y--) {
-        if (!uniform) {
+        boolean emit = y == view.y(layer);
+        if (emit && rows == null) rows = new int[16 * LAYERS];
+        if (uniform) {
+          if (emit) System.arraycopy(wet, 0, rows, 16 * layer, 16);
+        } else {
           int any = 0;
           for (int z = 0; z < 16; z++) {
+            int ice = 0;
             for (int bits = wet[z]; bits != 0; bits &= bits - 1) {
               int x = Integer.numberOfTrailingZeros(bits);
-              if (!s.water(x, y, z)) wet[z] &= ~(1 << x);
+              if (s.water(x, y, z)) continue;
+              if (y >= 0 && s.iceberg(x, y, z)) {
+                ice |= 1 << x;
+                hasIce = true;
+              } else wet[z] &= ~(1 << x);
             }
+            if (emit) rows[16 * layer + z] = wet[z] & ~ice;
             any |= wet[z];
           }
           if (any == 0) return rows == null ? EMPTY : new OceanMask(rows);
         }
-        if (y != view.y(layer)) continue;
-        if (rows == null) rows = new int[16 * LAYERS];
-        System.arraycopy(wet, 0, rows, 16 * layer--, 16);
+        if (emit) --layer;
       }
     }
+    // FULL also authorizes section culling. Even a fully backed iceberg needs
+    // native geometry, including when it freezes or thaws between scans.
+    if (hasIce) return new OceanMask(rows);
     for (int row : wet) if (row != 65535) return new OceanMask(rows);
     return FULL;
   }
 
   public boolean same(OceanMask other) {
-    return this == other || Arrays.equals(rows, other.rows);
+    return this == other || (this != FULL && other != FULL && Arrays.equals(rows, other.rows));
   }
 
   // Merge identical adjacent scan lines, then emit each contiguous run once.
