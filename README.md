@@ -4,7 +4,7 @@
 
 **Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21**
 
-[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Clean source ZIP](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-3.9.3-source.zip) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
+[Releases](https://github.com/Sgtwaffles22/the-long-descent/releases) · [Report an issue](https://github.com/Sgtwaffles22/the-long-descent/issues)
 
 Descend from the Overworld through nine cave biomes, underground rivers and huge ocean trenches to the Abyss at Y −2032. The Long Descent focuses on world generation and exploration, with configurable geology, deep oceans and the option to place the Nether beneath the Overworld.
 
@@ -16,9 +16,19 @@ Descend from the Overworld through nine cave biomes, underground rivers and huge
 - **Ore generation:** vanilla minerals throughout the deep cave region, with optional compatible ores from other mods.
 - **Rendering:** optional Distant Horizons and Sodium support for exploring unusually tall worlds.
 
-## Sandy foundations · 3.9.3
+## Separate mine generation · 3.9.5
 
-[Download The Long Descent 3.9.3](https://github.com/Sgtwaffles22/the-long-descent/releases/download/v3.9.3/the-long-descent-1.21.1-3.9.3.jar) · [Release notes](https://github.com/Sgtwaffles22/the-long-descent/releases/tag/v3.9.3)
+[Descent Mines](https://github.com/Sgtwaffles22/abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
+
+Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Descent Mines installed on the server and clients for worlds that use its blocks or entities.
+
+## Underground visibility with Distant Horizons · 3.9.4
+
+Looking up in a dark cavern could reveal blue patches from the last surface view. The client now keeps the black distance fade in enclosed, dry caves and the integrated Nether. It skips Distant Horizons 3.5.0 terrain, fog and surface blending there. Surface rendering returns automatically when you leave the cave.
+
+This change works in existing chunks. It leaves render distances, DH settings, cached terrain, local lighting and world generation unchanged.
+
+## Sandy foundations · 3.9.3
 
 New shipwrecks and ocean monuments in Hadal Depths now sit on three layers of sand over solid rock. The sand continues across the border around each monument. Underwater ruins and ocean ruined portals use the same foundation, with their own structure blocks placed afterward.
 
@@ -46,7 +56,7 @@ In a Hadal Depths ocean, the first 24 blocks of water stay clear. At 224 blocks 
 
 **Dive fade** and **Deep calls** can be switched off independently under **Mods → The Long Descent → Config**. Use Minecraft’s Ambient/Environment volume to adjust the call.
 
-**Abandoned Mines is optional.** Version 1.3.4 supports terrain 3.9.3. If you use Mines, keep the companion separate and use matching versions on the server and each client.
+**Abandoned Mines is optional.** Version 1.4.0-beta.1 supports terrain 3.9.5. If you use Mines, keep the companion separate and use matching versions on the server and each client.
 
 ## Start a world
 

@@ -1,6 +1,18 @@
-# The Long Descent 3.9.3
+# The Long Descent 3.9.5
 
 Terrain release for Minecraft Java 1.21.1, NeoForge 21.1.269 and Java 21.
+
+## Separate mine generation · 3.9.5
+
+[Descent Mines](https://github.com/Sgtwaffles22/abandoned-mines) owns Pine Hollow, Copper Crown, The Drowned Works, their lifts and railways, and the `/descent locate mine` command. The terrain core no longer runs the legacy rail clearance check or exposes the old `Links.Transport` API. Add-ons that used that API need an update.
+
+Vanilla mineshafts, ore distribution and natural cave shafts are unchanged. Keep Descent Mines installed on the server and clients for worlds that use its blocks or entities.
+
+## Underground visibility with Distant Horizons · 3.9.4
+
+Looking up in a dark cavern could reveal blue patches from the last surface view. The client now keeps the black distance fade in enclosed, dry caves and the integrated Nether. It skips Distant Horizons 3.5.0 terrain, fog and surface blending there. Surface rendering returns automatically when you leave the cave.
+
+This change works in existing chunks. It leaves render distances, DH settings, cached terrain, local lighting and world generation unchanged.
 
 ## Sandy foundations · 3.9.3
 
@@ -22,7 +34,7 @@ The integrated Nether keeps the Overworld’s light response when you cross its 
 
 **Start a fresh world or use a backup copy.** The 3.9 series removes the custom ores, equipment and caches from 3.8.2. Saving an older world can permanently remove those blocks and items.
 
-**Abandoned Mines is optional.** Version 1.3.4 supports terrain 3.9.3. If you use Mines, keep the companion separate and use matching versions on the server and each client.
+**Abandoned Mines is optional.** Version 1.4.0-beta.1 supports terrain 3.9.5. If you use Mines, keep the companion separate and use matching versions on the server and each client.
 
 Open **Mods → The Long Descent → Config**. Both new controls start on. Select **Done** to save them independently.
 
@@ -246,7 +258,7 @@ Underground biomes, caves, fault systems, resources and the optional integrated 
 
 ## Installation
 
-With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.3.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.2. For startup benchmarks, use a fresh world to avoid warm cache effects.
+With Minecraft and any server closed, replace the previous mod file with **the-long-descent-1.21.1-3.9.5.jar**. Keep one copy on each side. The same mod ID, `descent`, is used. Remove the obsolete standalone `descent_horizons` companion if present. Keep Distant Horizons and Sodium installed separately for their features. Earlier 3.9 terrain and settings carry over to 3.9.5. For startup benchmarks, use a fresh world to avoid warm cache effects.
 
 ## In game
 
@@ -269,4 +281,4 @@ From the project root, run
 python3 build.py "$LIBS" --client "$DESCENT_CLIENT" --patched-client "$NEOFORGE_CLIENT" --dh "$DESCENT_DH"
 ```
 
-The build writes `build/the-long-descent-1.21.1-3.9.3.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.
+The build writes `build/the-long-descent-1.21.1-3.9.5.jar`. You can also export the three JAR variables and run `python3 build.py "$LIBS"`. Distant Horizons remains optional for players.

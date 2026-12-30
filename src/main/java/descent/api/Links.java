@@ -10,10 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.trading.MerchantOffers;
-import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Optional services. Providers install their own callbacks at mod construction. Only Minecraft
@@ -54,20 +51,6 @@ public final class Links {
 
     void defendAgainst(BlockPos pos, UUID guard, UUID player);
   }
-
-  public interface Transport {
-    void dispatch(ServerPlayer p, BlockPos home, int job);
-
-    void price(ServerLevel l, BlockPos home, MerchantOffers offers);
-
-    BlockState track(BlockState state);
-
-    BlockState outlet(BlockState state);
-
-    void station(WorldGenLevel level, BlockPos pos, boolean dir);
-  }
-
-  public static volatile Transport transport;
 
   public interface Log {
     CompoundTag read(ServerPlayer p);

@@ -10,6 +10,7 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.*;
 import com.seibel.distanthorizons.core.config.Config;
 import com.seibel.distanthorizons.core.config.types.ConfigEntry;
 import descent.DistantWork;
+import descent.NetherView;
 import descent.HorizonOptions;
 import descent.HorizonProgress;
 import java.util.*;
@@ -44,7 +45,18 @@ public final class DhAdapter implements Horizons.Bridge {
                 if (Horizons.skip()) e.cancelEvent();
               }
             });
-    if (!normal.success || !deferred.success)
+    // Guard the post-process separately. Do not apply optional LOD culling
+    // rules here: ocean views still need their normal fog.
+    var fog =
+        DhApiEventRegister.on(
+            DhApiBeforeFogRenderEvent.class,
+            new DhApiBeforeFogRenderEvent() {
+              public void beforeRender(
+                  DhApiCancelableEventParam<DhApiBeforeFogRenderEvent.EventParam> e) {
+                if (NetherView.cavern()) e.cancelEvent();
+              }
+            });
+    if (!normal.success || !deferred.success || !fog.success)
       throw new IllegalStateException("DH rejected render listeners");
   }
 

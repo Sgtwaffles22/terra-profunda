@@ -1,4 +1,8 @@
-# The Long Descent 3.9.3
+# The Long Descent 3.9.5
+
+## Cave fog checks
+
+Look upward in an enclosed dry cave with DH rendering enabled, vanilla fog disabled in DH and the double-pass fade selected. Compare a nearby light with a second light beyond the visible range. The first should stay visible and the second should fade to black. Check again inside the integrated Nether, then return to daylight and verify the distant view comes back without changing DH settings.
 
 ## Seabed structure checks
 
