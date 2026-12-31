@@ -67,6 +67,16 @@ public final class HadalOcean {
     double distance = Coastline.distance(climate, x, z, flat != null);
     if (distance <= 100) return SEA;
     long seed = Strata.climateSalt(climate);
+    // Even the widest configured shelf ends before distance 400. Skip shelf noise
+    // in the basin, and defer ridge noise until a trench is actually possible.
+    if (flat != null && distance >= 400) {
+      int plain = basinFloor(flat);
+      double t = g.scale(Geology.Field.TRENCHES);
+      if (distance <= 448 || t <= 0) return plain;
+      double fault = Math.abs(noise(seed + 5, x, z, 380) + .08 * noise(seed, x, z, 104));
+      double depth = smooth((distance - 448) / 80.) * smooth((.16 * t - fault) / (.11 * t));
+      return plain + (int) Math.round(depth * (flat.seaFloor() - plain));
+    }
     double detail = noise(seed, x, z, 36);
     double ridge = noise(seed, x, z, 104);
     double width = distance < (flat == null ? 384 : 400) ? Coastline.width(climate, x, z) : 1;
@@ -81,11 +91,7 @@ public final class HadalOcean {
       // Neither bed gets post-interpolation hills, canyons, seamounts or ridges.
       int plain = basinFloor(flat);
       if (slope < 1) return (int) Math.round(62 - shelf + (plain - 62 + shelf) * smooth(slope));
-      double t = g.scale(Geology.Field.TRENCHES);
-      if (distance <= 448 || t <= 0) return plain;
-      double fault = Math.abs(noise(seed + 5, x, z, 380) + .08 * ridge);
-      double depth = smooth((distance - 448) / 80.) * smooth((.16 * t - fault) / (.11 * t));
-      return plain + (int) Math.round(depth * (flat.seaFloor() - plain));
+      return plain;
     }
     double drop =
         .37 * smooth(slope / .33)
@@ -147,12 +153,52 @@ public final class HadalOcean {
   static int node(Climate.Sampler climate, int x, int z, Strata source) {
     if (source == null || !source.modern) return floor(climate, x, z);
     if (source.options.depth() == 0) return SEA;
-    var depths = descenthorizons.Fields.forSampler(climate).forSource(source);
+    var fields = descenthorizons.Fields.forSampler(climate);
+    var depths = fields.forSource(source);
     int bed = depths.get(x, z);
     if (bed != descenthorizons.Fields.Grid.MISS) return bed;
-    bed = shape(climate, x, z, source);
+    if (source.smoothShelves) {
+      var raw = fields.rawBed;
+      bed = rawNode(raw, climate, x, z, source);
+      int plain = basinFloor(source);
+      if (bed < 0 && bed > plain) {
+        int center = bed;
+        bed =
+            Shelf.smooth(
+                bed,
+                plain,
+                rawNode(raw, climate, x - 4, z, source),
+                rawNode(raw, climate, x + 4, z, source),
+                rawNode(raw, climate, x, z - 4, source),
+                rawNode(raw, climate, x, z + 4, source),
+                rawNode(raw, climate, x - 8, z, source),
+                rawNode(raw, climate, x + 8, z, source),
+                rawNode(raw, climate, x, z - 8, source),
+                rawNode(raw, climate, x, z + 8, source));
+        if (source.blended)
+          bed = Shelf.blend(center, bed, plain,
+              rawNode(raw, climate, x - 16, z, source),
+              rawNode(raw, climate, x + 16, z, source),
+              rawNode(raw, climate, x, z - 16, source),
+              rawNode(raw, climate, x, z + 16, source),
+              rawNode(raw, climate, x - 12, z - 12, source),
+              rawNode(raw, climate, x + 12, z - 12, source),
+              rawNode(raw, climate, x - 12, z + 12, source),
+              rawNode(raw, climate, x + 12, z + 12, source));
+      }
+    } else bed = shape(climate, x, z, source);
     depths.put(x, z, bed);
     return bed;
+  }
+
+  private static int rawNode(
+      descenthorizons.Fields.Grid raw, Climate.Sampler climate, int x, int z, Strata source) {
+    int h = raw.get(x, z);
+    if (h == descenthorizons.Fields.Grid.MISS) {
+      h = shape(climate, x, z, source);
+      raw.put(x, z, h);
+    }
+    return h;
   }
 
   private static int shape(Climate.Sampler climate, int x, int z, Strata source) {
@@ -169,11 +215,15 @@ public final class HadalOcean {
 
   public static int seabed(Climate.Sampler climate, int x, int z, Strata source) {
     int u = x & ~3, v = z & ~3;
+    // Most rough DH samples fall exactly on the four-block lattice.
+    // Do not evaluate coast and trench fields with zero interpolation weight.
+    int a = node(climate, u, v, source);
+    if (x == u && z == v) return a;
     return interpolate(
-        node(climate, u, v, source),
-        node(climate, u + 4, v, source),
-        node(climate, u, v + 4, source),
-        node(climate, u + 4, v + 4, source),
+        a,
+        x == u ? 0 : node(climate, u + 4, v, source),
+        z == v ? 0 : node(climate, u, v + 4, source),
+        x == u || z == v ? 0 : node(climate, u + 4, v + 4, source),
         x & 3,
         z & 3);
   }
@@ -230,12 +280,17 @@ public final class HadalOcean {
       throw new IllegalArgumentException("Expected a scratch chunk");
     var climate = random.sampler();
     int x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
-    boolean ocean = false;
-    for (int i = 0; i < 16; i++)
-      if (c.getNoiseBiome((x0 >> 2) + (i & 3), 15, (z0 >> 2) + (i >> 2)).is(BiomeTags.IS_OCEAN)) {
-        ocean = true;
-        break;
-      }
+    // Read each saved sea-level biome once. Keep the exact holder for the biome fill.
+    var seaBiomes =
+        new java.util.ArrayList<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>(
+            16);
+    int wet = 0;
+    for (int i = 0; i < 16; i++) {
+      var biome = c.getNoiseBiome((x0 >> 2) + (i & 3), 15, (z0 >> 2) + (i >> 2));
+      seaBiomes.add(biome);
+      if (biome.is(BiomeTags.IS_OCEAN)) wet |= 1 << i;
+    }
+    boolean ocean = wet != 0;
     // Include the dry side of an ocean biome boundary in the wall pass.
     for (int i = 0; i < 4 && !ocean; i++) {
       int qx = x0 >> 2, qz = z0 >> 2;
@@ -266,22 +321,31 @@ public final class HadalOcean {
     for (int i = 0; i < 256; i++) {
       int x = i & 15, z = i >> 4;
       int y = sample(grid, x, z);
-      if (y < SEA && c.getNoiseBiome((x0 + x) >> 2, 15, (z0 + z) >> 2).is(BiomeTags.IS_OCEAN)) {
+      if (y < SEA && (wet & (1 << ((x >> 2) + (z & 12)))) != 0) {
         int old = c.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-        boolean frozen =
+        boolean checkCap =
             source.flatOceans
-                && y < 0
+                // A 48-block drop can still have a positive floor (up to Y 14).
+                && (y < 0 || (old >= waterline && OceanIslet.deepEnough(source, y)))
                 && old >= 0
                 && (old >= waterline
                     || c.getBlockState(pos.set(x0 + x, old, z0 + z)).is(PACKED_ICE));
-        if (frozen) {
+        if (checkCap) {
           int limit = iceCeiling(c, pos, x0 + x, z0 + z);
+          // Ice on dry land can raise the heightmap above the native cap. Keep
+          // the ice and test the land underneath, as in the seeded survey.
+          int cap = old;
+          if (source.refined && limit == Integer.MIN_VALUE) {
+            while (cap >= waterline
+                && c.getBlockState(pos.set(x0 + x, cap, z0 + z))
+                    .is(net.minecraft.tags.BlockTags.ICE)) cap--;
+          }
           if (limit == Integer.MIN_VALUE
-              && old >= waterline
-              && OceanIslet.remove(generator, random, source, x0 + x, z0 + z, old, y)) {
+              && cap >= waterline
+              && OceanIslet.remove(generator, random, source, x0 + x, z0 + z, cap, y)) {
             // Clear the exposed cap through ProtoChunk to update both WG heightmaps.
             // The bulk pass below stops just short of the original waterline.
-            for (int h = old; h >= waterline; h--)
+            for (int h = cap; h >= waterline; h--)
               c.setBlockState(
                   pos.set(x0 + x, h, z0 + z),
                   (h == waterline ? WATER : AIR).defaultBlockState(),
@@ -339,7 +403,7 @@ public final class HadalOcean {
             (qx, qy, qz, s) -> {
               int x = (qx & 3) * 4 + 2, z = (qz & 3) * 4 + 2;
               return qy * 4 + 2 >= beds[z * 16 + x]
-                  ? c.getNoiseBiome(qx, 15, qz)
+                  ? seaBiomes.get((qx & 3) + 4 * (qz & 3))
                   : current.getNoiseBiome(qx & 3, qy & 3, qz & 3);
             },
             climate,

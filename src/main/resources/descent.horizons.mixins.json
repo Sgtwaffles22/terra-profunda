@@ -7,6 +7,10 @@
   "client": ["CavernFogMixin", "CavernFadeMixin"],
   "mixins": [
     "HeightMixin",
+    "MapAccess",
+    "DetailHeightsMixin",
+    "FeatureHeightsMixin",
+    "PreviewNeighborsMixin",
     "DetailSurfaceMixin",
     "SurfaceClimateMixin",
     "SurfaceAirMixin",
@@ -24,6 +28,7 @@
     "OceanSectionMixin",
     "OceanColumnMixin",
     "VerticalMergeMixin",
+    "VerticalColumnMixin",
     "DirectionMixin"
   ],
   "injectors": {

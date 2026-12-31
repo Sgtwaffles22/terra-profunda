@@ -22,6 +22,14 @@ public final class OceanColumns implements AutoCloseable {
   private final int zero, surface;
   private LongArrayList scratch;
   private boolean affected;
+  private MeshFilters filters;
+
+  public static MeshFilters filters() {
+    var mesh = ACTIVE.get();
+    if (mesh == null) return null;
+    if (mesh.filters == null) mesh.filters = new MeshFilters();
+    return mesh.filters;
+  }
 
   private OceanColumns(Level world) {
     previous = ACTIVE.get();
@@ -44,6 +52,10 @@ public final class OceanColumns implements AutoCloseable {
   public void close() {
     if (previous == null) ACTIVE.remove();
     else ACTIVE.set(previous);
+  }
+
+  public static boolean active() {
+    return ACTIVE.get() != null;
   }
 
   public int mode() {

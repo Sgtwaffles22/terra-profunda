@@ -35,14 +35,25 @@ public final class HadalStructures {
   // native floor. Below vanilla rock, only check for land piercing the surface.
   private static int bedAt(GenerationContext ctx, int x, int z, int planned) {
     int natural =
-        ctx.chunkGenerator()
-                .getBaseHeight(
-                    x,
-                    z,
-                    Heightmap.Types.OCEAN_FLOOR_WG,
-                    planned < -64 ? WATERLINE : SHELF,
-                    ctx.randomState())
-            - 1;
+        planned < -64
+                && ctx.chunkGenerator()
+                    instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise
+            ? OceanIslet.waterline(noise, ctx.randomState(), x, z)
+            : ctx.chunkGenerator()
+                    .getBaseHeight(
+                        x,
+                        z,
+                        Heightmap.Types.OCEAN_FLOOR_WG,
+                        planned < -64 ? WATERLINE : SHELF,
+                        ctx.randomState())
+                - 1;
+    if (natural >= 62
+        && ctx.biomeSource() instanceof Strata source
+        && source.refined
+        && ctx.chunkGenerator()
+            instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator
+        && OceanIslet.remove(generator, ctx.randomState(), source, x, z, natural, planned))
+      return planned;
     return natural >= 62 ? 63 : Math.min(planned, natural);
   }
 
@@ -123,8 +134,10 @@ public final class HadalStructures {
         ruin
             || structure == registry.get(BuiltinStructures.SHIPWRECK)
             || structure == registry.get(BuiltinStructures.RUINED_PORTAL_OCEAN);
-    if (!seabed && !monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure)
-      return Optional.of(stub);
+    if (!seabed && !monument && registry.get(BuiltinStructures.TRIAL_CHAMBERS) != structure) {
+      if (structure == registry.get(BuiltinStructures.SHIPWRECK_BEACHED)) return Optional.of(stub);
+      return SurfaceFoundations.check(structure, ctx, stub, source);
+    }
     if (source.options.depth() == 0 && (seabed || monument)) return Optional.of(stub);
     var builder = stub.getPiecesBuilder();
     if (builder.isEmpty()) return Optional.empty();

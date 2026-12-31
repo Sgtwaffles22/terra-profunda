@@ -2,6 +2,7 @@ package descenthorizons.mixin;
 
 import com.seibel.distanthorizons.core.util.RenderDataPointReducingList;
 import descenthorizons.VerticalMerge;
+import descenthorizons.SizeOrder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +15,11 @@ abstract class VerticalMergeMixin {
   @Shadow
   private int tryMergeStep1(int node, boolean backwards) {
     throw new AssertionError();
+  }
+
+  @Inject(method = "sortBySize", at = @At("HEAD"), cancellable = true)
+  private void descentHorizons$sizeKeys(int count, CallbackInfo callback) {
+    if (SizeOrder.sort((RenderDataPointReducingList) (Object) this, count)) callback.cancel();
   }
 
   @Inject(method = "sortByPosition", at = @At("HEAD"), cancellable = true)

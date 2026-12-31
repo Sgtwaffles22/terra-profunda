@@ -73,7 +73,10 @@ abstract class HeightMixin {
         descentHorizons$coast =
             new DhRoughSurfaceDensitySampler_neoforge(state, state.router().finalDensity());
         descentHorizons$sea = generator.getSeaLevel();
-        if (source.flatOceans && source.options.depth() != 0 && min < 62 && max > 70) {
+        if (source.flatOceans
+            && source.options.depth() != 0
+            && min < 62
+            && max > descent.OceanIslet.maxTop(source) + 1) {
           descentHorizons$generator = generator;
           descentHorizons$state = state;
         }
@@ -113,12 +116,13 @@ abstract class HeightMixin {
     }
     // Suppress a rough dry cap only when native terrain confirms that
     // entire island will be flooded. Use a submerged height in DH's range.
-    if (descentHorizons$generator != null && y >= 63 && y <= 70) {
+    if (descentHorizons$generator != null
+        && y >= 63
+        && y
+            <= descent.OceanIslet.maxTop((Strata) descentHorizons$generator.getBiomeSource()) + 1) {
       var source = (Strata) descentHorizons$generator.getBiomeSource();
       var climate = descentHorizons$state.sampler();
-      if (source
-              .getNoiseBiome(x >> 2, 15, z >> 2, climate)
-              .is(net.minecraft.tags.BiomeTags.IS_OCEAN)
+      if (descent.OceanIslet.oceanAt(descentHorizons$generator, descentHorizons$state, x, z)
           && descent.OceanIslet.remove(
               descentHorizons$generator,
               descentHorizons$state,

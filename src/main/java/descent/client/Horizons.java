@@ -26,9 +26,13 @@ public final class Horizons {
   private static Bridge bridge;
   private static boolean installed, failed;
   private static HorizonOptions settings = HorizonOptions.DEFAULT;
-  private static int ticks, recovery, fps;
+  private static int ticks, fps;
+  private static final DistantWork.TravelPressure travelPressure = new DistantWork.TravelPressure();
+  // Check both live and recently completed integrated ticks as well as the smoothed average.
+  // Never read chunk state or wait on the server from the client thread.
+  private static final DistantWork.TickPressure lag = new DistantWork.TickPressure();
   private static double lastX, lastY, lastZ, mspt;
-  private static boolean pressure, closed, active, first = true;
+  private static boolean pressure, spike, closed, active, first = true;
   private static long worldTick;
   private static ClientLevel world;
   private static int maskDepth;
@@ -46,6 +50,10 @@ public final class Horizons {
             .orElse(false);
     if (!installed) return;
     NeoForge.EVENT_BUS.addListener(Horizons::tick);
+    NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) ->
+        lag.begin(System.nanoTime()));
+    NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) ->
+        lag.end(System.nanoTime()));
     NeoForge.EVENT_BUS.addListener(Horizons::hud);
     NeoForge.EVENT_BUS.addListener(Horizons::logout);
   }
@@ -71,9 +79,11 @@ public final class Horizons {
     active = false;
     closed = false;
     world = null;
-    pressure = false;
+    lag.reset();
+    pressure = spike = false;
     first = true;
-    ticks = recovery = 0;
+    ticks = 0;
+    travelPressure.reset();
     reason = "open";
     if (bridge != null)
       try {
@@ -82,6 +92,14 @@ public final class Horizons {
         failed = true;
         LogUtils.getLogger().warn("Cannot release DH overrides", e);
       }
+  }
+
+  static boolean spike() {
+    return lag.spike(System.nanoTime());
+  }
+
+  static boolean easeDetail() {
+    return lag.easeDetail(System.nanoTime());
   }
 
   static boolean busy(int target, int fps, double mspt, double movement) {
@@ -100,8 +118,11 @@ public final class Horizons {
     // The water limit is independent of graphics overrides and local generation budgets.
     var cam = mc.gameRenderer.getMainCamera();
     if (cam.isInitialized())
-      OceanView.update(mc.level, settings.oceanFloorLimit(),
-          cam.getFluidInCamera() == FogType.NONE, cam.getPosition().y);
+      OceanView.update(
+          mc.level,
+          settings.oceanFloorLimit(),
+          cam.getFluidInCamera() == FogType.NONE,
+          cam.getPosition().y);
     else OceanView.clear();
     if (failed) return;
     maskDepth = VerticalRender.visibility().depth();
@@ -127,7 +148,8 @@ public final class Horizons {
       boolean stress =
           settings.throttle()
               && !first
-              && busy(settings.target(), fps, mspt, dx * dx + dy * dy + dz * dz);
+              && (busy(settings.target(), fps, mspt, dx * dx + dy * dy + dz * dz)
+                  || (local && lag.busy(System.nanoTime())));
       boolean fresh = first;
       if (local && !first && !mc.isPaused()) DistantWork.travel(server.overworld(), dx, dz);
       else DistantWork.travel(null, 0, 0);
@@ -135,14 +157,26 @@ public final class Horizons {
       lastY = p.y;
       lastZ = p.z;
       first = false;
+      boolean wasArriving = HorizonProgress.arriving();
       boolean previous = pressure;
-      if (stress) recovery = 80;
-      else if (recovery > 0) recovery--;
-      pressure = settings.throttle() && recovery > 0;
+      pressure =
+          travelPressure.tick(
+              local && settings.throttle(),
+              mc.isPaused(),
+              stress,
+              fresh ? 0 : dx * dx + dy * dy + dz * dz);
       if (local) {
-        HorizonProgress.tick(server.overworld(), p.x, p.z, cam.getYRot(),
-            fresh ? 0 : dx, fresh ? 0 : dz, mc.options.getEffectiveRenderDistance(),
-            bridge.distance(), pressure, mc.isPaused());
+        HorizonProgress.tick(
+            server.overworld(),
+            p.x,
+            p.z,
+            cam.getYRot(),
+            fresh ? 0 : dx,
+            fresh ? 0 : dz,
+            mc.options.getEffectiveRenderDistance(),
+            bridge.distance(),
+            pressure,
+            mc.isPaused());
         HorizonProgress.client(mc.level);
       } else HorizonProgress.reset();
       ticks++;
@@ -154,7 +188,13 @@ public final class Horizons {
         closed = settings.caves() && enclosed(world, cam.getBlockPosition());
         worldTick = world.getGameTime();
       }
-      if (ticks % 20 == 1 || previous != pressure) bridge.update(settings, local, pressure);
+      // Cut the runtime lease on the leading edge, even between regular
+      // updates. Release it only on the normal recovery cadence.
+      boolean urgent = local && settings.throttle() && !mc.isPaused() && spike();
+      boolean rising = urgent && !spike;
+      spike = urgent;
+      if (rising || ticks % 20 == 1 || previous != pressure || wasArriving != HorizonProgress.arriving())
+        bridge.update(settings, local, pressure);
     } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
       failed = true;
       reset();
@@ -246,6 +286,7 @@ public final class Horizons {
 
   private static String statistics = "";
   private static long nextStats;
+
   private static void hud(RenderGuiEvent.Post event) {
     var mc = Minecraft.getInstance();
     if (active && settings.overlay() && !mc.options.hideGui) {

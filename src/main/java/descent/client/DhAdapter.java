@@ -183,6 +183,14 @@ public final class DhAdapter implements Horizons.Bridge {
             : t.throttle()
                 ? DistantWork.adaptiveTime(t.work(), budget, stationary, previousRuntime)
                 : budget.runtime();
+    if (local && t.throttle() && busy && HorizonProgress.arriving())
+      runtime = Math.min(.20, runtime);
+    // Smooth bursts by adjusting only the existing runtime lease. Never rebuild
+    // pools, reorder requests, or reduce the eventual detail radius.
+    if (local && t.throttle() && !previewFirst && t.detail() > 0 && Horizons.easeDetail()
+        && plan.key.getValue() == EDhApiGeneratorPlan.SURFACE_THEN_CHUNKS)
+      runtime = Math.min(.65, runtime);
+    if (local && t.throttle() && Horizons.spike()) runtime = Math.min(.25, runtime);
     boolean managed = time.apply(local ? runtime : null);
     previousRuntime = managed && local && t.throttle() ? runtime : 0;
     quick.apply(local && t.throttle() ? Boolean.TRUE : null);

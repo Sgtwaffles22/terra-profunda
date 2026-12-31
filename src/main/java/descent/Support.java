@@ -22,6 +22,17 @@ public final class Support {
   private static final int MIN = -2032, HEIGHT = 2112;
   private int[] seabed;
   private int sea;
+
+  private record Fall(int x, int z, int pool, int roof, Block fluid) {}
+
+  private java.util.List<Fall> falls;
+
+  // A chunk usually has no springs. Only record shafts we actually placed.
+  void fall(int x, int z, int pool, int roof, Block fluid) {
+    if (falls == null) falls = new java.util.ArrayList<>(2);
+    falls.add(new Fall(x, z, pool, roof, fluid));
+  }
+
   private static final int[] SIDES = {-1, 1, -16, 16};
   private final BitSet rock = new BitSet(HEIGHT * 256);
   // Allocate fluid and decoration masks by row. A sparse chunk pays only
@@ -111,8 +122,20 @@ public final class Support {
     var s = current(chunk);
     if (s == null) return;
     ((Owner) chunk).descent$written(null);
-    new Check(s, chunk, region).inspect();
+    var check = new Check(s, chunk, region);
+    try {
+      check.inspect();
+    } finally {
+      if (check.spans.elements().length <= 65536) {
+        check.spans.clear();
+        SPANS.set(check.spans);
+      }
+    }
   }
+
+  // Primitive work lists only. Detach before use for nested generation and
+  // discard unusually large buffers instead of pinning them on each worker.
+  private static final ThreadLocal<IntArrayList> SPANS = new ThreadLocal<>();
 
   private static final class Check {
     final Support owned;
@@ -120,7 +143,7 @@ public final class Support {
     final Neighbors region;
     final ChunkAccess[] nearby = new ChunkAccess[9];
     final BitSet remaining;
-    final IntArrayList spans = new IntArrayList();
+    final IntArrayList spans;
     final IntArrayList edge = new IntArrayList();
     // Allocate a page only for each 16³ section the search visits. A thin
     // column can cross over 100 sections without reaching all nine chunks.
@@ -133,6 +156,9 @@ public final class Support {
       this.region = region;
       // finish() detached this mask before starting the check. Consume it once
       // instead of cloning 66 KiB per chunk. No two components share a face.
+      var buffer = SPANS.get();
+      if (buffer != null) SPANS.set(null);
+      spans = buffer == null ? new IntArrayList(2048) : buffer;
       remaining = owned.rock;
       nearby[4] = chunk;
     }
@@ -171,10 +197,7 @@ public final class Support {
           }
           for (int d : SIDES) {
             boolean outside = d == -1 ? x == 0 : d == 1 ? x == 15 : d == -16 ? z == 0 : z == 15;
-            if (outside) {
-              if (!supported)
-                for (int y = low; y <= high; y++) edge.add(pack(x + d % 16, y, z + d / 16));
-            } else {
+            if (!outside) {
               int start = a + d * HEIGHT, end = b + d * HEIGHT;
               while (start < end) {
                 int next = remaining.nextSetBit(start);
@@ -199,6 +222,40 @@ public final class Support {
       for (int z = 0; z < 16; z++) {
         var row = owned.loose[z];
         if (row != null) inspectLoose(row, z, waterEnds);
+      }
+      if (owned.falls != null) for (var fall : owned.falls) checkFall(fall);
+    }
+
+    // A later carver or the component pass may have displaced a roof, a
+    // landing pool, or just one cell in the shaft. Never remove foreign
+    // edits, the pool itself or water that replaced the shaft in an ocean.
+    private boolean groundedPool(Fall f) {
+      // A later edit can leave the original pool height occupied by flowing
+      // liquid or a foreign source suspended over air. Inspect down to the
+      // actual bed, without following fluid out of the chunk or editing it.
+      int y = f.pool;
+      var state = read(chunk, f.x, y, f.z);
+      if (!state.is(f.fluid) || !state.getFluidState().isSource()) return false;
+      do {
+        state = read(chunk, f.x, --y, f.z);
+      } while (state.is(f.fluid));
+      return solid(state);
+    }
+
+    private void checkFall(Fall f) {
+      var row = owned.loose[f.z];
+      if (row == null) return;
+      int base = f.x * HEIGHT - MIN;
+      if (owned.seabed != null && owned.seabed[f.x + 16 * f.z] < f.roof) return;
+      boolean intact = solid(read(chunk, f.x, f.roof, f.z)) && groundedPool(f);
+      for (int y = f.pool + 1; intact && y < f.roof; y++) {
+        var state = read(chunk, f.x, y, f.z);
+        intact =
+            state.is(f.fluid) && state.getValue(LiquidBlock.LEVEL) == (y == f.roof - 1 ? 0 : 8);
+      }
+      if (intact) return;
+      for (int y = f.pool + 1; y < f.roof; y++) {
+        if (row.get(base + y) && read(chunk, f.x, y, f.z).is(f.fluid)) erase(f.x, y, f.z);
       }
     }
 
@@ -225,11 +282,27 @@ public final class Support {
         }
         var floor = read(chunk, x, y - 1, z);
         if (solid(floor)) continue;
-        if (liquid
-            && (floor.getFluidState().getType().isSame(b.getFluidState().getType())
-                || (solid(read(chunk, x, top + 1, z))
-                    && b.getBlock() instanceof LiquidBlock
-                    && b.getValue(LiquidBlock.LEVEL) >= 8))) continue;
+        if (liquid) {
+          // A source-less segment can still touch a solid roof after a carver
+          // removes the spring. Keep only continuous, source-fed hanging flows.
+          if (b.getBlock() instanceof LiquidBlock && b.getValue(LiquidBlock.LEVEL) >= 8
+              && solid(read(chunk, x, top + 1, z))
+              && read(chunk, x, top, z).is(b.getBlock())
+              && read(chunk, x, top, z).getFluidState().isSource()) {
+            int h = y;
+            while (h < top) {
+              var stream = read(chunk, x, h, z);
+              if (!stream.is(b.getBlock()) || stream.getValue(LiquidBlock.LEVEL) < 8) break;
+              h++;
+            }
+            if (h == top) continue;
+          }
+          int below = y - 1;
+          while (floor.getFluidState().getType().isSame(b.getFluidState().getType())) {
+            floor = read(chunk, x, --below, z);
+          }
+          if (solid(floor)) continue;
+        }
         for (int h = y; h <= top; h++) erase(x, h, z);
       }
     }
@@ -335,36 +408,86 @@ public final class Support {
         seen[dirty.getInt(j)] = null;
       }
       dirty.clear();
-      for (int j = 0; j < edge.size(); j++) mark(edge.getInt(j));
+      for (int j = 0; j < edge.size(); j++) {
+        int p = edge.getInt(j);
+        mark(p);
+        // Every solid contact was queued above. Do not expand back across it
+        // into the same component and mistake its own volume for an anchor.
+        int x = (p >>> 18) - 16, z = ((p >>> 12) & 63) - 16;
+        int inward = x < 0 ? 1 << 18 : x >= 16 ? -(1 << 18) : z < 0 ? 1 << 12 : -(1 << 12);
+        mark(p + inward);
+      }
+    }
+
+    private static final int SEARCH_LIMIT = 16384;
+
+    private ChunkAccess neighbor(int x, int z) {
+      int dx = x >> 4, dz = z >> 4, index = 4 + dx + 3 * dz;
+      if (nearby[index] == null) {
+        var pos = chunk.getPos();
+        nearby[index] = region.at(pos.x + dx, pos.z + dz);
+      }
+      return nearby[index];
     }
 
     // Only use the already generated one-chunk halo. Never create a ticket or
     // edit a neighbor. An unavailable or unbounded connection is left intact.
+    private boolean crossesNeighbor(int x, int y, int z) {
+      int dx = x < 0 ? -1 : x >= 16 ? 1 : 0, dz = z < 0 ? -1 : z >= 16 ? 1 : 0;
+      var other = neighbor(x, z);
+      if (other == null) return true;
+      for (int i = 0; i < 16; i++) if (!solid(read(other, x + i * dx, y, z + i * dz))) return false;
+      return true;
+    }
+
     boolean connectedOutside() {
+      int attempts = 4;
+      // Collect border cells only for components that still need a halo test.
+      // A long face against water or air must not exhaust the budget before
+      // we reach a short, detached spur on the other side of the seam.
+      for (int h = 0; h < spans.size(); h += 2) {
+        int a = spans.getInt(h), b = spans.getInt(h + 1), col = a / HEIGHT;
+        int x = col & 15, z = col >> 4;
+        if (x != 0 && x != 15 && z != 0 && z != 15) continue;
+        if (region == null) return true;
+        for (int d : SIDES) {
+          int u = x + d % 16, v = z + d / 16;
+          if (u >= 0 && u < 16 && v >= 0 && v < 16) continue;
+          // A continuous line to the far face proves the same result as
+          // the flood fill. On a miss, preserve its exact order and budget.
+          if (attempts > 0) {
+            attempts--;
+            if (crossesNeighbor(u, MIN + (a % HEIGHT + (b - 1) % HEIGHT) / 2, v)) return true;
+          }
+          var other = neighbor(u, v);
+          if (other == null) return true;
+          for (int y = a % HEIGHT + MIN; y <= (b - 1) % HEIGHT + MIN; y++) {
+            if (!solid(read(other, u, y, v))) continue;
+            if (edge.size() >= SEARCH_LIMIT) return true;
+            edge.add(pack(u, y, v));
+          }
+        }
+      }
       if (edge.isEmpty()) return false;
-      if (region == null) return true;
       // Each starting cell has exactly one face neighbor inside the chunk, so
       // the initial list is already unique. Mark it only on the first expansion.
       boolean expanded = false;
-      // Mark at insertion so each position enters once. The cutoff counts
-      // inspected positions (including air), never speculative neighbors.
+      // Mark at insertion. Count only solid cells towards the conservative
+      // cutoff. Each can enqueue at most six neighbors.
+      int connected = 0;
       for (int i = 0; i < edge.size(); i++) {
         int p = edge.getInt(i);
         int x = (p >>> 18) - 16, z = ((p >>> 12) & 63) - 16, y = (p & 4095) + MIN;
-        int dx = x >> 4, dz = z >> 4, index = 4 + dx + 3 * dz;
-        if (nearby[index] == null) {
-          var pos = chunk.getPos();
-          nearby[index] = region.at(pos.x + dx, pos.z + dz);
-          if (nearby[index] == null) return true;
-        }
-        if (!solid(read(nearby[index], x, y, z))) continue;
+        var other = neighbor(x, z);
+        if (other == null) return true;
+        if (!solid(read(other, x, y, z))) continue;
         if (x <= -16
             || z <= -16
             || x >= 31
             || z >= 31
             || y <= chunk.getMinBuildHeight()
             || y >= MIN + HEIGHT - 1
-            || i >= 8192) return true;
+            || ++connected >= SEARCH_LIMIT) return true;
         if (!expanded) {
           startSearch();
           expanded = true;

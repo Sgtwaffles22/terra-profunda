@@ -10,7 +10,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 @Mixin(NoiseBasedChunkGenerator.class)
-abstract class TerrainMixin {
+abstract class TerrainMixin implements WaterlineCell.Source {
+  @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final
+  private java.util.function.Supplier<Aquifer.FluidPicker> globalFluidPicker;
+
+  @Override
+  public Aquifer.FluidPicker descent$waterlineFluids() {
+    return globalFluidPicker.get();
+  }
+
   @Inject(
       method =
           "buildSurface(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V",

@@ -1,10 +1,84 @@
-# Terra Profunda · 4.0.1
+# Terra Profunda · 4.1.12
 
 Version 3.9.3 was originally published as The Long Descent. Its JAR filenames and in-game menu labels retain that name.
 
+## Checks for 4.1.12
+
+Run the standalone gap and recovery checks with Java 21. TravelTest checks the 75 ms spike threshold, consecutive 50 ms misses, the 1.5 second hold after a spike, reset and clock rollover.
+
+EdgeProbe checks 8,192 tile decisions against a brute-force test of both circles. Its spawn replay starts with the 81 level-10 tiles in the five-minute 4.1.11 sample. Of those, 64 intersect the guarded area. They cover all 205,861 positions in the requested circle. This test models eligibility. Actual requests depend on the DH quadtree and player movement.
+
+VerticalMergeProbe compares packed results for 2,048 additional columns with repeated sizes, changed interior boundaries, ties, material changes and varying light. SizeOrder stores up to 64 layouts per worker, each limited to 512 entries. A cache miss uses the same quicksort as 4.1.11.
+
+```sh
+java -cp build/terra-profunda-1.21.1-4.1.12.jar tests/GapTest.java
+java -cp build/terra-profunda-1.21.1-4.1.12.jar tests/IdlePreviewTest.java
+java -cp build/terra-profunda-1.21.1-4.1.12.jar tests/RecoveryTest.java
+java -cp build/terra-profunda-1.21.1-4.1.12.jar tests/TravelTest.java
+```
+
+Run `EdgeProbe` on the same classpath as `OrderProbe` to check the seven delayed tile positions from the 256-chunk test, including timer rollover and camera movement. In a disposable extended Overworld with DH loaded, call `testfield.RegionCheck.run(level)` on the server thread to verify that live edits stay visible and wrappers remain isolated between workers and replacement chunks.
+
+Compile and run `VerticalMergeProbe` and `OrderProbe` with the 4.1.12 JAR, the DH 3.5.0 JAR and the NeoForge client libraries on the classpath. The vertical probe compares full packed outputs to DH, tests slices with nonzero offsets, changes model decisions and measures separate no-repeat and high-repeat workloads. The order probe checks camera bias, negative positions, duplicate positions, alternating expansion turns and complete queue drain.
+
+For an integrated check, invoke `visual.ColumnCheck.run(clientLevel)` from an isolated Hadal client on its render thread. The check exercises the installed mixins across above-water and submerged camera states. Invoke `testmod.SectionReadCheck.run(serverLevel)` on an isolated NeoForge server. It compares 28,672 reads against the live section across seven palette widths.
+
+`RecoveryTest` checks 100 returns to native capacity, repeated pressure and timer rollover. `IdlePreviewTest` checks the shorter startup retry with each queue independently occupied. `OrderProbe` checks 80 single admissions and compares 2,000 mixed queues against the 4.1.7 selection loop, including ties and duplicate positions. ColumnCheck compares mesh filter decisions with native lookups and exercises rule replacement and palette collisions. Its timing covers the lookup loop alone.
+
+For a gameplay comparison use the same seed and fresh saves with identical settings. Measure the first five minutes above water without moving. Record the near gap count, outermost coverage, server ticks, and DH render loader time separately. Existing cache tiles and a pause affect these numbers.
+
+## Checks for 4.1.6
+
+Use a separate new Large Oceans world for each seed, including 8327111898828278124, 0, −415, 416 and −918273645. Run `testmod.WaterlineTest.check(level)` to compare 2,560 columns on each seed against individual native height calls. The current shelf fixture requires both smoothing flags. For a save upgrade, generate a world in 4.1.5, place a block, stop the server, replace the JAR and load the same world. Verify that the block remains and the saved source keeps `smooth_shelves` without enabling `blended_terrain`. The support fixture also covers a detached wall with 9,800 solid contacts in its neighbor and broken hanging flows of both fluids.
+
+Run the idle retry and flight recovery checks with Java 21.
+
+```sh
+java -cp build/terra-profunda-1.21.1-4.1.6.jar tests/IdlePreviewTest.java
+java -cp build/terra-profunda-1.21.1-4.1.6.jar tests/TravelTest.java
+```
+
+## Checks introduced in 4.1.5
+
+Use a fresh Large Oceans world for each seed. Run `ShelfRegression.check(level)` on the server thread to compare the raw and adjusted floor at 48,841 lattice positions, revisit them after cache collisions, and verify 15,210 border interpolations. The test checks the shallow shore, basin and trench samples for exact equality. Run `testmod.SupportRegression.run(level)` to check a detached cross-border wall and a fluid column over a foreign water block.
+
+Compile `tests/ShelfTest.java` alongside `src/main/java/descent/Shelf.java` and run `descent.ShelfTest` for synthetic peaks and slopes. The travel test below also verifies pause and recovery after a jump across the view distance.
+
+## Checks for 4.1.4
+
+Run `tests/FrozenIslandTest.java` as a server fixture on a fresh Large Oceans world using the seed listed in the test. The test checks the original 690 land columns before and after decoration, including 58 with a planned floor at or above Y 0. It also checks the positions and types of 4,682 packed and blue ice blocks around the site. It needs the Minecraft and NeoForge server classes and runs outside the mod JAR.
+
+## Checks for 4.1.3
+
+Run the travel and coverage test with Java 21 and the built JAR.
+
+```sh
+java -cp build/terra-profunda-1.21.1-4.1.6.jar tests/TravelTest.java
+```
+
+In a disposable NeoForge world with DH 3.5.0, call `testfield.HeightTest.run(overworld)` from a server-started test fixture. It compares all six heightmaps against Minecraft on a 1,664-block water column and eleven variants. It also checks that an empty chunk falls back to normal processing.
+
+For save comparisons, serialize the same chunk after warmup. Check every block and biome after decoding, including sparse palettes. Record the time to save all dimensions separately. When investigating older saves, compare the terrain before decoration and inspect changed coordinates in finished chunks. A whole-chunk checksum includes trees and other surface features.
+
+## Checks for 4.1.2
+
+Run the preview test from the project directory with Java 21 and the fastutil JAR from the Minecraft libraries. It compares the retained height ranks against a full sorted history across 32 tiles with both sort orders.
+
+```sh
+java -cp "build/terra-profunda-1.21.1-4.1.6.jar:$FASTUTIL" tests/PreviewNeighborsTest.java
+```
+
+For an in-game comparison, use the same seed and preset with a fresh DH cache for each version. Check every height at the four detail levels. Measure preview time separately from full chunk generation. During a second pass, explore new terrain, then quit and let all dimensions finish saving. Compare saved blocks and biomes after loading. Use extra cases with gaps in the block palette and edits made after taking a save snapshot.
+
+## Terrain checks for 4.1.1
+
+Compare new Hadal worlds using the same seed. Test houses on a steady slope and beside a sharp drop. Check the center, roads and attached houses after a terminal house is omitted. An ocean ruin should still reject a cliff edge. Compare river and Nether falls after carving, looking for a continuous stream from a solid roof to a pool. Check a world created with 4.1.0 by comparing the block contents of a previously unexplored region against the same coordinates generated by the old JAR.
+
+For timings use the same seed, mods, preset and processor count in each run. Exclude warmup. Measure full Minecraft chunks, DH surface tiles and DH detailed chunks separately. A preview tile contains 4,096 columns at its sampling resolution. It does not represent a fixed number of full chunks.
+
 ## Cave fog checks
 
-In an enclosed dry cave, use a 12-chunk render distance and default vertical range. Travel into the integrated Nether and back up. The terrain fade should move from 114.4–176 blocks to 32–128 and back. Verify that the background stays black underground with and without Distant Horizons.
+In an enclosed dry cave, use a 12-chunk render distance and default vertical range. Travel into the integrated Nether and back up. The terrain fade should move from 114.4–176 blocks to 32–128 and back, passing through roughly 73–152 at 32 blocks above the boundary. Verify that the background stays black underground with and without Distant Horizons.
 
 Look upward in an enclosed dry cave with DH rendering enabled, vanilla fog disabled in DH and the double-pass fade selected. Compare a nearby light with a second light beyond the visible range. The first should stay visible and the second should fade to black. Check again inside the integrated Nether, then return to daylight and verify the distant view comes back without changing DH settings.
 

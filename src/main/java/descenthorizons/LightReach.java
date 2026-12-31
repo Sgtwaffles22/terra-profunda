@@ -46,6 +46,8 @@ public final class LightReach {
   public static boolean reaches(int x, int z, int light) {
     var center = TARGET.get();
     if (center == null) return true;
+    // A neighbor receiving zero light cannot contribute to the retained center.
+    if (light < 1) return false;
     // DH subtracts max(1, opacity) per face step. Nothing at or beyond this
     // horizontal distance can contribute even one unit to the saved chunk.
     int dx = x - center.getMinBlockX();

@@ -47,9 +47,10 @@ abstract class GenerationOrderMixin {
         || !HorizonProgress.owns(level.getServerLevelWrapper().getWrappedMcObject())) {
       return original.call(tasks, split, mapper, reducer);
     }
-    boolean preview =
-        view.previewFirst() && Config.Common.WorldGenerator.generatorPlan.get().surfaceGenEnabled;
-    if (descentHorizons$priorityTurns >= (preview ? 3 : 1)) {
+    boolean surface = Config.Common.WorldGenerator.generatorPlan.get().surfaceGenEnabled;
+    boolean preview = view.previewFirst() && surface;
+    boolean spread = surface && HorizonProgress.spreading();
+    if (descentHorizons$priorityTurns >= (preview || spread ? 3 : 1)) {
       descentHorizons$priorityTurns = 0;
       return original.call(tasks, split, mapper, reducer);
     }
@@ -59,7 +60,9 @@ abstract class GenerationOrderMixin {
     if (!priority.active()) return original.call(tasks, split, mapper, reducer);
     // Choose a real entry, then let DH create its own task pair for that exact entry.
     // Native removal, deduplication, splitting, generation limits and futures remain unchanged.
-    java.util.function.LongToDoubleFunction rank = preview ? priority::previewScore : priority::score;
+    int phase = descentHorizons$priorityTurns;
+    java.util.function.LongToDoubleFunction rank = spread ? pos -> priority.spreadScore(pos, phase)
+        : preview ? priority::previewScore : priority::score;
     var winner =
         tasks.reduceEntries(
             split, (a, b) -> rank.applyAsDouble(a.getKey()) < rank.applyAsDouble(b.getKey()) ? a : b);

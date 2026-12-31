@@ -44,9 +44,47 @@ public final class HorizonProgress {
     return world != null && s != null && s.server.refersTo(world);
   }
 
+  /** One outstanding DH admission while Minecraft fills the destination. */
+  public static boolean arriving() {
+    var s = session;
+    return s != null && s.recovery > 120;
+  }
+
+  /** Native retrieval remains authoritative. Put new work behind local travel. */
+  public static boolean defer(int outstanding) {
+    var s = session;
+    return s != null && (s.recovery > 120 ? outstanding >= 1
+        : s.travel > 0 && outstanding >= 2);
+  }
+
+  /** After the first burst, interleave near gaps and outer tiles on a settled local camera. */
+  public static boolean spreading() {
+    var s = session;
+    return s != null && s.still >= 60 && !s.busy && s.recovery == 0
+        && s.total > 0 && s.observed * 2 >= s.total;
+  }
+
+  // Later in the session only a stationary, healthy camera with no outstanding
+  // retrieval may borrow the same single surface slot as startup.
+  public static boolean canPreview(int pending) {
+    return ready() || (pending == 0 && spreading());
+  }
+
+  public static int previewRadius() {
+    var s = session;
+    return s == null ? 0 : s.radius;
+  }
+
+  // Borrow only the existing spare slot, after normal startup and recovery.
+  public static int edgeRadius() {
+    var s = session;
+    return s != null && s.still >= 60 && !s.busy && s.recovery == 0
+        && !s.view.previewFirst && s.view.progress >= 1 ? s.radius : 0;
+  }
+
   public static boolean ready() {
     var s = session;
-    return s != null && !s.busy && s.view.progress < 1;
+    return s != null && !s.busy && s.recovery == 0 && s.view.progress < 1;
   }
 
   public static void reset() {
@@ -73,19 +111,36 @@ public final class HorizonProgress {
     int outer = Math.min(dhRadius, Math.max(64, radius + 34));
     if (s == null || !s.server.refersTo(world)) {
       session = s = new Session(world, cx, cz, radius, outer);
-    } else if (s.view.previewFirst && !paused
-        && (s.outer != outer || s.view.vanillaRadius != radius
+    } else if (s.view.previewFirst
+        && !paused
+        && (s.outer != outer
+            || s.view.vanillaRadius != radius
             || Math.max(Math.abs(cx - s.cx), Math.abs(cz - s.cz)) > s.near)) {
       // A teleport needs a new coverage map, never a fresh timeout or a second plan switch.
       Session next = new Session(world, cx, cz, radius, outer);
       next.ticks = s.ticks;
+      next.recovery = s.recovery;
+      next.travel = s.travel;
       next.client = s.client;
       session = s = next;
     }
+    s.radius = dhRadius;
     s.busy = busy || paused;
     if (paused) return;
     double speed = Math.hypot(dx, dz);
     s.still = speed > .02 ? 0 : Math.min(60, s.still + 1);
+    // Only a jump beyond the normal view while adaptive throttling is active.
+    // Leave the startup timeout, DH plan, scan range and render distance alone.
+    if (busy && speed >= 16. * Math.max(4, radius)) {
+      s.recovery = 160;
+    } else if (s.recovery > 0) {
+      // Once the server has caught up, finish the ramp at double speed.
+      int step = !busy && s.recovery <= 120 && s.still >= 40 ? 2 : 1;
+      s.recovery = Math.max(0, s.recovery - step);
+    }
+    if (!busy) s.travel = 0;
+    else if (speed >= 1) s.travel = 20;
+    else if (s.travel > 0) --s.travel;
     double a = Math.toRadians(yaw);
     double fx = -Math.sin(a), fz = Math.cos(a);
     if (speed > .08 && speed <= 3) {
@@ -99,7 +154,9 @@ public final class HorizonProgress {
     // Keep them on the rough generator until both bands fill. Do not re-enter on pressure.
     boolean preview = s.view.previewFirst && ++s.ticks < MAX_PREVIEW_TICKS && !s.filled();
     if (!preview && !s.view.previewFirst && s.detailTicks < DETAIL_TICKS) ++s.detailTicks;
-    s.view = new View((double) s.detailTicks / DETAIL_TICKS, fx, fz, radius, preview);
+    double detail = (double) s.detailTicks / DETAIL_TICKS;
+    if (s.recovery > 0) detail = Math.min(detail, Math.max(0, 1. - s.recovery / 120.));
+    s.view = new View(detail, fx, fz, radius, preview);
   }
 
   public static void client(Object level) {
@@ -126,6 +183,10 @@ public final class HorizonProgress {
     int left = x - s.cx, top = z - s.cz;
     if (left > s.outer || top > s.outer || left + width <= -s.outer || top + width <= -s.outer)
       return;
+    // Redraws within the vanilla square never contribute to either coverage band.
+    // Count completed jobs above, but avoid contending with distant coverage reports.
+    if (left >= -s.inner && top >= -s.inner
+        && left <= s.inner + 1 - width && top <= s.inner + 1 - width) return;
     s.observe(left, top, width, present);
   }
 
@@ -158,7 +219,8 @@ public final class HorizonProgress {
     final BitSet seen = new BitSet();
     volatile View view;
     volatile boolean busy;
-    volatile int still, observed, nearSeen;
+    volatile int recovery, travel;
+    volatile int still, observed, nearSeen, radius;
     int ticks, detailTicks;
     volatile String reason = "starting";
     volatile long when = System.nanoTime();
@@ -178,8 +240,19 @@ public final class HorizonProgress {
       view = new View(0, 0, 1, radius, total != 0);
     }
 
+    private int graceStart = -1, changed, previousNear;
+
     boolean filled() {
-      return observed * 100 >= 85 * total && nearSeen * 100 >= 70 * nearTotal;
+      if (observed * 100 < 85 * total || nearSeen * 100 < 70 * nearTotal) return false;
+      // Do not switch to costly detail while cheap previews are still closing holes.
+      // Give up promptly when DH cannot supply any more near tiles at this resolution.
+      if (nearSeen * 100 >= 95 * nearTotal || travel > 0 || recovery > 0) return true;
+      if (graceStart < 0) graceStart = ticks;
+      if (nearSeen != previousNear) {
+        previousNear = nearSeen;
+        changed = ticks;
+      }
+      return ticks - graceStart >= 600 || ticks - changed >= 160;
     }
 
     synchronized double rate(boolean add, long now) {
@@ -200,12 +273,20 @@ public final class HorizonProgress {
 
     synchronized void observe(int left, int top, int width, BiPredicate<Integer, Integer> present) {
       int n = observed, close = nearSeen;
-      for (int x = Math.max(-outer, left); x <= Math.min(outer, left + width - 1); ++x)
-        for (int z = Math.max(-outer, top); z <= Math.min(outer, top + width - 1); ++z) {
+      for (int x = Math.max(-outer, left); x <= Math.min(outer, left + width - 1); ++x) {
+        int row = (x + outer) * (2 * outer + 1) + outer;
+        int end = row + Math.min(outer, top + width - 1);
+        // Redraws often cover a fully observed area. Skip whole runs of
+        // completed chunks and the vanilla square, retaining partial holes.
+        for (int index = seen.nextClearBit(row + Math.max(-outer, top));
+            index <= end;
+            index = seen.nextClearBit(index + 1)) {
+          int z = index - row;
           int distance = Math.max(Math.abs(x), Math.abs(z));
-          if (distance <= inner) continue;
-          int index = (x + outer) * (2 * outer + 1) + z + outer;
-          if (seen.get(index)) continue;
+          if (distance <= inner) {
+            index = row + inner;
+            continue;
+          }
           int sx = (int) (((long) (x - left) * 64 + 32) / width);
           int sz = (int) (((long) (z - top) * 64 + 32) / width);
           if (present.test(sx, sz)) {
@@ -214,6 +295,7 @@ public final class HorizonProgress {
             if (distance <= near) ++close;
           }
         }
+      }
       nearSeen = close;
       observed = n;
     }

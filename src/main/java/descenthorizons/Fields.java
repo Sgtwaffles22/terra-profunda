@@ -9,12 +9,15 @@ public final class Fields {
   private WeakReference<Object> sampler = new WeakReference<>(null);
   private WeakReference<Object> strata = new WeakReference<>(null);
   public final Grid bed = new Grid();
+  // Filter taps must never sample previously filtered nodes, even after cache eviction.
+  public final Grid rawBed = new Grid();
 
   public static Fields forSampler(Object owner) {
     var f = LOCAL.get();
     if (!f.sampler.refersTo(owner)) {
       f.sampler = new WeakReference<>(owner);
       f.bed.clear();
+      f.rawBed.clear();
     }
     return f;
   }
@@ -23,6 +26,7 @@ public final class Fields {
     if (!strata.refersTo(source)) {
       strata = new WeakReference<>(source);
       bed.clear();
+      rawBed.clear();
     }
     return bed;
   }

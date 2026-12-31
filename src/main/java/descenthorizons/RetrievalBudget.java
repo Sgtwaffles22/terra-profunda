@@ -21,6 +21,15 @@ public final class RetrievalBudget {
 
   public boolean allow(
       long now, int waiting, int threshold, int render, int io, int propagation, int pending) {
+    return allow(now, waiting, threshold, render, io, propagation, pending, false);
+  }
+
+  public boolean allow(
+      long now, int waiting, int threshold, int render, int io, int propagation, int pending,
+      boolean idlePreview) {
+    // Only accelerate an empty first pass. Never raise the outstanding limit.
+    long interval = idlePreview && pending == 0 && render == 0 && io == 0 && propagation == 0
+        ? INTERVAL / 2 : INTERVAL;
     if (threshold < 1
         || waiting <= 0
         || render >= threshold
@@ -28,7 +37,7 @@ public final class RetrievalBudget {
         || propagation >= threshold
         || pending >= LIMIT
         || waiting < threshold - render
-        || (paced && now - last < INTERVAL)) return false;
+        || (paced && now - last < interval)) return false;
     last = now;
     paced = true;
     preview = false;

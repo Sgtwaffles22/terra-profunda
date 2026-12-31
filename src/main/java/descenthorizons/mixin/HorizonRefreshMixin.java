@@ -15,7 +15,9 @@ import com.seibel.distanthorizons.core.render.QuadTree.LodRenderSection;
 import com.seibel.distanthorizons.core.util.threading.ThreadPoolUtil;
 import descent.Depth;
 import descent.HorizonProgress;
+import descenthorizons.EdgeRecovery;
 import descenthorizons.HorizonOrder;
+import descenthorizons.PreviewBounds;
 import descenthorizons.PreviewPermit;
 import descenthorizons.RefreshBatch;
 import descenthorizons.RetrievalBudget;
@@ -41,6 +43,7 @@ abstract class HorizonRefreshMixin {
   @Shadow @Final private Set<Long> queuedGenerationPosSet;
   @Unique private RetrievalBudget descentHorizons$budget;
   @Unique private HorizonOrder descentHorizons$order;
+  @Unique private EdgeRecovery descentHorizons$edge;
   @Unique private PreviewPermit descentHorizons$preview;
   @Unique private RefreshBatch descentHorizons$refresh;
 
@@ -54,6 +57,7 @@ abstract class HorizonRefreshMixin {
       descentHorizons$refresh = new RefreshBatch();
       descentHorizons$budget = new RetrievalBudget();
       descentHorizons$order = new HorizonOrder();
+      descentHorizons$edge = new EdgeRecovery();
       descentHorizons$preview = new PreviewPermit(descentHorizons$budget);
     }
   }
@@ -147,7 +151,8 @@ abstract class HorizonRefreshMixin {
         loader.getQueueSize(),
         file.getQueueSize(),
         updates.getQueueSize(),
-        queuedGenerationPosSet.size());
+        queuedGenerationPosSet.size(),
+        descentHorizons$active() && HorizonProgress.ready() && HorizonProgress.stationary());
   }
 
   // The tree first checks on its tick thread and then on its private worker.
@@ -166,7 +171,11 @@ abstract class HorizonRefreshMixin {
     if (budget == null) return original.call(provider);
     if (!budget.hasRoom()) return false;
     if (!descentHorizons$active()) return original.call(provider);
-    if (!HorizonProgress.ready() || !provider.getGeneratorPlan().surfaceGenEnabled) {
+    if (HorizonProgress.defer(queuedGenerationPosSet.size())) {
+      HorizonProgress.waiting("loading destination");
+      return false;
+    }
+    if (!HorizonProgress.canPreview(queuedGenerationPosSet.size()) || !provider.getGeneratorPlan().surfaceGenEnabled) {
       boolean allowed = original.call(provider);
       if (!allowed) HorizonProgress.waiting("provider busy");
       return allowed;
@@ -187,21 +196,23 @@ abstract class HorizonRefreshMixin {
     if (descentHorizons$budget != null && descentHorizons$budget.previewOnly()) {
       int detail = DhSectionPos.getDetailLevel(pos);
       if (detail < 7
-          || detail > 9
+          || (detail > 9 && (detail != 10 || !queuedGenerationPosSet.isEmpty()
+              || !descentHorizons$edge.permits(pos, HorizonProgress.edgeRadius())))
           || !descentHorizons$active()
-          || !HorizonProgress.ready()
+          || !HorizonProgress.canPreview(queuedGenerationPosSet.size())
           || !provider.getGeneratorPlan().surfaceGenEnabled) return false;
     }
     return original.call(provider, pos);
   }
 
+  // DH records a queued position only after receiving a non-null, non-failed future.
   @Inject(
       method = "startQueuedRetrievalTasks",
       at =
           @At(
               value = "INVOKE",
-              target =
-                  "Lcom/seibel/distanthorizons/core/file/fullDatafile/V2/FullDataSourceProviderV2;queuePositionForRetrieval(Ljava/lang/Long;)Ljava/util/concurrent/CompletableFuture;"))
+              target = "Ljava/util/Set;add(Ljava/lang/Object;)Z",
+              shift = At.Shift.AFTER))
   private void descentHorizons$submit(CallbackInfo ci) {
     if (descentHorizons$budget != null) {
       descentHorizons$budget.submitted();
@@ -217,10 +228,29 @@ abstract class HorizonRefreshMixin {
       ArrayList<Long> missing,
       Comparator<Long> order,
       Operation<Void> original,
-      @Local(index = 2) DhBlockPos2D focus) {
+      @Local(index = 2) DhBlockPos2D focus,
+      @Local(argsOnly = true) DhBlockPos2D camera) {
+    // DH recopies the pending set on each pass. A camera move or radius
+    // increase immediately makes a previously deferred tile eligible again.
+    if (descentHorizons$active() && fullDataSourceProvider.getGeneratorPlan().surfaceGenEnabled)
+      PreviewBounds.trim(missing, camera, focus, HorizonProgress.previewRadius());
+    // Track only DH's own unresolved surface tiles. Keep the existing ordering,
+    // provider checks, retry cadence and single spare-preview budget intact.
+    if (descentHorizons$edge != null) {
+      int radius = HorizonProgress.edgeRadius();
+      if (focus != null && radius >= 128 && descentHorizons$active()
+          && fullDataSourceProvider.getGeneratorPlan().surfaceGenEnabled)
+        descentHorizons$edge.observe(missing, focus, radius, System.nanoTime());
+      else descentHorizons$edge.reset();
+    }
     if (descentHorizons$refresh != null && focus != null) {
       var view = HorizonProgress.view();
       if (view != null && descentHorizons$active()) {
+        if (HorizonProgress.spreading() && fullDataSourceProvider.getGeneratorPlan().surfaceGenEnabled) {
+          descentHorizons$order.spread(missing, focus, order, new HorizonOrder.Priority(
+              focus, view.progress(), view.forwardX(), view.forwardZ(), view.vanillaRadius()));
+          return;
+        }
         if (view.previewFirst() && fullDataSourceProvider.getGeneratorPlan().surfaceGenEnabled) {
           var priority = new HorizonOrder.Priority(
               focus, view.progress(), view.forwardX(), view.forwardZ(), view.vanillaRadius());

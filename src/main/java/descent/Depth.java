@@ -53,7 +53,7 @@ public final class Depth {
 
   public static boolean matches(Level l) {
     var type = l.dimensionTypeRegistration();
-    return type.is(LEGACY) || type.is(EXPANDED) || hadal(l);
+    return type.is(OCEAN) || type.is(SEPARATE) || type.is(LEGACY) || type.is(EXPANDED) || step(l) > 0;
   }
 
   private Depth() {}

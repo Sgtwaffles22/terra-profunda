@@ -22,6 +22,10 @@
           ],
           "terrain": {"geology": {}, "surface_openings": 2},
           "flat_oceans": true,
+          "refined_terrain": true,
+          "terrain_polish": true,
+          "smooth_shelves": true,
+          "blended_terrain": true,
           "hadal": true,
           "integrated_nether": false
         },

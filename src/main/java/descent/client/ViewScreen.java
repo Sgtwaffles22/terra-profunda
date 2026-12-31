@@ -5,8 +5,8 @@ import descent.NetherView;
 import descent.OceanMask;
 import descent.ShaftSight;
 import descent.VerticalRender;
-import descent.VerticalRender.Range;
 import descent.VerticalRender.Dive;
+import descent.VerticalRender.Range;
 import java.util.function.IntConsumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -140,9 +140,18 @@ public final class ViewScreen extends Screen {
       var mc = Minecraft.getInstance();
       if (mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
       // Keep the integrated Nether hazier than the caves, without the native 96-block cap.
-      boolean nether = NetherView.active();
-      far = caveFar(mc.gameRenderer.getRenderDistance(), VerticalRender.current().sections(), nether);
-      near = (nether ? .25f : .65f) * far;
+      float distance = mc.gameRenderer.getRenderDistance();
+      int sections = VerticalRender.current().sections();
+      float upper = caveFar(distance, sections, false);
+      float lower = caveFar(distance, sections, true);
+      float blend = NetherView.active() ? 1 : 0;
+      if (descent.Depth.hadal(mc.level) && !descent.Depth.separate(mc.level)) {
+        double above = camera.getPosition().y - descent.Depth.netherTop(mc.level);
+        float t = (float) Math.clamp(1 - above / 64., 0., 1.);
+        blend = t * t * (3 - 2 * t);
+      }
+      far = upper + blend * (lower - upper);
+      near = .65f * upper + blend * (.25f * lower - .65f * upper);
       event.setFogShape(FogShape.SPHERE);
     }
     event.setNearPlaneDistance(ShaftSight.extend(near, amount, 2400));

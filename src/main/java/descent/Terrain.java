@@ -129,9 +129,20 @@ public final class Terrain {
                             : source.getNoiseBiome(x, y, z, sampler))
             : null;
     if (source.continuous) terrain.regions = BiomeRegions.at(Strata.climateSalt(sampler));
-    boolean keep = terrain.fill(source, manager);
-    if (source.options.ores())
-      terrain.extraVeins(DeepOres.plan(region.registryAccess(), source).extras);
+    boolean keep;
+    var cells = PALETTES.get();
+    if (cells == null) cells = new Palette[16 * 484];
+    else PALETTES.set(null);
+    terrain.underground = cells;
+    try {
+      keep = terrain.fill(source, manager, sampler);
+      if (source.options.ores())
+        terrain.extraVeins(DeepOres.plan(region.registryAccess(), source).extras);
+    } finally {
+      terrain.underground = null;
+      java.util.Arrays.fill(cells, null);
+      PALETTES.set(cells);
+    }
     if (!structures.shouldGenerateStructures()) return;
     if (keep) {
       // Reserve the whole cavern around nearby structures before placing any
@@ -255,8 +266,11 @@ public final class Terrain {
     double at(double y) {
       int b = (int) Math.floor(y);
       if (last != b) {
+        // Density rises, but the material pass walks down. Reuse the
+        // common face in either direction, including negative coordinates.
+        double oldLower = lower;
         lower = b == last + 1 ? upper : face(b);
-        upper = face(b + 1);
+        upper = b == last - 1 ? oldLower : face(b + 1);
         last = b;
       }
       return mix(lower, upper, fade(y - b));
@@ -355,6 +369,7 @@ public final class Terrain {
     double links = g.scale(LINKS),
         verticality = g.scale(VERTICAL),
         altitude = .52 + .48 * g.scale(HEIGHT);
+    var vaultShape = profile.refined ? new CavernShape(key, dx, dz, altitude, size) : null;
     double sea = g.enabled ? g.scale(LAVA_SEAS) : 0,
         volume = g.scale(VAULTS),
         volcanic = g.scale(VOLCANISM);
@@ -385,6 +400,7 @@ public final class Terrain {
         // Both distances are nonnegative. Each sample tightens the upper
         // bound on the tunnel term, independently of the next sample.
         double ceiling = .108 + threshold * .27;
+        if (profile.refined) ceiling += .038 * hall + .019 * fine;
         double shape = chamber;
         if (!DeepSections.ENABLED || chamber <= ceiling) {
           double firstTube = Math.abs(tunnelA.getValue(a, b, c));
@@ -396,7 +412,11 @@ public final class Terrain {
         double weight = .82 * Relief.smooth(Math.min((-68 - y) / 40., (y - caveBottom) / 48.));
         d = mix(d, shape, weight);
       }
-      if (y > profile.top()) {
+      if (vaultShape != null && y > boundary) {
+        d = vaultShape.carve(d, y - center, fine, hall);
+        d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
+        if (y < boundary + 96) d += .12 * (boundary + 96 - y) / 96.;
+      } else if (y > profile.top()) {
         double height = (y - center) / 124.;
         d = Math.max(d, 1 - radial - height * height + .14 * fine);
         d = Math.max(d, Math.min(vent, 1 - Math.abs(y + 530) / 420.) + .09 * hall);
@@ -520,9 +540,18 @@ public final class Terrain {
   }
 
   // Cache the actual saved biome per 4x4x4 cell, avoiding a registry lookup per block.
-  private final Palette[] underground = new Palette[16 * 484];
+  // Fully overwritten each pass. Clear on release so imported biome palettes
+  // never keep modded objects alive on the worker between worlds.
+  private static final ThreadLocal<Palette[]> PALETTES = new ThreadLocal<>();
+  private Palette[] underground;
+
+  private static final Palette MARGIN =
+      new Palette(DEEPSLATE, TUFF, DEEPSLATE, SHROOMLIGHT, null, null);
+  private static final Palette SCORIA =
+      new Palette(BLACKSTONE, BASALT, BLACKSTONE, GLOWSTONE, null, null);
 
   private static Block caveWall(Palette p, double patch) {
+    if (p == MARGIN) return patch < 0 ? TUFF : DEEPSLATE;
     if (patch > .04) return DEEPSLATE;
     return patch < -.27 ? p.seam : p.rock;
   }
@@ -543,7 +572,11 @@ public final class Terrain {
     return !profile.continuous || !profile.integrated || y > profile.top();
   }
 
-  private boolean fill(Strata source, net.minecraft.world.level.biome.BiomeManager manager) {
+  private boolean fill(
+      Strata source,
+      net.minecraft.world.level.biome.BiomeManager manager,
+      net.minecraft.world.level.biome.Climate.Sampler sampler) {
+    var margins = source.refined ? new CaveMargins(c, source, sampler, caveBottom) : null;
     var floorPos = new BlockPos.MutableBlockPos();
     var imported = new java.util.HashMap<ResourceKey<Biome>, Palette>();
     for (int y = -2000; y <= -68; y += 4)
@@ -586,7 +619,7 @@ public final class Terrain {
         }
     // Feather material changes across neighboring biome cells. Biome IDs
     // and the gameplay boundary stay exact.
-    if (profile.modern) {
+    if (profile.modern && !profile.refined) {
       for (int k = 1; k < 483; k++)
         for (int i = 0; i < 16; i++) {
           int idx = k * 16 + i;
@@ -664,6 +697,16 @@ public final class Terrain {
         // Continuous 3D patches break up repeated horizontal rings of ice,
         // calcite and basalt. Use the same material in both fill paths.
         if (patches != null) patches.reset((x0 + x) / 17., (z0 + z) / 17., 1621);
+        boolean transition = profile.integrated && profile.refined;
+        double span =
+            transition
+                ? (profile.polished ? 82 : 72) + 22 * Relief.noise(seed + 7123, x0 + x, z0 + z, 37)
+                : 0;
+        // Vary both boundaries of the scoria belt at world scale without
+        // changing the Nether's biome sampler, lava level or cave density.
+        if (transition && profile.blended)
+          span += 18 + 11 * Relief.noise(seed + 7124, x0 + x, z0 + z, 83);
+        Palette below = transition ? material(x, profile.top(), z) : null;
         double top = plane(grid, 484 * 25 + p, u, w);
         for (int k = 483; k >= 0; k--) {
           double base = plane(grid, k * 25 + p, u, w);
@@ -675,11 +718,47 @@ public final class Terrain {
             continue;
           }
           Palette cell = underground[k * 16 + (z >> 2) * 4 + (x >> 2)];
-          Palette bottom = material(x, -2000 + 4 * k, z);
+          Palette bottom = profile.continuous ? cell : material(x, -2000 + 4 * k, z);
           int bottomY = -2000 + 4 * k;
           boolean natural = patches != null && bottomY >= caveBottom;
           double lower = natural ? patches.at(bottomY / 12.) : 0;
           double upper = natural ? patches.at((bottomY + 3) / 12.) : 0;
+          // Reuse the continuous wall noise in both fill paths. Quiet bands
+          // of plain rock separate contrasting floors and their decorations.
+          boolean softened = false;
+          if (natural && margins != null) {
+            double patch = .5 * (lower + upper);
+            if (transition && bottomY < caveBottom + span) {
+              double heat = Relief.smooth(1 - (bottomY - caveBottom) / span);
+              if (profile.polished) {
+                // Cross the transition at different heights on neighboring
+                // walls. Reach the local Nether rock before the last quart.
+                double t = 1 - (bottomY + 1.5 - caveBottom) / span;
+                heat = Relief.smooth(t + .12 * (upper - lower));
+                patch = Math.clamp(patch, -.48, .48);
+              }
+              if (profile.blended) {
+                double t = 1 - (bottomY + 1.5 - caveBottom) / span;
+                heat = Relief.smooth(t + .35 * t * (1 - t) * (upper - lower));
+                patch *= 4 * t * (1 - t);
+              }
+              if (heat > .25 + .40 * patch) {
+                bottom = cell = heat > .74 + .32 * patch ? below : SCORIA;
+                softened = true;
+                natural = profile.polished;
+              }
+            }
+            if (!softened && margins.quiet(x, k, z, patch, profile.polished)) {
+              bottom = cell = MARGIN;
+              softened = true;
+            }
+          }
+          // In the transition use the same continuous patch noise as the
+          // upper caves instead of restarting the repeated Nether bands.
+          if (softened && cell != MARGIN && natural) {
+            lower = Math.min(-.01, lower - .24);
+            upper = Math.min(-.01, upper - .24);
+          }
           Block wall = natural ? caveWall(cell, lower) : null;
           if (space == 0 && cell == bottom && top <= 0 && base <= 0 && pending[k >> 2] != null) {
             int lo = -2000 + 4 * k, start = Math.floorMod(lo + offset, 29);
@@ -719,7 +798,7 @@ public final class Terrain {
             double patch = mix(lower, upper, j / 3.);
             Block stone =
                 natural ? caveWall(palette, patch) : seam < 5 ? palette.seam : palette.rock;
-            if (space >= 12 && y > profile.top() + 10 && rng.nextInt(18) == 0) {
+            if (!softened && space >= 12 && y > profile.top() + 10 && rng.nextInt(18) == 0) {
               int length = Math.min(space / 3, rng.nextInt(3, 14));
               for (int t = 0; t < length; t++)
                 put(
@@ -731,7 +810,8 @@ public final class Terrain {
                         : palette == JEWEL ? AMETHYST_BLOCK : DRIPSTONE_BLOCK);
             }
             if (space > 0) {
-              if (manager != null
+              if (!softened
+                  && manager != null
                   && y < -72
                   && (!profile.integrated || Math.abs(y - profile.top()) > 6)) {
                 var actual = manager.getBiome(floorPos.set(x0 + x, y, z0 + z));
@@ -745,7 +825,8 @@ public final class Terrain {
                     palette = CAVES.getOrDefault(key.location().getPath(), palette);
                 }
               }
-              boolean accent = !natural || patch < .29 + .12 * sample(x0 + x, y, z0 + z, 1622);
+              boolean accent =
+                  !softened && (!natural || patch < .29 + .12 * sample(x0 + x, y, z0 + z, 1622));
               if (accent) stone = palette.floor;
               if (accent
                   && space >= 4
@@ -894,24 +975,27 @@ public final class Terrain {
     // Decorations such as a thick dripstone column may be solid too. Check
     // original terrain before allowing either a wet bed or a dry bank.
     if (!bank(x, bed - 7, level, z)) return;
+    int toe = profile.blended ? bed - 3 : bed;
     boolean wet =
         depth > 0
-            && bank(x - 1, bed, level, z)
-            && bank(x + 1, bed, level, z)
-            && bank(x, bed, level, z - 1)
-            && bank(x, bed, level, z + 1);
+            && bank(x - 1, toe, level, z)
+            && bank(x + 1, toe, level, z)
+            && bank(x, toe, level, z - 1)
+            && bank(x, toe, level, z + 1);
     if (!wet) {
       bed = level;
       clearance = Math.min(clearance, 3);
     }
     double sediment = Relief.noise(seed + level, x + x0, z + z0, 11);
-    if (wet || sediment > -.3) put(x, bed, z, sediment > .35 ? TUFF : CLAY);
+    if (profile.refined && wet && sediment < -.32) put(x, bed, z, GRAVEL);
+    else if (wet || sediment > -.3) put(x, bed, z, sediment > .35 ? TUFF : CLAY);
     for (int y = bed + 1; y <= level; y++) put(x, y, z, WATER);
     for (int y = 1; y <= clearance; y++) put(x, level + y, z, AIR);
     if (!wet || !fall) return;
     int roof = level + clearance + 1;
     while (roof <= level + 48 && get(x, roof, z) == AIR) roof++;
     if (roof > level + 48 || !anchored(x, roof + 2, z) || !bank(x, roof, roof + 2, z)) return;
+    if (profile.polished && support != null) support.fall(x, z, level, roof, WATER);
     put(x, roof - 1, z, WATER);
     for (int y = level + 1; y < roof - 1; y++)
       set(x, y, z, WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
@@ -930,18 +1014,59 @@ public final class Terrain {
       double width = 4 + 17 * lake * lake * lake;
       for (int z = 0; z < 16; z++) {
         int wz = z + z0;
-        double inset = width - Math.abs(Math.floorMod(wz, period) - mid);
+        double axis = Math.floorMod(wz, period) - mid;
+        // At high river frequencies a meander can cross the repeat boundary.
+        if (profile.refined) axis -= period * Math.rint(axis / period);
+        double inset = width - Math.abs(axis);
         if (profile.geo.enabled) {
           double lane = 22 * Math.sin(wz * .017 + crossPhase) + 149;
           inset = Math.max(inset, 5.5 - Math.abs(Math.floorMod(wx, 320) - lane));
         }
+        if (profile.refined) {
+          if (inset < -22) continue;
+          // Warp both branches in world coordinates. Shared banks widen where
+          // two branches approach the same supported bed.
+          double warp = Relief.noise(seed + salt + 17, wx, wz, 42);
+          axis += 12 * warp;
+          double main = width - Math.abs(axis - period * Math.rint(axis / period));
+          inset = main + 3 * Relief.noise(seed + salt + 18, wx, wz, 64);
+          if (profile.geo.enabled) {
+            double side =
+                5.5
+                    - Math.abs(
+                        Math.floorMod(wx, 320)
+                            - 149
+                            - 22 * Math.sin(wz * .017 + crossPhase)
+                            + 10 * warp);
+            double overlap = Math.max(0, 8 - Math.abs(side - inset));
+            inset = Math.max(inset, side) + overlap * overlap / 32;
+          }
+        }
         if (inset < -5) continue;
         double edge = inset + 2.5 * Relief.noise(seed + salt, wx, wz, 13);
         if (edge < -3) continue;
+        if (profile.refined) {
+          int depth = edge < 0 ? 0 : 1 + (int) (edge * (.43 + .12 * lake));
+          freshWater(
+              x,
+              z,
+              level,
+              depth,
+              4 + (int) (Math.max(0, edge) * .72),
+              depth >= 2 && spring(wx, level, wz));
+          continue;
+        }
         boolean fall = edge >= 2 && (hash(seed, wx, salt, wz) & 255) == 0;
         freshWater(x, z, level, edge < 0 ? 0 : 1 + (int) (edge * .42), 5 + (int) (edge * .7), fall);
       }
     }
+  }
+
+  // At most one candidate per cell, with a four-block inset on each side.
+  // freshWater still requires a solid roof, an open shaft and an anchored pool.
+  private boolean spring(int x, int level, int z) {
+    long site = hash(seed, x >> 4, level, z >> 4);
+    return (x & 15) == 4 + (site & 7) && (z & 15) == 4 + ((site >>> 3) & 7);
   }
 
   private void hydrology() {
@@ -957,8 +1082,17 @@ public final class Terrain {
         if (g.get(AQUIFERS) > 0) {
           long h = hash(seed, wx >> 7, 1112, wz >> 7);
           double d = Math.hypot((wx & 127) - 64, (wz & 127) - 64);
+          if (profile.refined) {
+            double dx = (wx & 127) - 56 - ((h >>> 25) & 15);
+            double dz = (wz & 127) - 56 - ((h >>> 29) & 15);
+            double stretch = 1 + .04 * ((h >>> 33) & 15);
+            d =
+                Math.hypot(dx, dz * stretch)
+                    + 7 * Relief.noise(seed + 1113, wx, wz, 23)
+                    + 3 * Relief.noise(seed + 1114, wx, wz, 9);
+          }
           if (d < 43 && ((h >>> 17) & 255) < 105 * g.scale(AQUIFERS))
-            pool(x, z, -437 - (int) (h & 63), 1 - d / 43, false);
+            pool(x, z, -437 - (int) (h & 63), 1 - Math.max(0, d) / 43, false);
         }
         if (fracture > .48 && g.get(VOLCANISM) > 0)
           pool(x, z, profile.integrated ? profile.top() + 137 : -1510, fracture - .48, true);
@@ -980,15 +1114,30 @@ public final class Terrain {
     return true;
   }
 
+  // Require intact rock below the lining and on all four sides of a new
+  // hot pool. Sample the same global lattice as water, including chunk edges.
+  private boolean hotBanks(int x, int bed, int level, int z) {
+    return !profile.blended || (bank(x, bed - 3, bed, z)
+        && bank(x - 1, bed, level, z) && bank(x + 1, bed, level, z)
+        && bank(x, bed, level, z - 1) && bank(x, bed, level, z + 1));
+  }
+
   private void pool(int x, int z, int level, double depth, boolean lava) {
     int bed = level - (int) Math.round(depth * (lava ? 6 : 19));
     if (!lava) {
-      freshWater(x, z, level, level - bed, 3 + (int) (depth * 32), false);
+      freshWater(
+          x,
+          z,
+          level,
+          level - bed,
+          3 + (int) (depth * 32),
+          profile.refined && depth > .24 && spring(x + x0, level, z + z0));
       return;
     }
     if (profile.continuous
         && (regions.heat((x0 + x) >> 2, level >> 2, (z0 + z) >> 2) < .10
             || !anchored(x, bed - 5, z))) return;
+    if (!hotBanks(x, bed, level, z)) return;
     for (int y = bed - 4; y <= bed; y++) put(x, y, z, BLACKSTONE);
     for (int y = bed + 1; y <= level; y++) put(x, y, z, LAVA);
     for (int y = 1; y < 3 + depth * 9; y++) put(x, level + y, z, AIR);
@@ -1005,6 +1154,8 @@ public final class Terrain {
         int radius =
             (Math.abs(dx) - 15) * (Math.abs(dx) - 15) + (Math.abs(dz) - 34) * (Math.abs(dz) - 34);
         if (radius > 25) continue;
+        if (profile.refined && ((h >>> (48 + (dx < 0 ? 1 : 0) + (dz < 0 ? 2 : 0))) & 1) == 0)
+          continue;
         int y = center - 20;
         while (y > center - 210 && get(x, y, z) == AIR) y--;
         if (y <= center - 210 || !get(x, y, z).defaultBlockState().isSolid()) continue;
@@ -1029,6 +1180,7 @@ public final class Terrain {
         if (profile.continuous
             && (regions.heat(wx >> 2, level >> 2, wz >> 2) < .10 || !anchored(x, level - 6, z)))
           continue;
+        if (!hotBanks(x, level - 3, level, z)) continue;
         for (int y = level - 5; y <= level; y++)
           put(
               x,
@@ -1048,6 +1200,7 @@ public final class Terrain {
         for (int y = level + 1; y < roof; y++) put(x, y, z, AIR);
         for (int y = roof; y < roof + 3; y++) put(x, y, z, BASALT);
         if (dx == 0 && dz == 0) {
+          if (profile.polished && support != null) support.fall(x, z, level, roof, LAVA);
           put(x, roof - 1, z, LAVA);
           for (int y = level + 1; y < roof - 1; y++)
             set(x, y, z, LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));

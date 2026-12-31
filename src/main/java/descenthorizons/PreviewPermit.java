@@ -41,8 +41,8 @@ public final class PreviewPermit {
     HorizonProgress.waiting("nearby updates");
     var budget = current.budget;
     if (budget.previewOnly())
-      return HorizonProgress.ready() && queued < Math.min(900, 8 * limit) ? limit - 1 : queued;
-    if (!HorizonProgress.ready() || queued >= Math.min(900, 8 * limit) || current.pending >= 2)
+      return HorizonProgress.canPreview(current.pending) && queued < Math.min(900, 8 * limit) ? limit - 1 : queued;
+    if (!HorizonProgress.canPreview(current.pending) || queued >= Math.min(900, 8 * limit) || current.pending >= 2)
       return queued;
     var loader = ThreadPoolUtil.getRenderLoadingExecutor();
     var file = ThreadPoolUtil.getFileHandlerExecutor();

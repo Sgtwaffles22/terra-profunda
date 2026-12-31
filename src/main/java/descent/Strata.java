@@ -48,6 +48,18 @@ public final class Strata extends BiomeSource {
                       com.mojang.serialization.Codec.BOOL
                           .optionalFieldOf("flat_oceans", false)
                           .forGetter(s -> s.flatOceans),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("refined_terrain", false)
+                          .forGetter(s -> s.refined),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("terrain_polish", false)
+                          .forGetter(s -> s.polished),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("smooth_shelves", false)
+                          .forGetter(s -> s.smoothShelves),
+                      com.mojang.serialization.Codec.BOOL
+                          .optionalFieldOf("blended_terrain", false)
+                          .forGetter(s -> s.blended),
                       RegistryOps.<Biome, Strata>retrieveGetter(Registries.BIOME))
                   .apply(i, Strata::new));
   static final Map<String, List<String>> DONORS =
@@ -58,7 +70,7 @@ public final class Strata extends BiomeSource {
   public final boolean hadal, integrated, modern;
   public final TerrainOptions options;
   public final Geology geo;
-  public final boolean continuous, naturalCaves, flatOceans;
+  public final boolean continuous, naturalCaves, flatOceans, refined, polished, smoothShelves, blended;
 
   Strata configured(
       TerrainOptions draft,
@@ -74,6 +86,10 @@ public final class Strata extends BiomeSource {
         continuous,
         naturalCaves,
         flatOceans,
+        refined,
+        polished,
+        smoothShelves,
+        blended,
         access.registryOrThrow(Registries.BIOME).asLookup());
   }
 
@@ -158,11 +174,19 @@ public final class Strata extends BiomeSource {
       boolean continuous,
       boolean naturalCaves,
       boolean flatOceans,
+      boolean refined,
+      boolean polished,
+      boolean smoothShelves,
+      boolean blended,
       HolderGetter<Biome> registry) {
     this.continuous = continuous;
     this.naturalCaves = naturalCaves && continuous;
     this.modern = hadal && options.isPresent();
     this.flatOceans = modern && flatOceans;
+    this.refined = this.flatOceans && this.naturalCaves && refined;
+    this.polished = this.refined && polished;
+    this.smoothShelves = this.refined && smoothShelves;
+    this.blended = this.smoothShelves && blended;
     this.options = modern ? options.get() : TerrainOptions.DEFAULT;
     this.geo = modern ? this.options.geology() : Geology.LEGACY;
     this.surface = surface;
@@ -336,16 +360,20 @@ public final class Strata extends BiomeSource {
   private Holder<Biome> underground(int x, int y, int z, long salt) {
     var regions = BiomeRegions.at(salt);
     long ticket = regions.sample(x, y, z, regions.shift(x, z));
-    double heat = regions.heat(x, y, z);
-    // Temperate rock separates the extremes at the vanilla and Nether seams.
-    if (y >= -18 || integrated && y * 4 - top() < 12) heat = 0;
     var mix = caves;
-    if (mix != null) {
-      var pick = mix.choose(y, ticket);
-      if (pick != null && BiomeRegions.accepts(pick.value().getBaseTemperature(), heat))
-        return pick;
-    }
+    var pick = mix == null ? null : mix.choose(y, ticket);
     int choice = (int) ((ticket >>> 48) % 3);
+    // A temperate selection cannot be rejected by the heat guard. Avoid
+    // sampling a second field in the interior of common cave biomes.
+    float temperature = pick == null ? 0 : pick.value().getBaseTemperature();
+    if (pick != null && temperature >= .15f && temperature < 1.5f) return pick;
+    if (pick == null && choice != 2) return layers.get(choice);
+    double heat = 0;
+    if (y < -18 && (!integrated || y * 4 - top() >= 12)) {
+      heat = regions.heat(x, y, z);
+      if (refined && integrated) heat *= Relief.smooth((y * 4 - top() - 12) / 84.);
+    }
+    if (pick != null && BiomeRegions.accepts(temperature, heat)) return pick;
     if (choice == 2 && heat > -.20) choice = (int) (ticket >>> 63);
     return layers.get(choice);
   }

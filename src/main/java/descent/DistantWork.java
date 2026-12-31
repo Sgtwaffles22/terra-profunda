@@ -55,6 +55,72 @@ public final class DistantWork {
     return Math.min(target, (Math.round(previous * 100) + 10) / 100.);
   }
 
+  /** Tick-local hysteresis for the integrated server. Never change worker counts on travel. */
+  public static final class TravelPressure {
+    private int fast, remaining;
+
+    public void reset() {
+      fast = remaining = 0;
+    }
+
+    public boolean tick(boolean enabled, boolean paused, boolean stressed, double movementSquared) {
+      if (!enabled) {
+        reset();
+        return false;
+      }
+      if (paused) return remaining > 0;
+      fast = movementSquared >= 1 ? Math.min(6, fast + 1) : 0;
+      if (movementSquared >= 256) remaining = 120;
+      else if (stressed || movementSquared > 9) remaining = Math.max(80, remaining - 1);
+      else if (fast >= 6) remaining = Math.max(30, remaining - 1);
+      else if (remaining > 0) --remaining;
+      return remaining > 0;
+    }
+  }
+
+  /** Single integrated server writer. The client never waits for a long tick to finish. */
+  public static final class TickPressure {
+    private volatile long start, last, eased, spike;
+    private int slow;
+    private boolean missed;
+
+    // A long in-flight tick is visible to the client before Post fires. Also
+    // respond to consecutive budget misses that would evade the 100 ms guard.
+    public boolean spike(long now) {
+      long t = start, stamp = spike;
+      return (t != 0 && now - t >= 75_000_000L)
+          || (stamp != 0 && now - stamp >= 0 && now - stamp < 1_500_000_000L);
+    }
+
+    // Three consecutive expensive ticks, below the emergency threshold, justify
+    // easing detailed generation. A single GC or save spike cannot trigger this.
+    public boolean easeDetail(long now) {
+      long stamp = eased;
+      return stamp != 0 && now - stamp >= 0 && now - stamp < 2_000_000_000L;
+    }
+    public void begin(long now) { start = now; }
+    public void end(long now) {
+      long t = start;
+      if (t != 0 && now - t >= 100_000_000L) last = now;
+      slow = t != 0 && now - t >= 35_000_000L ? Math.min(3, slow + 1) : 0;
+      if (slow == 3) eased = now;
+      boolean over = t != 0 && now - t >= 50_000_000L;
+      if (over && (missed || now - t >= 75_000_000L)) spike = now;
+      missed = over;
+      start = 0;
+    }
+    public boolean busy(long now) {
+      long t = start, previous = last;
+      return (t != 0 && now - t >= 100_000_000L)
+          || (previous != 0 && now - previous >= 0 && now - previous < 250_000_000L);
+    }
+    public void reset() {
+      start = last = eased = spike = 0;
+      slow = 0;
+      missed = false;
+    }
+  }
+
   public record Heading(int x, int z) {}
 
   private static final Heading STILL = new Heading(0, 0);

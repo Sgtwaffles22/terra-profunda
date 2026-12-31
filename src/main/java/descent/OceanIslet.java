@@ -12,18 +12,61 @@ import net.minecraft.world.level.levelgen.*;
  * reads, so scratch terrain and playable chunks agree in any generation order.
  */
 public final class OceanIslet {
-  private static final int WATERLINE = 62, MAX_TOP = 69, MAX_AREA = 160;
-  // The whole rim must fall at least this far from the waterline (Y -192 or deeper).
+  private static final int WATERLINE = 62, MAX_AREA = 2048;
+
+  // The entire rim must be in deep water. Older flat-ocean presets keep their original limits.
   // Use the shallowest possible dry edge, so the decision is independent of the starting block.
-  private static final int MIN_DROP = 254;
+  static boolean deepEnough(Strata source, int bed) {
+    return WATERLINE - bed >= (source.refined ? 48 : 254);
+  }
+
+  public static int maxTop(Strata source) {
+    return source.refined ? 76 : 69;
+  }
+
   private static final LevelHeightAccessor SLICE = LevelHeightAccessor.create(48, 32);
   private static final ThreadLocal<OceanIslet> LOCAL = ThreadLocal.withInitial(OceanIslet::new);
-  private WeakReference<RandomState> seed = new WeakReference<>(null);
-  private WeakReference<NoiseBasedChunkGenerator> owner = new WeakReference<>(null);
   private final Long2BooleanOpenHashMap answers = new Long2BooleanOpenHashMap();
+  private final Long2ByteOpenHashMap ocean = new Long2ByteOpenHashMap();
+
+  // An exact native height query builds a NoiseChunk. Share just that integer across
+  // generation workers. A slot contains two signed 26-bit positions and the height,
+  // published in one atomic write. Eviction or a different world only costs a miss.
+  private static final class Heights {
+    private static final int MASK = 32767;
+    final WeakReference<NoiseBasedChunkGenerator> owner;
+    final WeakReference<RandomState> seed;
+    final java.util.concurrent.atomic.AtomicLongArray entries =
+        new java.util.concurrent.atomic.AtomicLongArray(MASK + 1);
+
+    Heights(NoiseBasedChunkGenerator generator, RandomState random) {
+      owner = new WeakReference<>(generator);
+      seed = new WeakReference<>(random);
+    }
+  }
+
+  // Separate the most recent worlds. Alternating a server and a scratch
+  // generator on one worker must not allocate a new 256 KiB array per switch.
+  private static final Heights[] shared = new Heights[4];
+  private static int next;
+  private Heights heights;
+
+  private static synchronized Heights heightsFor(
+      NoiseBasedChunkGenerator generator, RandomState random) {
+    for (var h : shared)
+      if (h != null && h.owner.refersTo(generator) && h.seed.refersTo(random)) return h;
+    return shared[next++ & 3] = new Heights(generator, random);
+  }
+
   private final LongOpenHashSet seen = new LongOpenHashSet();
   private final long[] land = new long[MAX_AREA];
+  private final int[] frontier = new int[MAX_AREA];
   private int size;
+  private final int[] cell = new int[16];
+
+  private static int limit(Strata source) {
+    return source.blended ? MAX_AREA : source.refined ? 1024 : 160;
+  }
 
   private OceanIslet() {}
 
@@ -37,23 +80,51 @@ public final class OceanIslet {
       int bed) {
     if (!source.flatOceans
         || top < WATERLINE
-        || top > MAX_TOP
-        || WATERLINE - bed < MIN_DROP
+        || top > maxTop(source)
+        || !deepEnough(source, bed)
         || generator.getSeaLevel() != WATERLINE + 1
         || generator.getBiomeSource() != source) return false;
-    var cache = LOCAL.get();
-    if (!cache.seed.refersTo(random)
-        || !cache.owner.refersTo(generator)
-        || cache.answers.size() >= 4096) {
-      cache.seed = new WeakReference<>(random);
-      cache.owner = new WeakReference<>(generator);
-      cache.answers.clear();
-    }
+    var cache = forWorld(generator, random);
     long key = ChunkPos.asLong(x, z);
     if (cache.answers.containsKey(key)) return cache.answers.get(key);
+    if (!cache.oceanAt(source, random.sampler(), x, z)) return false;
     boolean tiny = cache.survey(generator, random, source, x, z);
     for (int i = 0; i < cache.size; i++) cache.answers.put(cache.land[i], tiny);
     return tiny;
+  }
+
+  private static OceanIslet forWorld(NoiseBasedChunkGenerator generator, RandomState random) {
+    var cache = LOCAL.get();
+    if (cache.heights == null
+        || !cache.heights.seed.refersTo(random)
+        || !cache.heights.owner.refersTo(generator)) {
+      cache.heights = heightsFor(generator, random);
+      cache.answers.clear();
+      cache.ocean.clear();
+    } else if (cache.answers.size() >= 8192) cache.answers.clear();
+    return cache;
+  }
+
+  // Preview and survey query the same sea-level quart. Never cache a
+  // height decision at quart resolution, only the ocean biome predicate.
+  public static boolean oceanAt(
+      NoiseBasedChunkGenerator generator, RandomState random, int x, int z) {
+    return forWorld(generator, random)
+        .oceanAt((Strata) generator.getBiomeSource(), random.sampler(), x, z);
+  }
+
+  private boolean oceanAt(
+      Strata source, net.minecraft.world.level.biome.Climate.Sampler climate, int x, int z) {
+    long key = ChunkPos.asLong(x >> 2, z >> 2);
+    byte answer = ocean.get(key);
+    if (answer == 0) {
+      if (ocean.size() >= 4096) ocean.clear();
+      answer =
+          (byte)
+              (source.getNoiseBiome(x >> 2, 15, z >> 2, climate).is(BiomeTags.IS_OCEAN) ? 1 : -1);
+      ocean.put(key, answer);
+    }
+    return answer == 1;
   }
 
   // Query just the sea-level slice of native terrain. Include diagonal links so
@@ -63,31 +134,65 @@ public final class OceanIslet {
     seen.clear();
     size = 0;
     int nativeTop = top(generator, random, x, z);
-    if (nativeTop < WATERLINE || nativeTop > MAX_TOP) return false;
+    if (nativeTop < WATERLINE || nativeTop > maxTop(source)) return false;
     land[size++] = ChunkPos.asLong(x, z);
     seen.add(land[0]);
     var climate = random.sampler();
-    for (int i = 0; i < size; i++) {
-      int u = ChunkPos.getX(land[i]), v = ChunkPos.getZ(land[i]);
+    // Visit the leading edge first. On a mainland this reaches a protected
+    // coast or tall point much sooner. Acceptance still requires the entire rim.
+    int pending = 1;
+    frontier[0] = 0;
+    while (pending != 0) {
+      long point = land[frontier[--pending]];
+      int u = ChunkPos.getX(point), v = ChunkPos.getZ(point);
       for (int a = u - 1; a <= u + 1; a++)
         for (int b = v - 1; b <= v + 1; b++) {
           long p = ChunkPos.asLong(a, b);
           if (!seen.add(p)) continue;
-          if (WATERLINE - HadalOcean.seabed(climate, a, b, source) < MIN_DROP
-              || !source.getNoiseBiome(a >> 2, 15, b >> 2, climate).is(BiomeTags.IS_OCEAN))
-            return false;
-          int h = top(generator, random, a, b);
+          // A previously rejected connected piece of land rules out
+          // this entire candidate. Water and unknown columns are never cached.
+          if (answers.containsKey(p) && !answers.get(p)) return false;
+          if (!deepEnough(source, HadalOcean.seabed(climate, a, b, source))
+              || !oceanAt(source, climate, a, b)) return false;
+          int h = top(generator, random, a, b, source.blended);
           if (h < WATERLINE) continue;
           // Bound the work by connected area, not the bounding box. A narrow
           // islet may cross several chunks yet expose a very small grass cap.
-          if (h > MAX_TOP || size == MAX_AREA) return false;
+          if (h > maxTop(source) || size == limit(source)) return false;
+          frontier[pending++] = size;
           land[size++] = p;
         }
     }
     return true;
   }
 
-  private static int top(NoiseBasedChunkGenerator generator, RandomState random, int x, int z) {
-    return generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, SLICE, random) - 1;
+  static int waterline(NoiseBasedChunkGenerator generator, RandomState random, int x, int z) {
+    return forWorld(generator, random).top(generator, random, x, z);
+  }
+
+  private int top(NoiseBasedChunkGenerator generator, RandomState random, int x, int z) {
+    return top(generator, random, x, z, false);
+  }
+
+  private int top(NoiseBasedChunkGenerator generator, RandomState random, int x, int z, boolean batch) {
+    boolean cacheable = (x >> 25 == 0 || x >> 25 == -1) && (z >> 25 == 0 || z >> 25 == -1);
+    long key = ((long) x << 38) | ((z & 0x3ffffffL) << 12);
+    int slot = (x + 1765 * z) & Heights.MASK;
+    if (cacheable) {
+      long entry = heights.entries.get(slot);
+      if (entry != 0 && (entry & ~4095L) == key) return (int) (entry & 4095);
+    }
+    // Only the connected survey walks adjacent blocks. Keep isolated lookups cheap.
+    if (batch && cacheable && WaterlineCell.sample(generator, random, SLICE, x, z, cell)) {
+      for (int i = 0; i < 16; i++) {
+        int a = (x & ~3) + (i & 3), b = (z & ~3) + (i >> 2);
+        long k = ((long) a << 38) | ((b & 0x3ffffffL) << 12);
+        heights.entries.set((a + 1765 * b) & Heights.MASK, k | cell[i]);
+      }
+      return cell[(x & 3) + 4 * (z & 3)];
+    }
+    int height = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, SLICE, random) - 1;
+    if (cacheable && height >= 47 && height <= 79) heights.entries.set(slot, key | height);
+    return height;
   }
 }

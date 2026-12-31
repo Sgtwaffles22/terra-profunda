@@ -26,7 +26,7 @@ final class BiomeRegions {
     return last;
   }
 
-  // The 16 quart columns of a chunk recur at every height. Keep exact
+  // Chunk columns and the fuzzy lookup halo recur at every height. Keep exact
   // horizontal samples and the two heat endpoints per thread and seed.
   // Tags cover both coordinates. A change of chunk cannot reuse stale noise.
   private static final class Column {
@@ -35,10 +35,10 @@ final class BiomeRegions {
     double a, b;
   }
 
-  private final Column[] columns = new Column[16];
+  private final Column[] columns = new Column[64];
 
   private Column column(int x, int z) {
-    int i = (x & 3) | ((z & 3) << 2);
+    int i = (x & 7) | ((z & 7) << 3);
     Column c = columns[i];
     if (c == null) c = columns[i] = new Column();
     if (c.x != x || c.z != z) {
@@ -57,8 +57,15 @@ final class BiomeRegions {
     double t = Relief.smooth(Math.floorMod(y, 48) / 48.);
     Column c = column(x, z);
     if (!c.heated || c.band != k) {
-      c.a = Relief.noise(salt + 871L + k * 0x9E3779B97F4A7C15L, x, z, 96);
-      c.b = Relief.noise(salt + 871L + (k + 1) * 0x9E3779B97F4A7C15L, x, z, 96);
+      double previous = c.a;
+      c.a =
+          c.heated && k == c.band + 1
+              ? c.b
+              : Relief.noise(salt + 871L + k * 0x9E3779B97F4A7C15L, x, z, 96);
+      c.b =
+          c.heated && k == c.band - 1
+              ? previous
+              : Relief.noise(salt + 871L + (k + 1) * 0x9E3779B97F4A7C15L, x, z, 96);
       c.band = k;
       c.heated = true;
     }
