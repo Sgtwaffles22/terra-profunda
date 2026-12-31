@@ -38,15 +38,6 @@ With the default 256 layers, the integrated Nether starts at Y −1777. A thicke
 - **Sodium 0.8.15** enables the **Extra shaft depth** control for looking down long shafts.
 - **[Create: Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines)** adds custom mines, lifts and railways. Version `1.4.0-beta.10` was tested with Terra Profunda 4.1.12. Keep it installed separately on the server and clients in worlds that use it.
 
-## Upgrading an existing world
-
-Back up your world first. Replace the previous Terra Profunda or **The Long Descent** JAR. Keep only one terrain JAR. The internal mod ID remains `descent`. Remove the obsolete `descent_horizons` companion if present. You can keep Distant Horizons itself.
-
-Existing worlds retain their saved generation settings. New terrain features appear in newly generated chunks where those settings allow them. For all 4.1.12 defaults, use **Create New World**. **Re-Create** can copy older settings.
-
-> [!WARNING]
-> Saving a 3.8.2 world in 4.1.12 can permanently remove custom ores, equipment and caches. Test the upgrade on a copy.
-
 ## Documentation and support
 
-[World settings](GUIDE.md#creating-a-world) · [Client settings](GUIDE.md#in-game) · [Build from source](GUIDE.md#building-from-source) · [Performance tests](PERFORMANCE.md#checks-for-4112) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
+[World settings](GUIDE.md#creating-a-world) · [Client settings](GUIDE.md#in-game) · [Build from source](GUIDE.md#building-from-source) · [Performance](PERFORMANCE.md) · [Verify the release](VERIFICATION.md) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
