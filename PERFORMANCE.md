@@ -1,4 +1,4 @@
-# Terra Profunda 4.1.12 · Performance
+# Terra Profunda 4.1.16 · Performance
 
 [Player guide](GUIDE.md) · [Run the checks](VERIFICATION.md#automated-checks) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
 
@@ -33,7 +33,8 @@ With adaptive work enabled, one server tick of at least 75 ms or two consecutive
 | --- | --- |
 | The view ends at Minecraft’s render distance | Confirm that DH rendering and distant generation are enabled in DH. In singleplayer, stay unpaused and still above ground. Watch whether **horizon** increases. |
 | The game stutters while the view fills | Enable **Adaptive work**. Try a lower **CPU** budget or **Surface only**. Change one setting at a time. |
-| Distant terrain disappears in a cave | Enclosed dry caves and the integrated Nether use a dark distance fade to prevent surface colors showing through. Check the view again in open air. |
+| Distant terrain disappears in a cave | Terra Profunda hides distant surface previews in enclosed dry caves and the integrated Nether to prevent surface colors showing through. Check the view again in open air. |
+| The integrated Nether looks too hazy | Open [Fog distance](GUIDE.md#fog-distance). Set a custom Nether distance, then raise the fade start percentage to keep nearby terrain clear. |
 | The seabed looks different from a boat | Dive below the surface to check full depth. To compare from above, toggle **Hide distant ocean detail below Y 0**. |
 | Looking down a shaft hurts FPS | With Sodium 0.8.15, reduce **Extra shaft depth** or use **Adaptive** instead of **Full detail** for distant surfaces. |
 
@@ -44,6 +45,6 @@ With adaptive work enabled, one server tick of at least 75 ms or two consecutive
 3. Record **near**, **horizon**, **jobs/s**, FPS and local server **ms/t** at one-minute intervals for five minutes. Note pauses and any **limited** periods.
 4. Compare coverage at equal times. A job can cover different areas at different resolutions, so jobs per second cannot be read as chunks per second. The overlay tracks initial coverage. Check the visible horizon separately for gaps.
 
-## Checks for 4.1.12
+## Checks for 4.1.16
 
 The [verification guide](VERIFICATION.md) covers request order, tile bounds, delayed requests, spike recovery and vertical rendering. The renderer can reuse a sort order for matching layouts while reading color, light and material from the current column. The checks compare packed output against DH. Their timings measure isolated workloads and cannot predict gameplay FPS.

@@ -1,6 +1,7 @@
 package descent.client;
 
 import com.mojang.blaze3d.shaders.FogShape;
+import descent.FogOptions;
 import descent.NetherView;
 import descent.OceanMask;
 import descent.ShaftSight;
@@ -38,6 +39,7 @@ public final class ViewScreen extends Screen {
   descent.HorizonOptions horizons = descent.HorizonOptions.current();
   private OceanMask.Visibility water = VerticalRender.visibility();
   private Dive dive = VerticalRender.dive();
+  FogOptions fog = FogOptions.current();
   Range range = VerticalRender.current();
   private int left, top;
   private static final int GOLD = 0xffffc47a, TEAL = 0xff87ead6;
@@ -50,6 +52,7 @@ public final class ViewScreen extends Screen {
     OceanRenderer.register();
     OceanDive.register();
     WorldTypeMenu.register();
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PauseShortcut::add);
     bus.addListener(ViewScreen::keys);
     NeoForge.EVENT_BUS.addListener(ViewScreen::tickKeys);
     NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ViewScreen::background);
@@ -86,6 +89,17 @@ public final class ViewScreen extends Screen {
     return false;
   }
 
+  // Minecraft 1.21.1 Nether Wastes fog. Keep the cave backdrop black during vision effects.
+  static int backdrop(boolean integrated, boolean impaired) {
+    return integrated && !impaired ? 0x330808 : 0;
+  }
+
+  private static boolean impaired(net.minecraft.client.Camera camera) {
+    return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity viewer
+        && (viewer.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
+            || viewer.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
+  }
+
   // Vanilla clears the frame to the computed fog color before deciding whether
   // to draw the sky. The ceiling can be hundreds of blocks outside the mesh.
   private static void background(ViewportEvent.ComputeFogColor event) {
@@ -112,50 +126,42 @@ public final class ViewScreen extends Screen {
             && rockCover(chunk, p, roof);
     if (!dryCavern(p.getY(), fluid, roof, sky, cover)) return;
     NetherView.setCavern(true);
-    event.setRed(0);
-    event.setGreen(0);
-    event.setBlue(0);
-  }
-
-  static float caveFar(float distance, int sections, boolean nether) {
-    float limit = sections == 0 ? distance : Math.min(distance, 16f * sections);
-    float edge = Math.max(limit * .75f, limit - 16f);
-    // Leave room for the black fade before the mesh ends, even with a short vertical range.
-    return nether ? Math.min(128f, edge) : edge;
+    int color = backdrop(NetherView.active(), impaired(camera));
+    event.setRed((color >> 16 & 255) / 255f);
+    event.setGreen((color >> 8 & 255) / 255f);
+    event.setBlue((color & 255) / 255f);
   }
 
   private static void terrainFog(ViewportEvent.RenderFog event) {
-    if ((!ShaftSight.active && !NetherView.cavern())
+    boolean underground = NetherView.cavern() || NetherView.active();
+    if ((!ShaftSight.active && !underground)
         || event.isCanceled()
         || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
         || event.getType() != FogType.NONE) return;
     var camera = event.getCamera();
-    if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity viewer
-        && (viewer.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-            || viewer.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))) return;
-    float amount = ShaftSight.active ? ShaftSight.blend(camera.getXRot()) : 0;
-    if (amount <= 0 && !NetherView.cavern()) return;
-    float near = event.getNearPlaneDistance(), far = event.getFarPlaneDistance();
-    if (NetherView.cavern()) {
+    if (impaired(camera)) return;
+    if (underground) {
+      var options = FogOptions.current();
+      if ((NetherView.active() ? options.nether() : options.caves()) == 0) return;
       var mc = Minecraft.getInstance();
       if (mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
-      // Keep the integrated Nether hazier than the caves, without the native 96-block cap.
-      float distance = mc.gameRenderer.getRenderDistance();
-      int sections = VerticalRender.current().sections();
-      float upper = caveFar(distance, sections, false);
-      float lower = caveFar(distance, sections, true);
-      float blend = NetherView.active() ? 1 : 0;
+      double above = Double.POSITIVE_INFINITY;
       if (descent.Depth.hadal(mc.level) && !descent.Depth.separate(mc.level)) {
-        double above = camera.getPosition().y - descent.Depth.netherTop(mc.level);
-        float t = (float) Math.clamp(1 - above / 64., 0., 1.);
-        blend = t * t * (3 - 2 * t);
+        above = camera.getPosition().y - (descent.Depth.netherTop(mc.level) + 1);
       }
-      far = upper + blend * (lower - upper);
-      near = .65f * upper + blend * (.25f * lower - .65f * upper);
+      var fade = options.fade(NetherView.active(), above,
+          mc.gameRenderer.getRenderDistance(), VerticalRender.current().sections());
+      if (fade == null) return;
+      event.setNearPlaneDistance(fade.start());
+      event.setFarPlaneDistance(fade.end());
       event.setFogShape(FogShape.SPHERE);
+    } else {
+      // Keep the separate, opt-in long view down open shafts.
+      float amount = ShaftSight.blend(camera.getXRot());
+      if (amount <= 0) return;
+      event.setNearPlaneDistance(ShaftSight.extend(event.getNearPlaneDistance(), amount, 2400));
+      event.setFarPlaneDistance(ShaftSight.extend(event.getFarPlaneDistance(), amount, ShaftSight.FAR));
     }
-    event.setNearPlaneDistance(ShaftSight.extend(near, amount, 2400));
-    event.setFarPlaneDistance(ShaftSight.extend(far, amount, ShaftSight.FAR));
     event.setCanceled(true);
   }
 
@@ -170,7 +176,7 @@ public final class ViewScreen extends Screen {
     return Component.translatable("descent.view." + key, args);
   }
 
-  private ViewScreen(Screen parent) {
+  ViewScreen(Screen parent) {
     super(text("title"));
     this.parent = parent;
   }
@@ -231,10 +237,14 @@ public final class ViewScreen extends Screen {
             .bounds(left + 12, top + 103, 260, 20)
             .build());
     addRenderableWidget(
+        Button.builder(text("fog"), b -> minecraft.setScreen(new FogScreen(this)))
+            .bounds(left + 12, top + 128, 127, 20)
+            .build());
+    addRenderableWidget(
         Button.builder(
                 Component.literal("Distant Horizons…"),
                 b -> minecraft.setScreen(new HorizonScreen(this, horizons)))
-            .bounds(left + 12, top + 128, 260, 20)
+            .bounds(left + 145, top + 128, 127, 20)
             .build());
     addRenderableWidget(
         Button.builder(
@@ -242,6 +252,7 @@ public final class ViewScreen extends Screen {
                 b -> {
                   water = OceanMask.Visibility.DEFAULT;
                   dive = Dive.DEFAULT;
+                  fog = FogOptions.DEFAULT;
                   range = VerticalRender.DEFAULTS;
                   horizons = descent.HorizonOptions.DEFAULT;
                   rebuildWidgets();
@@ -257,7 +268,7 @@ public final class ViewScreen extends Screen {
                         CommonComponents.GUI_DONE,
                         b -> {
                           boolean rebuild = !range.equals(VerticalRender.current());
-                          VerticalRender.save(range, water, dive);
+                          VerticalRender.save(range, water, dive, fog);
                           if (rebuild && VerticalRender.applies(minecraft.level))
                             minecraft.levelRenderer.allChanged();
                           horizons.save();

@@ -112,5 +112,15 @@
   "descent.view.terrain.openings2": "Occasional",
   "descent.view.terrain.openings3": "Frequent",
   "descent.view.terrain.openingsTip": "Let some deep faults reach dry land as narrow cracks or wider sinkholes. Watch for long drops. Off keeps the cracks underground.",
-  "descent.view.terrain.faultsOff": "Raise Faults above zero in Terrain presets and seed preview → Geology to allow surface openings."
+  "descent.view.terrain.faultsOff": "Raise Faults above zero in Terrain presets and seed preview → Geology to allow surface openings.",
+  "descent.view.fog": "Fog distance…",
+  "descent.view.fog.title": "Fog distance",
+  "descent.view.fog.caves": "Underground caves",
+  "descent.view.fog.nether": "Integrated Nether",
+  "descent.view.fog.vanilla": "Distance   Vanilla",
+  "descent.view.fog.end": "Full fog at %s blocks",
+  "descent.view.fog.auto": "Fade start   Vanilla",
+  "descent.view.fog.start": "Fade starts at %s%% of distance",
+  "descent.view.fog.distanceTip": "Move fully left for vanilla fog distance. Custom distances are limited by visible terrain. The separate Nether is unaffected.",
+  "descent.view.fog.startTip": "Lower values start the fade closer to you. Only used for custom distances."
 }

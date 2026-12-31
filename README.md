@@ -6,13 +6,13 @@
 
 Terra Profunda extends the Overworld down to **Y −2032** in the Hadal Depths world type. Follow underground rivers through nine cave biomes, dive into ocean trenches, or descend into the Nether without a portal.
 
-**[Download 4.1.12 (JAR)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.12/terra-profunda-1.21.1-4.1.12.jar)** · [Final release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.1.12) · [Source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.12/terra-profunda-4.1.12-source.zip) · [SHA-256 checksums](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.12/SHA256SUMS.txt)
+**[Download 4.1.16 (JAR)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/terra-profunda-1.21.1-4.1.16.jar)** · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.1.16) · [Source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/terra-profunda-4.1.16-source.zip) · [SHA-256 checksums](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/SHA256SUMS.txt)
 
 **Minecraft Java Edition 1.21.1** · **Java 21** · **NeoForge 21.1.x** (tested with 21.1.269)
 
 ## Start a world
 
-1. Close Minecraft and place `terra-profunda-1.21.1-4.1.12.jar` in your instance’s `mods` folder. For multiplayer, install the same version on the server and every client.
+1. Close Minecraft and place `terra-profunda-1.21.1-4.1.16.jar` in your instance’s `mods` folder. For multiplayer, install the same version on the server and every client.
 2. Open **Create New World → World → World Type** and choose **Hadal Depths (Deep Oceans)**. Minecraft’s **Default** world type keeps the standard world height.
 3. Leave **Large Oceans** off for standard continents or turn it on for wider seas. Enable **Integrated Nether** to explore the five vanilla Nether biomes below the caves, or turn it off to keep the Nether as a separate dimension.
 
@@ -32,11 +32,17 @@ With the default 256 layers, the integrated Nether starts at Y −1777. A thicke
 - **Ores.** All nine cave biomes can contain the eight vanilla Overworld ores. Below Y −64, the distribution repeats every 128 blocks in the cave region. Enable **Modded ores** for compatible ores such as Create zinc.
 - **Deep dives.** Open water darkens gradually between 24 and 224 blocks below sea level. Light sources, Night Vision and Conduit Power help. Toggle **Dive fade** and **Deep calls** separately under **Mods → Terra Profunda → Config**.
 
+## Fog controls
+
+Open **Esc → Terra Profunda → Fog distance** to adjust underground caves and the integrated Nether independently. Both start at **Vanilla** distance. Enclosed dry caves fade to black and the integrated Nether fades to Nether Wastes red. The separate Nether keeps its own fog.
+
+[Set the fade start and distance](GUIDE.md#fog-distance)
+
 ## Optional mods
 
-- **Distant Horizons 3.5.0** can show distant surface previews while detailed terrain loads. In singleplayer, 4.1.12 defers large tiles outside the view and eases generation during server slowdowns. DH keeps your chosen distance and scan limits. Diving restores full underwater detail.
+- **Distant Horizons 3.5.0** can show distant surface previews while detailed terrain loads. In singleplayer, Terra Profunda defers large tiles outside the view and eases generation during server slowdowns. DH keeps your chosen distance and scan limits. Diving restores full underwater detail.
 - **Sodium 0.8.15** enables the **Extra shaft depth** control for looking down long shafts.
-- **[Create: Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines)** adds custom mines, lifts and railways. Version `1.4.0-beta.10` was tested with Terra Profunda 4.1.12. Keep it installed separately on the server and clients in worlds that use it.
+- **[Create: Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines)** adds custom mines, lifts and railways. Version `1.4.0-beta.10` supports Terra Profunda 4.1.16. Keep it installed separately on the server and clients in worlds that use it.
 
 ## Documentation and support
 

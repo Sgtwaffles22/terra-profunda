@@ -1,17 +1,14 @@
-# Terra Profunda 4.1.12 · Release verification
+# Terra Profunda 4.1.16 · Release verification
 
-[Final release](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.1.12) · [Build instructions](GUIDE.md#building-from-source) · [Performance guide](PERFORMANCE.md)
+[Release](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.1.16) · [Build instructions](GUIDE.md#building-from-source) · [Performance guide](PERFORMANCE.md)
 
 ## Check the download
 
-The release includes a mod JAR, a source ZIP and [SHA256SUMS.txt](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.12/SHA256SUMS.txt). For playing, you only need the JAR. The source checksum applies to the named ZIP below. GitHub’s automatic source archives have different contents.
+The release includes a mod JAR, a source ZIP and [SHA256SUMS.txt](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/SHA256SUMS.txt). For playing, you only need the JAR. The source checksum in that file applies to `terra-profunda-4.1.16-source.zip`. GitHub’s automatic source archives have different contents.
 
-| File | SHA-256 |
-| --- | --- |
-| `terra-profunda-1.21.1-4.1.12.jar` | `809b25aa04aadf677f7160a13633f01b1bcff586616ed75bf1ccaf3dfb181e94` |
-| `terra-profunda-4.1.12-source.zip` | `9b52baa53e85d19a459ee1492e40ecf75975e87dc5cddcaa003de18d82fb8e5a` |
+**JAR SHA-256** `a51d26fb9a986b4e80c3b7b9778d5bf3b67d93d0e889ec5e149531fc7f550ce9`
 
-On Linux, run `sha256sum -c SHA256SUMS.txt` from the directory containing all three files. Both entries should report `OK`. For a single file, run `sha256sum terra-profunda-1.21.1-4.1.12.jar` or use PowerShell’s `Get-FileHash .\terra-profunda-1.21.1-4.1.12.jar -Algorithm SHA256` and compare with the table.
+On Linux, run `sha256sum -c SHA256SUMS.txt` from the directory containing all three files. Both entries should report `OK`. For a single file, run `sha256sum terra-profunda-1.21.1-4.1.16.jar` or use PowerShell’s `Get-FileHash .\terra-profunda-1.21.1-4.1.16.jar -Algorithm SHA256` and compare with the JAR checksum above.
 
 ## Automated checks
 
@@ -20,7 +17,7 @@ Run these Bash commands on Linux from the root of the extracted source ZIP. Use 
 ### Terrain and scheduling
 
 ```bash
-JAR=build/terra-profunda-1.21.1-4.1.12.jar
+JAR=build/terra-profunda-1.21.1-4.1.16.jar
 set -e
 mkdir -p build/checks
 javac --release 21 -proc:none -cp "$JAR" -d build/checks \
@@ -61,6 +58,8 @@ The published source ZIP rebuilt to a byte-for-byte match with the release JAR. 
 
 The spawn replay measures which tiles qualify for a request. A live world can fill at a different rate depending on server load, movement and existing data.
 
+The [client checks](tests/client/) also cover fog defaults, independent distances, fade limits, Nether color, saved preferences and pause-menu layout. They require the mapped Minecraft client and its libraries.
+
 ## In-game checklist
 
 Use a disposable **Hadal Depths** world. These checks cover behavior that the standalone programs cannot show.
@@ -68,6 +67,7 @@ Use a disposable **Hadal Depths** world. These checks cover behavior that the st
 - **Terrain** — Compare the basin and trench heights with the [depth table](GUIDE.md#oceans-and-trenches). Sample away from slopes, structures and vents.
 - **Diving** — View a deep ocean from above, then dive. Check that the distant depth limit lifts underwater. Test **Dive fade** separately with and without Night Vision.
 - **Caves** — Look up from an enclosed dry cave with DH enabled. Check for surface colors showing through the dark fade, then return to open air.
+- **Fog controls** — Open **Esc → Terra Profunda → Fog distance**. Change one region and check that the other setting stays unchanged. Confirm black fog in a dry enclosed cave and dark red fog in the integrated Nether.
 - **Distant terrain** — Follow the [five-minute comparison](PERFORMANCE.md#compare-two-runs). Record what is visible beyond Minecraft’s view distance as well as the overlay readings.
 
 When [reporting an issue](https://github.com/Sgtwaffles22/terra-profunda/issues), include the seed, coordinates, terrain settings, installed versions and steps to reproduce. For visual issues, include a screenshot and say whether disabling DH rendering changes the result.

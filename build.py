@@ -10,7 +10,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parent
 BUILD=ROOT/'build'
-MOD=BUILD/'terra-profunda-1.21.1-4.1.12.jar'
+MOD=BUILD/'terra-profunda-1.21.1-4.1.16.jar'
 VERSION='21.1.269'
 
 def compile_jar(target, source, classpath, resources):

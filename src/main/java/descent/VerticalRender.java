@@ -82,6 +82,7 @@ public final class VerticalRender {
         .define("oceanDiveFade", true);
     DEEP_CALLS = builder.comment("Occasional distant calls during deep ocean dives. Uses Ambient volume.")
         .define("deepOceanCalls", true);
+    FogOptions.configure(builder);
     HorizonOptions.configure(builder);
     SPEC = builder.build();
   }
@@ -131,8 +132,13 @@ public final class VerticalRender {
   }
 
   public static boolean save(Range next, OceanMask.Visibility view, Dive options) {
-    if (!loaded() || (next.equals(current()) && view.equals(visibility()) && options.equals(dive())))
-      return false;
+    return save(next, view, options, FogOptions.current());
+  }
+
+  public static boolean save(Range next, OceanMask.Visibility view, Dive options, FogOptions fog) {
+    if (!loaded() || (next.equals(current()) && view.equals(visibility())
+        && options.equals(dive()) && fog.equals(FogOptions.current()))) return false;
+    fog.apply();
     DIVE_FADE.set(options.fade());
     DEEP_CALLS.set(options.calls());
     WATER_DEPTH.set(view.depth());
