@@ -1,4 +1,4 @@
-import descenthorizons.RetrievalBudget;
+import terrahorizons.RetrievalBudget;
 
 /** Simulate the first native pass after pressure, including rapid reversals and nanoTime wrap. */
 public final class RecoveryTest {

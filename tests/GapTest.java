@@ -1,4 +1,4 @@
-import descent.HorizonProgress;
+import terra.HorizonProgress;
 
 /** Exercise the coverage ratios observed on the frozen-ocean test flight. */
 public class GapTest {

@@ -1,6 +1,6 @@
-package descent;
+package terra;
 
-/** Compile alongside Shelf.java, then run descent.ShelfTest. */
+/** Compile alongside Shelf.java, then run terra.ShelfTest. */
 public final class ShelfTest {
   private static int height(int h, int w, int e, int n, int s) {
     return Shelf.smooth(h, -1028, w, e, n, s, w, e, n, s);

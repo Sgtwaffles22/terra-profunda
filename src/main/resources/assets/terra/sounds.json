@@ -1,0 +1,75 @@
+{
+  "ambient.ocean.deep_call": {
+    "subtitle": "subtitles.terra.deep_call",
+    "sounds": [
+      "terra:ambient/ocean/deep_call"
+    ]
+  },
+  "ambient.alpine.breeze": {
+    "sounds": [
+      "terra:ambient/alpine/breeze"
+    ]
+  },
+  "ambient.alpine.wind": {
+    "sounds": [
+      "terra:ambient/alpine/drift"
+    ],
+    "subtitle": "subtitles.terra.alpine_wind"
+  },
+  "ambient.alpine.ridge": {
+    "sounds": [
+      "terra:ambient/alpine/ridge"
+    ]
+  },
+  "ambient.alpine.summit": {
+    "sounds": [
+      "terra:ambient/alpine/summit"
+    ]
+  },
+  "ambient.alpine.whiteout": {
+    "sounds": [
+      "terra:ambient/alpine/whiteout"
+    ]
+  },
+  "ambient.alpine.sweep": {
+    "sounds": [
+      "terra:ambient/alpine/sweep"
+    ],
+    "subtitle": "subtitles.terra.alpine_wind"
+  },
+  "ambient.alpine.whistle": {
+    "sounds": [
+      "terra:ambient/alpine/whistle"
+    ],
+    "subtitle": "subtitles.terra.alpine_wind"
+  },
+  "ambient.alpine.blast": {
+    "sounds": [
+      "terra:ambient/alpine/blast"
+    ],
+    "subtitle": "subtitles.terra.alpine_wind"
+  },
+  "ambient.alpine.glacier": {
+    "subtitle": "subtitles.terra.glacier",
+    "sounds": [
+      "terra:ambient/alpine/glacier"
+    ]
+  },
+  "ambient.alpine.rumble": {
+    "subtitle": "subtitles.terra.rumble",
+    "sounds": [
+      "terra:ambient/alpine/rumble"
+    ]
+  },
+  "ambient.alpine.shelter": {
+    "sounds": [
+      "terra:ambient/alpine/shelter"
+    ]
+  },
+  "ambient.alpine.avalanche": {
+    "subtitle": "subtitles.terra.avalanche",
+    "sounds": [
+      "terra:ambient/alpine/avalanche"
+    ]
+  }
+}

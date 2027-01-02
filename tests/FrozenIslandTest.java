@@ -1,4 +1,4 @@
-import descent.*;
+import terra.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.*;
@@ -16,6 +16,9 @@ public final class FrozenIslandTest {
   public static void check(ServerLevel l) {
     var gen = (NoiseBasedChunkGenerator) l.getChunkSource().getGenerator();
     var src = (Strata) gen.getBiomeSource();
+    // The original fixture predates the current shelf profile. Retain its
+    // expectations when checking the historic generator.
+    boolean recent = src.ascension && src.options.generation() >= 13;
     var random = l.getChunkSource().randomState();
     var slice = LevelHeightAccessor.create(48, 32);
     var pos = new BlockPos.MutableBlockPos();
@@ -86,13 +89,14 @@ public final class FrozenIslandTest {
               + " missingBed="
               + badFloor);
       if (nativeLand != 690
-          || upper != 58
+          || upper != (recent ? 41 : 58)
           || removed != 690
           || dry != 0
           || protectedIce != 4
           || gaps != 0
           || badFloor != 0) throw new AssertionError("frozen island at " + stage);
-      if (stage == ChunkStatus.FULL && (icebergs != 4682 || hash != -7157895262226385314L))
+      if (stage == ChunkStatus.FULL && (icebergs != (recent ? 4742 : 4682)
+          || hash != (recent ? 5753253530299444113L : -7157895262226385314L)))
         throw new AssertionError("changed iceberg shape or material");
     }
   }

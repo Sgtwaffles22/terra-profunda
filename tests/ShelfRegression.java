@@ -1,5 +1,5 @@
-import descent.HadalOcean;
-import descent.Strata;
+import terra.HadalOcean;
+import terra.Strata;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Climate;
 
@@ -34,7 +34,7 @@ public final class ShelfRegression {
         // Force overlapping cache slots. Revisit in reverse including negative chunk edges.
         for (int i = 288; i >= 0; i--) {
           int x = x0 + i % 17 * 4, z = z0 + i / 17 * 4;
-          var fields = descenthorizons.Fields.forSampler(state);
+          var fields = terrahorizons.Fields.forSampler(state);
           fields.forSource(src).put(x + 16384, z, 63);
           fields.rawBed.put(x + 16384, z, 63);
           if (adjusted[i] != HadalOcean.seabed(state, x, z, src))

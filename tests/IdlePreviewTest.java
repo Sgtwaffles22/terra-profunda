@@ -1,4 +1,4 @@
-import descenthorizons.RetrievalBudget;
+import terrahorizons.RetrievalBudget;
 
 /** Verify the faster retry only runs with all queues idle. */
 public class IdlePreviewTest {

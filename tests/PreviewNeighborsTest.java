@@ -1,4 +1,4 @@
-import descenthorizons.PreviewNeighbors;
+import terrahorizons.PreviewNeighbors;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
 import java.util.Comparator;

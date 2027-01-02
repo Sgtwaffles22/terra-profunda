@@ -1,0 +1,28 @@
+{
+  "has_precipitation": true,
+  "temperature": -0.45,
+  "downfall": 0.7,
+  "effects": {
+    "sky_color": 8034047,
+    "fog_color": 12638463,
+    "water_color": 4159204,
+    "water_fog_color": 329011
+  },
+  "carvers": {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]},
+  "features": [
+    [], [], [], [], [], [],
+    ["minecraft:ore_coal_upper", "minecraft:ore_coal_lower", "minecraft:ore_iron_upper", "minecraft:ore_iron_middle", "minecraft:ore_iron_small", "minecraft:ore_emerald"],
+    [], [], [], ["minecraft:freeze_top_layer"]
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "creature": [{"type": "minecraft:goat", "weight": 6, "minCount": 1, "maxCount": 3}],
+    "monster": [
+      {"type":"minecraft:spider", "weight":100, "minCount":4, "maxCount":4},
+      {"type":"minecraft:zombie", "weight":95, "minCount":4, "maxCount":4},
+      {"type":"minecraft:skeleton", "weight":100, "minCount":4, "maxCount":4},
+      {"type":"minecraft:creeper", "weight":100, "minCount":4, "maxCount":4},
+      {"type":"minecraft:enderman", "weight":10, "minCount":1, "maxCount":4}
+    ]
+  }
+}

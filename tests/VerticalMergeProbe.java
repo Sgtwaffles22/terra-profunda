@@ -1,7 +1,7 @@
 import com.seibel.distanthorizons.core.dataObjects.render.columnViews.ColumnRenderView;
 import com.seibel.distanthorizons.core.util.RenderDataPointReducingList;
 import com.seibel.distanthorizons.core.util.RenderDataPointUtil;
-import descenthorizons.VerticalMerge;
+import terrahorizons.VerticalMerge;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.lang.invoke.MethodHandle;
@@ -86,7 +86,7 @@ public final class VerticalMergeProbe {
     OrderedList(boolean sizes){this.sizes = sizes;}
     @Override
     public void sortBySize(int count) {
-      if (!sizes || !descenthorizons.SizeOrder.sort(this, count)) super.sortBySize(count);
+      if (!sizes || !terrahorizons.SizeOrder.sort(this, count)) super.sortBySize(count);
     }
     @Override
     public void sortByPosition(int count) {
@@ -98,7 +98,7 @@ public final class VerticalMergeProbe {
   // lookup, classification, storage and copy cost on the new path, including cold misses.
   private static long bench(Column[] data, boolean current) throws Throwable {
     long value = 0;
-    var cache = new descenthorizons.ColumnReuse();
+    var cache = new terrahorizons.ColumnReuse();
     try(var list = new OrderedList(current); var in=ColumnRenderView.getPooled();
         var out=ColumnRenderView.getPooled()){
       var empty = new LongArrayList();
@@ -183,7 +183,7 @@ public final class VerticalMergeProbe {
     try (var list = new OrderedList(); var vanilla = new RenderDataPointReducingList();
         var input = ColumnRenderView.getPooled(); var out = ColumnRenderView.getPooled();
         var reference = ColumnRenderView.getPooled()) {
-      var cache = descenthorizons.ColumnReuse.worker();
+      var cache = terrahorizons.ColumnReuse.worker();
       var empty = new LongArrayList();
       var dst = LongArrayList.wrap(new long[80]);
       var expected = LongArrayList.wrap(new long[80]);

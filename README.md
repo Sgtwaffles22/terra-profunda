@@ -1,49 +1,52 @@
 ![Terra Profunda](docs/banner.png)
 
-# Terra Profunda
+# <img src="docs/mod-icon.png" alt="" width="36" height="36"> Terra Profunda 7.4.1
 
 *From the highest peaks to the darkest depths.*
 
-Terra Profunda extends the Overworld down to **Y −2032** in the Hadal Depths world type. Follow underground rivers through nine cave biomes, dive into ocean trenches, or descend into the Nether without a portal.
+Climb from a river valley to a snowy summit at **Y 500**. Dive to a sandy trench floor at **Y −1728**, then follow the caves into the Nether without a portal. Terra Profunda brings all three journeys into one Overworld.
 
-**[Download 4.1.16 (JAR)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/terra-profunda-1.21.1-4.1.16.jar)** · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v4.1.16) · [Source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/terra-profunda-4.1.16-source.zip) · [SHA-256 checksums](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v4.1.16/SHA256SUMS.txt)
+**[Download 7.4.1 (JAR)](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v7.4.1/terra-profunda-1.21.1-7.4.1.jar)** · [Release notes](https://github.com/Sgtwaffles22/terra-profunda/releases/tag/v7.4.1) · [Source ZIP](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v7.4.1/terra-profunda-7.4.1-source.zip) · [SHA-256 checksums](https://github.com/Sgtwaffles22/terra-profunda/releases/download/v7.4.1/SHA256SUMS.txt)
 
 **Minecraft Java Edition 1.21.1** · **Java 21** · **NeoForge 21.1.x** (tested with 21.1.269)
 
+> [!IMPORTANT]
+> **Coming from 4.1.16 or another pre-7.x version?** Start a new world in a separate instance. The 7.x series uses the `terra` mod and registry IDs. Keep older saves on the version that created them. Existing 7.x worlds keep their saved terrain settings.
+
 ## Start a world
 
-1. Close Minecraft and place `terra-profunda-1.21.1-4.1.16.jar` in your instance’s `mods` folder. For multiplayer, install the same version on the server and every client.
-2. Open **Create New World → World → World Type** and choose **Hadal Depths (Deep Oceans)**. Minecraft’s **Default** world type keeps the standard world height.
-3. Leave **Large Oceans** off for standard continents or turn it on for wider seas. Enable **Integrated Nether** to explore the five vanilla Nether biomes below the caves, or turn it off to keep the Nether as a separate dimension.
+1. Close Minecraft and put the 7.4.1 JAR in your instance’s `mods` folder. For multiplayer, use the same version on the server and clients.
+2. Open **Create New World → World → World Type** and choose a terrain style.
+3. Pick **Large Oceans** for wider seas or keep standard oceans. Turn **Integrated Nether** on to reach it through the caves, or off to keep it in a separate dimension.
 
-## Choose your terrain
+| World type | Surface | Build limit | World floor |
+| --- | --- | ---: | ---: |
+| Ascension | Five mountain styles, with Classic Peaks selected by default | Y 767 | Y −2032 |
+| Terra Profunda | Standard peaks | Y 319 | Y −2032 |
 
-Choose **Depth** independently of ocean size in **Advanced Terrain Settings**.
+For **Ascension with Large Oceans and the integrated Nether** on a new server, set `level-type=terra:ascension_large` in `server.properties`. [All eight server presets](GUIDE.md#server-presets)
 
-| Depth | Ocean basin | Trench floor |
-| --- | --- | --- |
-| Vanilla | Minecraft’s seabed | No added trenches |
-| Deep | Y −343 | Y −576 |
-| Hadal | Y −1028 | Y −1728 |
+## Explore
 
-With the default 256 layers, the integrated Nether starts at Y −1777. A thicker Nether raises the Hadal ocean floor.
+- **High Peaks.** Open **Advanced Terrain Settings → Mountain settings** to choose Classic Peaks, Grand, Rolling, Balanced or Alpine. Use the **Living Atlas** to preview your seed. [Try a summit and a river tunnel](GUIDE.md#high-peaks)
+- **Oceans.** Choose Vanilla, Deep or Hadal depth independently of ocean size. Deep water darkens as you descend. Light sources, Night Vision and Conduit Power help. [Ocean depths and trenches](GUIDE.md#oceans-and-trenches)
+- **Caves.** Explore nine cave biomes, from Moss Hollows to Magma Fissures. Look for underground rivers, stone bridges and crystal chambers. [Landmarks on seed 0](GUIDE.md#a-seed-to-explore)
+- **Integrated Nether.** With the default 256 layers, the Nether starts at Y −1777. Follow lava channels under arches and across natural bridges. [Nether settings](GUIDE.md#integrated-nether)
 
-- **Caves and faults.** Explore the Moss Hollows, Crystal Caverns and Magma Fissures. Set **Openings** to **Off** to keep faults underground, or allow occasional surface cracks and sinkholes.
-- **Ores.** All nine cave biomes can contain the eight vanilla Overworld ores. Below Y −64, the distribution repeats every 128 blocks in the cave region. Enable **Modded ores** for compatible ores such as Create zinc.
-- **Deep dives.** Open water darkens gradually between 24 and 224 blocks below sea level. Light sources, Night Vision and Conduit Power help. Toggle **Dive fade** and **Deep calls** separately under **Mods → Terra Profunda → Config**.
+Open **Esc → Terra Profunda** for fog, wind, ocean visibility and distant terrain controls. Cave fog and integrated Nether fog have independent distance settings. [Client settings](GUIDE.md#in-game)
 
-## Fog controls
+## Server performance in 7.4.1
 
-Open **Esc → Terra Profunda → Fog distance** to adjust underground caves and the integrated Nether independently. Both start at **Vanilla** distance. Enclosed dry caves fade to black and the integrated Nether fades to Nether Wastes red. The separate Nether keeps its own fog.
+With cheats or permission level 2, try `/terra locate biome terra:high_peaks` in a new Ascension world. You can keep moving while the server searches. The result includes clickable coordinates and the distance from your starting point.
 
-[Set the fade start and distance](GUIDE.md#fog-distance)
+Direct player searches through `/locate biome` and `/terra locate biome` use a background worker for High Peaks and a shared tick budget for other biomes. Console and scripted searches remain synchronous. Dedicated servers can temporarily slow distant generation after a teleport or a slow tick. Terrain rules and height limits are unchanged from 7.4.0.
 
-## Optional mods
+[Commands](GUIDE.md#commands) · [Server tuning](PERFORMANCE.md#dedicated-servers-in-741) · [Test results and limitations](VERIFICATION.md#server-checks-in-741)
 
-- **Distant Horizons 3.5.0** can show distant surface previews while detailed terrain loads. In singleplayer, Terra Profunda defers large tiles outside the view and eases generation during server slowdowns. DH keeps your chosen distance and scan limits. Diving restores full underwater detail.
-- **Sodium 0.8.15** enables the **Extra shaft depth** control for looking down long shafts.
-- **[Create: Abandoned Mines](https://github.com/Sgtwaffles22/create-abandoned-mines)** adds custom mines, lifts and railways. Version `1.4.0-beta.10` supports Terra Profunda 4.1.16. Keep it installed separately on the server and clients in worlds that use it.
+## Optional integrations
 
-## Documentation and support
+**Distant Horizons 3.5.0** adds distant previews. Terra Profunda preserves your chosen render distance and restores underwater detail when you dive. **Sodium 0.8.15** enables the **Extra shaft depth** control.
 
-[World settings](GUIDE.md#creating-a-world) · [Client settings](GUIDE.md#in-game) · [Build from source](GUIDE.md#building-from-source) · [Performance](PERFORMANCE.md) · [Verify the release](VERIFICATION.md) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)
+Terra Profunda includes its Terra Core utilities and provides the `terra.api.v1` world API. Bellwake, Abandoned Mines and Create are optional. No separate Terra Core JAR is required.
+
+[Player guide](GUIDE.md) · [Build from source](GUIDE.md#building-from-source) · [Developer API](docs/Terra-Core-v1.md) · [Performance](PERFORMANCE.md) · [Run the checks](VERIFICATION.md#automated-checks) · [Report an issue](https://github.com/Sgtwaffles22/terra-profunda/issues)

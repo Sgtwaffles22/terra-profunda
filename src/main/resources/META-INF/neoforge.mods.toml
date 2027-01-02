@@ -2,33 +2,25 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
-modId="descent"
-version="4.1.16"
+modId="terra"
+version="7.4.1"
 displayName="Terra Profunda"
 logoFile="terra-profunda.png"
 displayURL="https://github.com/Sgtwaffles22/terra-profunda"
-description="From the highest peaks to the darkest depths. Explore deep caves, oceans and the Abyss. Choose between an underground Nether and a separate Nether dimension."
+description="A Living Planet. From the highest peaks to the darkest depths. Explore deep oceans, caves and highlands with an optional integrated Nether."
 [[mixins]]
-config="descent.mixins.json"
+config="terra.mixins.json"
 [[mixins]]
-config="descent.horizons.mixins.json"
-[[dependencies.descent]]
+config="terra.horizons.mixins.json"
+[[dependencies.terra]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.0,21.2)"
 ordering="NONE"
 side="BOTH"
-[[dependencies.descent]]
+[[dependencies.terra]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
 side="BOTH"
-
-[[dependencies.descent]]
-modId="descent_horizons"
-type="incompatible"
-versionRange="[0,)"
-reason="Horizons is built in. Remove the separate Horizons companion."
-side="BOTH"
-ordering="NONE"

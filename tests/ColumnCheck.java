@@ -4,8 +4,8 @@ import com.seibel.distanthorizons.common.wrappers.world.ClientLevelWrapper_neofo
 import com.seibel.distanthorizons.core.dataObjects.render.columnViews.ColumnRenderView;
 import com.seibel.distanthorizons.core.util.RenderDataPointReducingList;
 import com.seibel.distanthorizons.core.util.RenderDataPointUtil;
-import descenthorizons.*;
-import descent.OceanView;
+import terrahorizons.*;
+import terra.OceanView;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.multiplayer.ClientLevel;
 import java.util.*;

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parent
 BUILD=ROOT/'build'
-MOD=BUILD/'terra-profunda-1.21.1-4.1.16.jar'
+MOD=BUILD/'terra-profunda-1.21.1-7.4.1.jar'
 VERSION='21.1.269'
 
 def compile_jar(target, source, classpath, resources):
@@ -19,7 +19,6 @@ def compile_jar(target, source, classpath, resources):
                  '-cp', os.pathsep.join(map(str, classpath)), '-d', tmp]
         subprocess.run(javac + sorted(map(str, source.rglob('*.java'))), check=True)
         shutil.copytree(resources, tmp, dirs_exist_ok=True)
-        shutil.copyfile(ROOT / 'docs/mod-icon.png', Path(tmp) / 'terra-profunda.png')
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
             for f in sorted(Path(tmp).rglob('*')):
                 if f.is_file():
@@ -32,7 +31,7 @@ def compile_jar(target, source, classpath, resources):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries',type=Path)
-    for name,key in [('client','DESCENT_CLIENT'),('dh','DESCENT_DH')]:
+    for name,key in [('client','TERRA_CLIENT'),('dh','TERRA_DH')]:
         parser.add_argument('--'+name,default=os.environ.get(key),type=Path,required=not os.environ.get(key))
     parser.add_argument('--patched-client',type=Path,default=os.environ.get('NEOFORGE_CLIENT'),help='NeoForge client patch JAR from the same 1.21.1 installation')
     args=parser.parse_args()

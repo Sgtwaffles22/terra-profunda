@@ -1,6 +1,6 @@
 package testfield;
 
-import descenthorizons.ScratchHeights;
+import terrahorizons.ScratchHeights;
 import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;

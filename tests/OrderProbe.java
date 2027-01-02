@@ -1,7 +1,7 @@
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
 import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos2D;
-import descenthorizons.HorizonOrder;
-import descenthorizons.RefreshBatch;
+import terrahorizons.HorizonOrder;
+import terrahorizons.RefreshBatch;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;

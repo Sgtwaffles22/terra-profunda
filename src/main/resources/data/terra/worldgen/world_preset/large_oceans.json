@@ -1,0 +1,57 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "terra:hadal",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terra:strata",
+          "continuous_regions": true,
+          "natural_caves": true,
+          "surface": {
+            "type": "minecraft:multi_noise",
+            "preset": "minecraft:overworld"
+          },
+          "layers": [
+            "terra:moss_hollows",
+            "terra:opal_galleries",
+            "terra:rime_vaults",
+            "terra:crimson_rift",
+            "terra:soul_catacombs",
+            "terra:cinder_sea"
+          ],
+          "large_oceans": "terra:wide_seas",
+          "terrain": {"generation": 11, "geology": {}, "surface_openings": 2},
+          "flat_oceans": true,
+          "refined_terrain": true,
+          "terrain_polish": true,
+          "smooth_shelves": true,
+          "blended_terrain": true,
+          "hadal": true
+        },
+        "settings": "minecraft:overworld"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    }
+  }
+}

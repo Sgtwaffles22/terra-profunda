@@ -1,6 +1,6 @@
 package testmod;
 
-import descent.WaterlineCell;
+import terra.WaterlineCell;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.*;

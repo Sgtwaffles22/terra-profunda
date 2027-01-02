@@ -1,6 +1,6 @@
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
 import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos2D;
-import descenthorizons.EdgeRecovery;
+import terrahorizons.EdgeRecovery;
 import java.util.List;
 
 public final class EdgeProbe {
@@ -49,7 +49,7 @@ public final class EdgeProbe {
     for (int x = -4; x <= 4; x++)
       for (int z = -4; z <= 4; z++) saved.add(DhSectionPos.encode((byte) 10, x, z));
     var work = new java.util.ArrayList<>(saved);
-    descenthorizons.PreviewBounds.trim(work, origin, origin, 256);
+    terrahorizons.PreviewBounds.trim(work, origin, origin, 256);
     int count = 0;
     for (long item : work) {
       int x = DhSectionPos.getMinCornerBlockX(item) >> 4;
@@ -83,7 +83,7 @@ public final class EdgeProbe {
             }
         if (keep) expected.add(pos);
       }
-      descenthorizons.PreviewBounds.trim(work,cam,zoom,radius);
+      terrahorizons.PreviewBounds.trim(work,cam,zoom,radius);
       check(work.equals(expected));
     }
     System.out.println("8192 tile bounds, stable order, native fallback and zoom passed");

@@ -1,8 +1,8 @@
 {
   "replace": false,
   "values": [
-    "descent:crimson_rift",
-    "descent:soul_catacombs",
-    "descent:cinder_sea"
+    "terra:crimson_rift",
+    "terra:soul_catacombs",
+    "terra:cinder_sea"
   ]
 }

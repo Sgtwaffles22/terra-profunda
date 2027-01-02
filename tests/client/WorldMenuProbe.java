@@ -1,4 +1,4 @@
-package descent.client;
+package terra.client;
 
 import java.util.*;
 import java.util.concurrent.atomic.*;
@@ -28,12 +28,16 @@ public final class WorldMenuProbe {
   static final List<String> presets =
       List.of(
           "minecraft:normal",
-          "descent:hadal",
-          "descent:hadal_vanilla",
-          "descent:large_oceans",
-          "descent:large_oceans_vanilla",
-          "descent:beyond",
-          "descent:long_descent",
+          "terra:ascension",
+          "terra:ascension_vanilla",
+          "terra:ascension_large",
+          "terra:ascension_large_vanilla",
+          "terra:beyond",
+          "terra:classic",
+          "terra:hadal",
+          "terra:hadal_vanilla",
+          "terra:large_oceans",
+          "terra:large_oceans_vanilla",
           "other:hadal",
           "minecraft:flat");
 
@@ -42,50 +46,40 @@ public final class WorldMenuProbe {
       String id = presets.get(i);
       var options = new WorldChoices<>(presets, id, v -> v);
       require(options.size() == 5);
-      for (int row = 0; row < options.size(); row++)
-        require(!options.entry(row).equals("descent:beyond"));
-      if (i == 5) require(options.selected() == -1 && options.result() == null);
+      if (i == 5 || i == 6) require(options.selected() == -1 && options.result() == null);
       else require(options.result().equals(id));
-      require(options.hadal(options.selected()) == (i >= 1 && i <= 4));
-      options.choose(1);
-      for (boolean large : new boolean[] {true, false})
-        for (boolean integrated : new boolean[] {true, false}) {
-          options.large(large);
-          options.integrated(integrated);
-          require(options.result().equals(presets.get((large ? 3 : 1) + (integrated ? 0 : 1))));
-          options.choose(3);
-          require(options.result().equals("other:hadal"));
-          options.choose(1);
-          require(options.large() == large && options.integrated() == integrated);
-        }
+      require(options.configurable(options.selected()) == (i >= 1 && i <= 4 || i >= 7 && i <= 10));
+      for (int row = 1; row <= 2; row++) {
+        options.choose(row);
+        for (boolean large : new boolean[] {true, false})
+          for (boolean integrated : new boolean[] {true, false}) {
+            options.large(large);
+            options.integrated(integrated);
+            require(
+                options
+                    .result()
+                    .equals(
+                        presets.get((row == 1 ? 1 : 7) + (large ? 2 : 0) + (integrated ? 0 : 1))));
+            options.choose(3);
+            require(options.result().equals("other:hadal"));
+            options.choose(row);
+          }
+      }
     }
     var filtered = new ArrayList<>(presets);
     filtered.remove(3);
     var limited = new WorldChoices<>(filtered, "minecraft:debug_all_block_states", v -> v);
-    filtered.remove("descent:beyond");
-    require(limited.result() == null && limited.size() == filtered.size());
-    for (int i = 0; i < filtered.size(); i++) {
+    require(limited.result() == null && limited.size() == 7);
+    for (int i = 0; i < limited.size(); i++) {
       limited.choose(i);
-      require(!limited.hadal(i) && limited.result().equals(filtered.get(i)));
+      require(limited.configurable(i) == (i == 4));
+      require(filtered.contains(limited.result()));
     }
-    var crowded =
+    require(
         new WorldChoices<>(
-            List.of(
-                "minecraft:normal",
-                "minecraft:flat",
-                "other:oceans",
-                "descent:beyond",
-                "other:beyond",
-                "descent:long_descent",
-                "descent:large_oceans_vanilla",
-                "descent:large_oceans",
-                "descent:hadal_vanilla",
-                "descent:hadal"),
-            "other:beyond",
-            v -> v);
-    require(crowded.hadal(1) && crowded.entry(2).equals("descent:long_descent"));
-    require(crowded.entry(3).equals("minecraft:flat") && crowded.result().equals("other:beyond"));
-    require(new WorldChoices<>(List.of("descent:beyond"), "descent:beyond", v -> v).size() == 0);
+                    List.of("terra:beyond", "terra:classic"), "terra:beyond", v -> v)
+                .size()
+            == 0);
     for (int h : new int[] {180, 230, 240, 300, 450, 1080})
       for (int count : new int[] {0, 1, 6, 12, 83}) {
         var b = WorldChoices.Layout.at(320, h, 132, 96, count);
@@ -110,7 +104,8 @@ public final class WorldMenuProbe {
           var flags = call.getPrevious().getPrevious();
           require(flags instanceof IntInsnNode n && n.operand == 256);
         }
-        if (!call.owner.endsWith("WorldChoices$Layout")) order.add(call.name);
+        if (Set.of("render", "flush", "depthMask", "clear", "fill", "panel", "renderOutline")
+            .contains(call.name)) order.add(call.name);
       }
     }
     require(
@@ -121,9 +116,10 @@ public final class WorldMenuProbe {
                 "depthMask",
                 "clear",
                 "fill",
+                "panel",
                 "fill",
                 "fill",
-                "renderOutline",
+                "fill",
                 "flush")));
   }
 
@@ -183,13 +179,104 @@ public final class WorldMenuProbe {
         };
     var field = Screen.class.getDeclaredField("font");
     field.setAccessible(true);
-    var initial = new TerrainScreen.Draft(descent.TerrainOptions.DEFAULT, 0, true);
+    var mountainDefaults = TerrainScreen.defaults(WorldChoices.Family.ASCENSION);
+    var mountains = new TerrainScreen(null, new TerrainScreen.Draft(mountainDefaults, 0, true));
+    var panel = new MountainScreen(mountains, terra.MountainOptions.DEFAULT);
+    field.set(panel, font);
+    panel.width = 320;
+    panel.height = 180;
+    panel.init();
+    layout(panel);
+    require(mountainDefaults.generation() == 15);
+    require(panel.result().untamed().equals(terra.Landforms.OFF));
+    require(panel.children().stream().filter(b -> b instanceof Steps).count() == 4);
+    var styles = (CycleButton<?>) panel.children().getFirst();
+    require(panel.result().style() == terra.MountainStyle.CLASSIC);
+    for (var next : List.of(terra.MountainStyle.ROLLING, terra.MountainStyle.BALANCED, terra.MountainStyle.ALPINE, terra.MountainStyle.GRAND, terra.MountainStyle.CLASSIC)) {
+      require(styles.mouseScrolled(0, 0, 0, -1));
+      require(panel.result().style() == next);
+    }
+    for (var child : panel.children()) {
+      if (child instanceof Steps slider) for (int i = 0; i < 410; i++) slider.keyPressed(263, 0, 0);
+      if (child instanceof Checkbox c) c.onPress();
+    }
+    require(
+        panel
+            .result()
+            .equals(
+                new terra.MountainOptions(256, 25, 0, 160, false, false, terra.Landforms.OFF).withStyle(terra.MountainStyle.CLASSIC)));
+    mountains.mountains(panel.result());
+    var chosen = new ReliefScreen(mountains).result().options();
+    var json = com.mojang.serialization.JsonOps.INSTANCE;
+    var saved = terra.TerrainOptions.CODEC.encodeStart(json, chosen).getOrThrow();
+    var loaded = terra.TerrainOptions.CODEC.parse(json, saved).getOrThrow();
+    require(loaded.equals(chosen) && loaded.mountains().orElseThrow().equals(panel.result()));
+    require(
+        terra.TerrainOptions.CODEC
+            .parse(json, new com.google.gson.JsonObject())
+            .getOrThrow()
+            .mountains()
+            .isEmpty());
+    require(loaded.mountains().get().alpine() && loaded.mountains().get().living());
+    saved.getAsJsonObject().getAsJsonObject("mountains").remove("living");
+    var previous = terra.TerrainOptions.CODEC.parse(json, saved).getOrThrow().mountains().get();
+    require(previous.alpine() && !previous.living());
+    saved.getAsJsonObject().getAsJsonObject("mountains").remove("alpine");
+    require(
+        !terra.TerrainOptions.CODEC.parse(json, saved).getOrThrow().mountains().get().alpine());
+    saved.getAsJsonObject().getAsJsonObject("mountains").addProperty("peak", 501);
+    require(terra.TerrainOptions.CODEC.parse(json, saved).error().isPresent());
+    for (var child : panel.children())
+      if (child instanceof Steps slider) for (int i = 0; i < 410; i++) slider.keyPressed(262, 0, 0);
+    require(
+        panel
+            .result()
+            .equals(
+                new terra.MountainOptions(
+                    500, 175, 200, 500, false, false, terra.Landforms.OFF).withStyle(terra.MountainStyle.CLASSIC)));
+    terra.MountainFoundation.verify();
+    require(AlpineWeather.start(80, 100, 1, 0, 0) > 80);
+    require(AlpineWeather.start(80, 100, 1, 0, 1) < 80);
+    require(AlpineWeather.distantStart(.4f, 1, 1, 0, 0) > .4f);
+    require(AlpineWeather.distantStart(.4f, 1, 1, 0, 1) < .4f);
+    for (int base : new int[] {192, 328, 464}) {
+      require(AlpineWeather.haze(base + 2, 192) == 1);
+      require(AlpineWeather.haze(base + 24, 192) == 0);
+      require(AlpineWeather.opacity(base, 192) == 1);
+    }
+    for (int mid : new int[] {260, 396}) {
+      require(AlpineWeather.opacity(mid, 192) == 0);
+      require(AlpineWeather.opacity(mid - .5, 192) == AlpineWeather.opacity(mid + .5, 192));
+      require(AlpineWeather.offset(mid + 1, 192) - AlpineWeather.offset(mid - 1, 192) == 136);
+    }
+    System.out.println("ALPINE cloud transitions, clear air and storm fog passed");
+    System.out.println(
+        "MOUNTAIN settings bounds, toggles, codec, preview, legacy and layout passed");
+    var initial = new TerrainScreen.Draft(terra.TerrainOptions.DEFAULT, 0, true);
     var advanced = new TerrainScreen(null, initial);
     field.set(advanced, font);
     advanced.width = 320;
     advanced.height = 180;
     advanced.init();
     layout(advanced);
+    for (int size : new int[] {180, 240, 360}) {
+      var atlas = new AtlasScreen(advanced);
+      field.set(atlas, font);
+      atlas.width = 320;
+      atlas.height = size;
+      atlas.init();
+      layout(atlas);
+      for (var widget : atlas.children())
+        if (widget instanceof Steps slider) slider.keyPressed(262, 0, 0);
+      require(advanced.draft().equals(initial));
+    }
+    var changed =
+        terra.Geology.DEFAULT
+            .with(terra.Geology.Field.LANDFORMS, 0)
+            .with(terra.Geology.Field.INTENSITY, 200);
+    var regionalCode = terra.Geology.CODEC.encodeStart(json, changed).getOrThrow();
+    require(terra.Geology.CODEC.parse(json, regionalCode).getOrThrow().equals(changed));
+    System.out.println("ATLAS compact and normal layouts, uncommitted controls and codec passed");
     for (int tab = 0; tab < ReliefScreen.TABS.length; tab++) {
       var relief = new ReliefScreen(advanced);
       relief.page(tab);
@@ -213,18 +300,18 @@ public final class WorldMenuProbe {
         com.google.gson.JsonParser.parseString(
             "{\"volcanic_islands\":true,\"geology\":{\"mountains\":200,\"detail\":150,\"ruggedness\":65,\"valleys\":160,\"islands\":100,\"faults\":45}}");
     var migrated =
-        descent.TerrainOptions.CODEC
+        terra.TerrainOptions.CODEC
             .parse(com.mojang.serialization.JsonOps.INSTANCE, old)
             .getOrThrow();
-    require(migrated.geology().get(descent.Geology.Field.FAULTS) == 45);
+    require(migrated.geology().get(terra.Geology.Field.FAULTS) == 45);
     require(
-        descent.TerrainOptions.CODEC
+        terra.TerrainOptions.CODEC
             .encodeStart(com.mojang.serialization.JsonOps.INSTANCE, migrated)
             .getOrThrow()
             .toString()
             .equals("{\"geology\":{\"faults\":45}}"));
     require(migrated.openings() == 0 && initial.options().openings() == 2);
-    var codec = descent.TerrainOptions.CODEC;
+    var codec = terra.TerrainOptions.CODEC;
     var ops = com.mojang.serialization.JsonOps.INSTANCE;
     var opening =
         advanced.children().stream()
@@ -271,13 +358,13 @@ public final class WorldMenuProbe {
             && quiet.draft().options().openings() == 2);
     System.out.println(
         "OPENINGS four modes, draft, missing field, invalid values and fault toggle passed");
-    var dh = new HorizonScreen(null, descent.HorizonOptions.DEFAULT);
+    var dh = new HorizonScreen(null, terra.HorizonOptions.DEFAULT);
     field.set(dh, font);
     dh.width = 320;
     dh.height = 180;
     dh.init();
     layout(dh);
-    require(dh.result().equals(descent.HorizonOptions.DEFAULT));
+    require(dh.result().equals(terra.HorizonOptions.DEFAULT));
     var oceanLimit =
         dh.children().stream()
             .filter(Checkbox.class::isInstance)
@@ -290,7 +377,7 @@ public final class WorldMenuProbe {
     require(!dh.result().oceanFloorLimit() && !dh.result().ocean() && !dh.result().enabled());
     require(new HorizonScreen(null, dh.result()).result().equals(dh.result()));
     oceanLimit.onPress();
-    require(dh.result().equals(descent.HorizonOptions.DEFAULT));
+    require(dh.result().equals(terra.HorizonOptions.DEFAULT));
     require(
         ReliefScreen.preset(3).size() == 2 && ReliefScreen.preset(5).options().thickness() == 512);
     System.out.println("PRESETS five pages, presets, slider drafts and DH layout passed");
@@ -317,10 +404,10 @@ public final class WorldMenuProbe {
             && !advanced.draft().options().rivers()
             && !advanced.draft().options().ores()
             && !advanced.draft().options().biomes());
-    require(initial.options().equals(descent.TerrainOptions.DEFAULT));
+    require(initial.options().equals(terra.TerrainOptions.DEFAULT));
     System.out.println(
         "ADVANCED staged terrain, two sliders, four checkboxes and compact layout passed");
-    for (int pass = 0; pass < 7; pass++) {
+    for (int pass = 0; pass < 8; pass++) {
       var result = new AtomicReference<WorldTypeEntry>();
       var closed = new AtomicInteger();
       var menu =
@@ -397,9 +484,21 @@ public final class WorldMenuProbe {
           menu.mouseScrolled(60, 150, 0, -1);
           require(boxes.get(0).visible && boxes.get(0).selected());
           buttons.get(1).onPress();
-          require(!boxes.get(0).visible);
+          require(boxes.get(0).visible && !boxes.get(0).selected() && boxes.get(1).selected());
+          layout(menu);
+          buttons.get(0).onPress();
+          require(boxes.get(0).selected() && !boxes.get(1).selected());
+          buttons.get(1).onPress();
           done.onPress();
-          require(result.get() == entries.get(6));
+          require(result.get() == entries.get(7));
+        }
+        case 7 -> {
+          buttons.get(2).onPress();
+          boxes.get(0).onPress();
+          boxes.get(1).onPress();
+          layout(menu);
+          done.onPress();
+          require(result.get() == entries.get(10));
         }
         case 4 -> {
           buttons.get(0).onPress();
@@ -410,7 +509,7 @@ public final class WorldMenuProbe {
       require(closed.get() == 1);
     }
     System.out.println(
-        "WORLD MENU four variants, modded entries, filtered presets, layout, checkboxes, keyboard,"
-            + " cancel and apply passed");
+        "WORLD MENU two independent rows, eight variants, modded entries, filtered presets, layout,"
+            + " checkboxes, keyboard, cancel and apply passed");
   }
 }

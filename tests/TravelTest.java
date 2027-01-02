@@ -1,5 +1,5 @@
-import descent.DistantWork;
-import descent.HorizonProgress;
+import terra.DistantWork;
+import terra.HorizonProgress;
 import java.util.BitSet;
 import java.util.Random;
 

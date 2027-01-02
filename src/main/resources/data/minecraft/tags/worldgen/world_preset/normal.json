@@ -1,9 +1,12 @@
 {
   "values": [
-    "descent:hadal",
-    "descent:hadal_vanilla",
-    "descent:large_oceans",
-    "descent:large_oceans_vanilla",
-    "descent:long_descent"
+    "terra:ascension",
+    "terra:ascension_vanilla",
+    "terra:ascension_large",
+    "terra:ascension_large_vanilla",
+    "terra:hadal",
+    "terra:hadal_vanilla",
+    "terra:large_oceans",
+    "terra:large_oceans_vanilla"
   ]
 }
